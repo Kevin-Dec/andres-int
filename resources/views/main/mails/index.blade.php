@@ -1,0 +1,1 @@
+@php echo $Info; @endphp

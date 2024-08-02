@@ -1,0 +1,22 @@
+<tr id="Pais{{$dat->PAIS_ID}}">
+    <td>{{$dat->PAIS_ID}}</td>
+    <td>{{$dat->PAIS_NOMBRE}}</td>
+    <td>{{$dat->PAIS_ABREV}}</td>
+    <td>{{$dat->PAIS_CODAREA}}</td>
+    <td>
+        @if ($dat->PAIS_ESTADO == 0)
+            <span class="badge bg-danger">Inactivo</span>
+        @else
+            <span class="badge bg-success">Activo</span>
+        @endif
+    </td>
+    <td>
+        <button class="btn btn-outline-warning" data-toggle='tooltip' title="editar"
+            onclick="MakeRequestData('{{route('paises.crear')}}', '#modal-content', true, '#modal-used', 'POST',
+            2, '', false, false, ['Id/{{$dat->PAIS_ID}}','Total/0','Accion/2','Contenedor/#Pais{{$dat->PAIS_ID}}'])">
+            <i class="fas fa-edit"></i>
+        </button>
+        <button class="btn btn-outline-danger" onclick="MakeRequestData('{{route('paises.delete-pais')}}', '#Pais{{$dat->PAIS_ID}}', true, '', 'POST',
+        3, '', true, false,['NeedAsk/#PaisDAlert','IdPais/{{$dat->PAIS_ID}}'])"><i class="fa fa-trash-alt"></i></button>
+    </td>
+</tr>

@@ -1,0 +1,36 @@
+@extends('layouts.template_log')
+
+
+@section('content')
+    <div class="col-xl-6 col-md-8 col-sm-12 m-auto p-3 mt-5" style="justify-content: center">
+
+            <div class="card-body" style="background-color:  white; border: 1px gray; box-shadow: 2px 2px 2px 2px rgba(0, 0, 0, 0.2); ">
+
+                    <div class="text-center mb-2">
+                        <div class="d-flex aling-items-center">
+
+                            <div class="justify-content-start m-auto">
+                                <h1 class="mt-1">Sistema de evaluación ambiental</h1>
+
+                                <img src="https://documentos-varios.s3.amazonaws.com/sea/iconoCheck.png" style="height: 120px;width: 120px" class="justify-content-center">
+                                <img src="https://documentos-varios.s3.amazonaws.com/sea/logo_white.png" style="height: 100px;width: 180px" alt="" class="justify-content-end">
+
+
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label"><strong></strong> Este documento ha sido generado en Ministerio de Medio Ambiente y Recursos Naturales(MARN)</label>
+                        </div>
+
+                        <div class="mb-3">
+                            <a href="{{ $urlDocumento }}" target="_blank" class="btn colorSea text-white">Ver documento</a>
+                        </div>
+
+                    </div>
+
+        </div>
+
+    </div>
+
+@endsection
