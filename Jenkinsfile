@@ -57,7 +57,7 @@ pipeline {
             }
         }
 
-        stage("Deploying ${env.BRANCH_NAME == 'origin/main' ? 'main' : 'develop'}") {
+        stage("Deploying") {
             steps {
                 script {
                     if (env.BRANCH_NAME == 'develop') {
