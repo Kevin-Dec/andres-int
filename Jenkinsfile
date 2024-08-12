@@ -8,7 +8,7 @@ pipeline {
     }
 
     stages {
-        stage("Checkout ${env.BRANCH_NAME == 'main' ? 'main' : 'develop'}") {
+        stage('Checkout') {
             steps {
                 script {
                     if (env.BRANCH_NAME == 'main') {
@@ -57,7 +57,7 @@ pipeline {
             }
         }
 
-        stage("Deploying ${env.BRANCH_NAME == 'main' ? 'main' : 'develop'}") {
+        stage('Deploying') {
             steps {
                 script {
                     if (env.BRANCH_NAME == 'develop') {
