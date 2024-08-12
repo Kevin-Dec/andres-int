@@ -72,6 +72,10 @@ pipeline {
                     } else if (env.BRANCH_NAME == 'main') {
                         // Deploy to Production Server
                         echo 'Desplegando en servidor de producción...'
+
+                        sshagent(['sea-prod-key']) {
+                            sh 'ssh -o StrictHostKeyChecking=no ubuntu@52.37.8.205 uptime'
+                        }
                     }
                 }
             }
