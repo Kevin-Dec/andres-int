@@ -4,7 +4,7 @@ pipeline {
     environment {
         PHP = '/usr/bin/php8.2'
         PROJECT_DIRECTORY_DEV = '/var/www/html/seaint/'
-        PROJECT_DIRECTORY_PROD = '/var/www/html/sea2021int/'
+        PROJECT_DIRECTORY_PROD = '/var/www/html/seaint/'
     }
 
     stages {
@@ -75,6 +75,9 @@ pipeline {
 
                         sshagent(['sea-prod-key']) {
                             sh 'ssh -o StrictHostKeyChecking=no ubuntu@52.37.8.205 uptime'
+                            sh 'rsync -avzn --no-perms --no-owner --no-group --partial --ignore-errors --no-perms --timeout=300 --progress ./ ubuntu@52.37.8.205:${PROJECT_DIRECTORY_PROD}'
+                            sh 'rsync -avz  --progress ./ ubuntu@52.37.8.205:${PROJECT_DIRECTORY_PROD}'
+                            sh 'ssh -o StrictHostKeyChecking=no ubuntu@52.37.8.205 "sudo systemctl restart apache2"'
                         }
                     }
                 }
