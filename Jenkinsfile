@@ -35,8 +35,8 @@ pipeline {
             steps {
                 sh 'composer install --prefer-dist --no-interaction --no-progress --no-suggest'
                 sh 'npm install'
-                    if (env.BRANCH_NAME == 'develop') {
-
+                script {
+                    if(env.BRANCH_NAME == 'develop') {
                         withCredentials([file(credentialsId: 'env-seaint-dev', variable: 'envSecretFileSeaIntDev')]) {
                             sh 'sudo cp $envSecretFileSeaIntDev .env'
                             sh 'sudo chmod g+r .env'
@@ -50,6 +50,7 @@ pipeline {
                             sh 'sudo chmod o+r .env'
                         }
                     }
+                }
             }
         }
 
