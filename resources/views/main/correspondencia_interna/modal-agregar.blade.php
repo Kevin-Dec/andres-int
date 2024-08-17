@@ -59,7 +59,7 @@
                                                     <option value="157">UNIDAD DE SISTEMA DE EVALUACION AMBIENTAL Y REGISTRO</option>
                                         </select-->
 
-                                        <select class=" selectBusqueda form-control" style="width: 100%" name="estructura" id="estructura" required>
+                                        <!--select class=" selectBusqueda form-control" style="width: 100%" name="estructura" id="estructura" required>
                                             <option value="190">DIRECCION GENERAL DE EVALUACION Y CUMPLIMIENTO AMBIENTAL</option>
                                             <option value="191">GERENCIA DE EVALUACION AMBIENTAL</option>
                                             <option value="192">GERENCIA DE CUMPLIMIENTO AMBIENTAL</option>
@@ -67,7 +67,18 @@
                                             <option value="215">UNIDAD DE VALORACION AMBIENTAL INTEGRADA</option>
                                             <option value="216">UNIDAD DE SISTEMA DE EVALUACION AMBIENTAL Y REGISTRO</option>
                                             <option value="217">UNIDAD DE GESTION TECNICA</option>
+                                        </select-->
+
+                                        <select class="selectBusqueda form-control" style="width: 100%" name="estructura" id="estructura" required>
+                                            <option value="249">DIRECCION GENERAL DE EVALUACION Y CUMPLIMIENTO AMBIENTAL</option>
+                                            <option value="250">GERENCIA DE EVALUACION AMBIENTAL</option>
+                                            <option value="251">GERENCIA DE CUMPLIMIENTO AMBIENTAL</option>
+                                            <option value="252">GERENCIA DE ORDENAMIENTO AMBIENTAL</option>
+                                            <option value="274">UNIDAD DE VALORACION AMBIENTAL INTEGRADA</option>
+                                            <option value="275">UNIDAD DE SISTEMA DE EVALUACION AMBIENTAL Y REGISTRO</option>
+                                            <option value="276">UNIDAD DE GESTION TECNICA</option>
                                         </select>
+
                                     </div>
                                 </div>
 
