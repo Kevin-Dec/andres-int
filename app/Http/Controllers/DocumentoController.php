@@ -241,6 +241,7 @@ class DocumentoController extends Controller
         $documento->DOCU_ESTADO = 1;
         $documento->DOCU_ADJUNTO = $request->rutaArchivo;
         $documento->ID_PRESTADOR = $request->id; //Aqui
+        $documento->DOCU_PLAZO = (isset($request->DOCU_PLAZO) ? $request->DOCU_PLAZO : null);
         $documento->REFE_ID = (isset($Referencia->OBSE_ID) ? $Referencia->OBSE_ID : 0);
 
 

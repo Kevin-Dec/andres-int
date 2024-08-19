@@ -58,6 +58,14 @@
                         </select>
                     </div>
                 </div>
+
+                <div class="col-sm-12 col-md-12">
+                    <div class="mb-3">
+                        <label class="form-label"> Plazo <i>(Ingrese el plazo sólo si aplica, del contrario deje el campo vacio.)</i></label>
+                        <input type="number" name="DOCU_PLAZO" id="DOCU_PLAZO" class="form-control" value="{{old('DOCU_PLAZO', $item->DOCU_PLAZO ?? '')}}" min="0" placeholder="Plazo en días" step="1">
+                    </div>
+                </div>
+
                 <div class="col-sm-12 col-md-12">
                     <div class="mb-3">
                         <label class="form-label"> Notas </label>
