@@ -14,7 +14,7 @@ class AddFieldPlazoConsultaPublicaTable extends Migration
     public function up()
     {
         Schema::table('consulta_publica', function (Blueprint $table) {
-            //
+            $table->integer('CONP_PLAZO', false, true)->nullable()->length(10);
         });
     }
 
@@ -26,7 +26,7 @@ class AddFieldPlazoConsultaPublicaTable extends Migration
     public function down()
     {
         Schema::table('consulta_publica', function (Blueprint $table) {
-            //
+            $table->dropColumn('CONP_PLAZO');
         });
     }
 }

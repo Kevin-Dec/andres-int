@@ -117,6 +117,17 @@
                                 </div>
                             </div>
 
+                            <div class="col-sm-12 col-md-3">
+                                <div class="my-1">
+                                    <div class="row my-0 py-0 ">
+                                        <h4 class="font-weight-bold my-0 py-0">{{$item->CONP_PLAZO}}</h4>
+                                    </div>
+                                    <div class="row my-0 py-0">
+                                        <p class="text-muted my-0 py-0">Plazo(días)</p>
+                                    </div>
+                                </div>
+                            </div>
+
                         </div>
                     </div>
 
