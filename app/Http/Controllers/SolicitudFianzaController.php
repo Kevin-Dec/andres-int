@@ -64,6 +64,7 @@ class SolicitudFianzaController extends Controller
         $solicitud->SOLF_MONTO = $request->SOLF_MONTO;
         $solicitud->SOLF_PLAZO = $request->SOLF_PLAZO;
         $solicitud->SOLF_NOTAS = $request->SOLF_NOTAS;
+        $solicitud->SOLF_PLAZO_DOC = $request->SOLF_PLAZO_DOC;
         if ($request->FOND_ID > 0) {
             $solicitud->CONV_ID = $request->FOND_ID;
         }

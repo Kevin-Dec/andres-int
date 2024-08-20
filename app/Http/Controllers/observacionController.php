@@ -38,6 +38,7 @@ class observacionController extends Controller
                     $observacion->OBSE_TECNICAS = $request->checkTecnica;
                     $observacion->OBSE_NOTAS = $request->Notas;
                     $observacion->TIPO_ID = $request->Tipo;
+                    $observacion->OBSE_PLAZO = $request->OBSE_PLAZO;
 
                 if($_FILES["Documento"]['size'] > 0){
                     $observacion->OBSE_ADJUNTO = SaveDoc($request->Documento, $IdProyecto, 'OBSERVACIONES');

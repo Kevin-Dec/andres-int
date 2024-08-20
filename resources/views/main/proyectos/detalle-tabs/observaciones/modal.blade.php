@@ -128,7 +128,12 @@
                                 </div>
                             </div>
 
-
+                            <div class="col-sm-12 col-md-12 mt-2">
+                                <div class="mb-3">
+                                    <label class="form-label"> Plazo <i>(Ingrese el plazo sólo si aplica, del contrario deje el campo vacio.)</i></label>
+                                    <input type="number" name="OBSE_PLAZO" id="OBSE_PLAZO" class="form-control" value="{{old('OBSE_PLAZO', $item->OBSE_PLAZO ?? '')}}" min="0" placeholder="Plazo en días" step="1">
+                                </div>
+                            </div>
 
                             <div class="col-sm-12 col-md-12">
                                 <div class="mb-3">
