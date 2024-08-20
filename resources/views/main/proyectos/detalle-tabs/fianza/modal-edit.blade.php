@@ -61,6 +61,13 @@
                 </div>
             </div>
 
+            <div class="col-sm-12 col-md-12 mt-2">
+                <div class="mb-3">
+                    <label class="form-label"> Plazo <i>(Ingrese el plazo sólo si aplica, del contrario deje el campo vacio.)</i></label>
+                    <input type="number" name="SOLF_PLAZO_DOC" id="SOLF_PLAZO_DOC" class="form-control" value="{{old('SOLF_PLAZO_DOC', $item->SOLF_PLAZO_DOC ?? '')}}" min="0" placeholder="Plazo en días" step="1">
+                </div>
+            </div>
+
             <div class="col-6 px-0">
                 <div class="card p-3">
                     <div class="row">

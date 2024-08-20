@@ -13,7 +13,7 @@ class AddFieldPlazoSolicitudFianzaTable extends Migration
      */
     public function up() {
         Schema::table('solicitud_fianza', function (Blueprint $table) {
-            $table->integer('SOLF_PLAZO', false, true)->nullable()->length(10);
+            $table->integer('SOLF_PLAZO_DOC', false, true)->nullable()->length(10);
         });
     }
 
@@ -24,7 +24,7 @@ class AddFieldPlazoSolicitudFianzaTable extends Migration
      */
     public function down() {
         Schema::table('solicitud_fianza', function (Blueprint $table) {
-            $table->dropColumn('SOLF_PLAZO');
+            $table->dropColumn('SOLF_PLAZO_DOC');
         });
     }
 }
