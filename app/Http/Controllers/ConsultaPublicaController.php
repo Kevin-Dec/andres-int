@@ -25,6 +25,7 @@ class ConsultaPublicaController extends Controller
         $consultaPublica->CONP_TIPO = $request->CONP_TIPO;
         $consultaPublica->CONP_APROBADA = $request->Aprobado;
         $consultaPublica->CONP_NOTAS = $request->CONP_NOTAS;
+        $consultaPublica->CONP_PLAZO = $request->CONP_PLAZO;
 
         if(isset($request->documento)){
             $consultaPublica->CONP_ADJUNTO = SaveDoc($request->documento, $request->proyecto, 'CONSULTA_PUBLICA');

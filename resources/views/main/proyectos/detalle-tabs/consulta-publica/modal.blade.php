@@ -67,6 +67,13 @@
 
                 <input type="hidden" name="proyecto" value="{{$item->PROY_ID}}">
 
+                <div class="col-sm-12 col-md-12 mt-2">
+                    <div class="mb-3">
+                        <label class="form-label"> Plazo <i>(Ingrese el plazo sólo si aplica, del contrario deje el campo vacio.)</i></label>
+                        <input type="number" name="CONP_PLAZO" id="CONP_PLAZO" class="form-control" value="{{old('CONP_PLAZO', $item->CONP_PLAZO ?? '')}}" min="0" placeholder="Plazo en días" step="1">
+                    </div>
+                </div>
+
                 <div class="row">
                     <div class="col-6">
                         <div class="col-sm-12">
@@ -141,7 +148,7 @@
                                                 @if ($item->CONP_ELABORADO!=1)
 
                                                     <input type="date" name="CONP_FINICIO" id="CONP_FINICIO"
-                                                    class="form-control" required>
+                                                    class="form-control" >
                                                 @else
                                                     <input type="text" readonly class="form-control" value="{{ \Carbon\Carbon::parse($item->CONP_FINICIO)->format('d/m/Y') }}">
                                                 @endif
@@ -155,7 +162,7 @@
                                                 @if ($item->CONP_ELABORADO!=1)
                                                     <input type="date" name="CONP_FFIN"
                                                          id="CONP_FFIN"
-                                                        class="form-control" required>
+                                                        class="form-control" >
                                                 @else
                                                     <input type="text" readonly class="form-control" value="{{ \Carbon\Carbon::parse($item->CONP_FFIN)->format('d/m/Y') }}">
                                                 @endif
@@ -166,7 +173,7 @@
                                             <div class="mb-3">
                                                 <label class="form-label"> Lugar </label>
                                                 @if($item->CONP_ELABORADO!=1)
-                                                    <textarea class="form-control" name="CONP_LUGAR" id="CONP_LUGAR" cols="4" rows="3" required
+                                                    <textarea class="form-control" name="CONP_LUGAR" id="CONP_LUGAR" cols="4" rows="3"
                                                     ></textarea>
 
                                                 @else
