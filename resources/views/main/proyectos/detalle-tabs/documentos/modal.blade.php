@@ -48,7 +48,7 @@
                         <label class="form-label"> Tipo de documento </label>
                         <select class="form-select" name="TIPD_ID" id="TIPD_ID" required>
                             @foreach ($TipoDocs as $item)
-                                @if($item->TIPD_ID == $request->Tipo)
+                                @if($item->TIPD_ID == $Docitem->TIPD_ID)
                                     <option selected value="{{$item->TIPD_ID}}">{{$item->TIPD_NOMBRE}}</option>
                                 @else
                                     <option value="{{$item->TIPD_ID}}">{{$item->TIPD_NOMBRE}}</option>
@@ -62,7 +62,7 @@
                 <div class="col-sm-12 col-md-12">
                     <div class="mb-3">
                         <label class="form-label"> Plazo <i>(Ingrese el plazo sólo si aplica, del contrario deje el campo vacio.)</i></label>
-                        <input type="number" name="DOCU_PLAZO" id="DOCU_PLAZO" class="form-control" value="{{old('DOCU_PLAZO', $item->DOCU_PLAZO ?? '')}}" min="0" placeholder="Plazo en días" step="1">
+                        <input type="number" name="DOCU_PLAZO" id="DOCU_PLAZO" class="form-control" value="{{old('DOCU_PLAZO', $Docitem->DOCU_PLAZO ?? '')}}" min="0" placeholder="Plazo en días" step="1">
                     </div>
                 </div>
 
@@ -100,7 +100,7 @@
     @slot('opciones')
         <button class="btn btn-success mb-2" type="button" data-toggle="collapse" data-target="#collapseAddDocSalida" aria-expanded="false" aria-controls="collapseAddDocSalida"
             onclick="MakeRequestData('{{$request->Url}}', 'contenidoDocumentos', true, '#modal-used', 'POST',
-            {{ $request->Id == 0 ? 6 : 3 }}, '#form_docsSalida', true, true, ['NeedAsk/#DocsTab'])">
+            1, '#form_docsSalida', true, true, ['NeedAsk/#DocsTab'])">
             Guardar &nbsp; <i class="fas fa-save"></i>
         </button>
         <button class="btn btn-outline-dark mb-2 ms-2" type="button" data-bs-dismiss="modal" aria-label="Close">

@@ -67,7 +67,7 @@ class DocumentoController extends Controller
         return redirect($url);
     }
 
-    public function ShowModal(Request $request){
+    public function ShowModal(Request $request) {
         $EvalActual = Session::get('EvalActual');
 
         if($request->Tipo == 0){
@@ -144,6 +144,7 @@ class DocumentoController extends Controller
     public function EditarDocumento(Request $request){
         $Doc = Documento::find($request->IdDoc);
         $Doc->DOCU_NOTA =  $request->DOCU_NOTA;
+        $Doc->DOCU_PLAZO = $request->DOCU_PLAZO;
         $Doc->TIPD_ID = $request->TIPD_ID;
         $Doc->ID_PRESTADOR = $request->id;
 
@@ -234,14 +235,14 @@ class DocumentoController extends Controller
     private function GuardarProceso($documento, $request, $DocEntrada, $TipoDoc) { //Aqui
 
         $Referencia = self::GetObtenerIdTablaDeReferencia($TipoDoc->TABLA_REFERENCIA, $request->EVAL_ID);
-
+        Log::info($request);
         $documento->TIPD_ID = $request->TIPD_ID;
         $documento->EVAL_ID = $request->EVAL_ID;
         $documento->DOCU_NOTA = $request->DOCU_NOTA;
         $documento->DOCU_ESTADO = 1;
         $documento->DOCU_ADJUNTO = $request->rutaArchivo;
         $documento->ID_PRESTADOR = $request->id; //Aqui
-        $documento->DOCU_PLAZO = (isset($request->DOCU_PLAZO) ? $request->DOCU_PLAZO : null);
+        $documento->DOCU_PLAZO = $request->DOCU_PLAZO;
         $documento->REFE_ID = (isset($Referencia->OBSE_ID) ? $Referencia->OBSE_ID : 0);
 
 
