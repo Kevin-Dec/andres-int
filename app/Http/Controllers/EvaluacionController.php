@@ -166,7 +166,7 @@ class EvaluacionController extends Controller
         return Evaluacion::leftjoin('actividad as a', 'a.acti_id', 'evaluacion.estd_id')->where('evaluacion.proy_id', $id)
         ->leftjoin('estado_documento as ed', 'ed.estd_id', 'evaluacion.estd_id')->join('categorizacion as c', 'c.cate_id', 'evaluacion.cate_id')
         ->leftjoin('tipo_respuesta as tr', 'tr.tipr_id', 'evaluacion.tipr_id')->join('proyecto as p', 'p.proy_id', 'evaluacion.proy_id')
-        ->orderBy('evaluacion.cate_id')->distinct()
+        ->orderBy('evaluacion.EVAL_FECHACATEGORIZACION')->distinct()
         ->select('p.PROY_IDENTIFICADOR','p.PROY_INICIALIDENTIFICADOR',
         'tr.TIPR_RESPUESTA', 'c.CATE_NOMBRE', 'a.ACTI_NOMBRE', 'ed.ESTD_NOMBRE', 'evaluacion.*');
     }
