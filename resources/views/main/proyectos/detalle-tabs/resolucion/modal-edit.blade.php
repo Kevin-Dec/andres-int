@@ -105,14 +105,17 @@
                                 <div class="mb-3">
                                     <label class="form-label">Tipo de
                                         resolución</label>
-                                    <select name="TIPR_ID" id="TIPR_ID{{ $info->EVAL_ID }}" class="form-select"
-                                        required>
+                                    <select name="TIPR_ID" id="TIPR_ID{{ $info->EVAL_ID }}" class="form-select" required>
                                         @foreach ($TiposRespuesta as $item)
-                                            <option value="{{$item->id}}">{{$item->titulo}}</option>
+                                            @if ($item->id == $info->TIPR_ID)
+                                                 <option selected value="{{$item->id}}">{{$item->titulo}}</option>
+                                            @else
+                                                 <option value="{{$item->id}}">{{$item->titulo}}</option>
+                                            @endif
                                         @endforeach
                                     </select>
                                     @error('TIPR_ID{{ $info->EVAL_ID }}')
-                                        <br><small>El técnico a asignar es requerido</small>
+                                        <br><small>El tipo de respuesta es requerido</small>
                                     @enderror
                                 </div>
                             </div>

@@ -8,10 +8,7 @@
 
     <script type="text/javascript">
             $(document).ready(function() {
-                $('.selectBusqueda').select2({
-
-
-                });
+                $('.selectBusqueda').select2();
             });
 
     </script>

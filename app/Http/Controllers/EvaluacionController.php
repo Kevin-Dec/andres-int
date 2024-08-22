@@ -168,7 +168,7 @@ class EvaluacionController extends Controller
         ->leftjoin('tipo_respuesta as tr', 'tr.tipr_id', 'evaluacion.tipr_id')->join('proyecto as p', 'p.proy_id', 'evaluacion.proy_id')
         ->orderBy('evaluacion.EVAL_FECHACATEGORIZACION')->distinct()
         ->select('p.PROY_IDENTIFICADOR','p.PROY_INICIALIDENTIFICADOR',
-        'tr.TIPR_RESPUESTA', 'c.CATE_NOMBRE', 'a.ACTI_NOMBRE', 'ed.ESTD_NOMBRE', 'evaluacion.*');
+        'tr.TIPR_RESPUESTA', 'c.CATE_NOMBRE', 'a.ACTI_NOMBRE', 'ed.ESTD_NOMBRE', 'evaluacion.*', 'tr.TIPR_ID');
     }
 
 
