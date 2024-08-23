@@ -1,20 +1,8 @@
-<x-modal-card>
-
-    @slot('titulo')
-       Agregar nueva correspondencia
-    @endslot
-
-    @slot('body')
-
-    <script type="text/javascript">
-            $(document).ready(function() {
-                $('.selectBusqueda').select2();
-            });
-
-    </script>
 
         <div class="card">
             <div class="card-body">
+                <h3 class="card-title">Agregar nueva correspondencia interna</h3>
+                <hr>
                 <form id="formAgregarCorrespondencia" class="form-horizontal" method="POST" novalidate>
                     @csrf
                     <div>
@@ -25,10 +13,14 @@
                                 <div class="col-lg-12">
                                     <div class="mb-3">
                                         <label class="form-label">De: </label>
-                                        <select class="selectBusqueda form-control"  style="width: 100%" name="de" id="de" required >
+                                        <!--select class="selectBusqueda form-control"  style="width: 100%" name="de" id="de" required >
                                             @foreach ($empleados as $empleado)
                                               <option value="{{ $empleado['id'] }}">{{ $empleado['nombre'] }}</option>
                                             @endforeach
+                                        </select-->
+
+                                        <select class="selectBusqueda form-control"  style="width: 100%" name="de" id="de" required >
+                                              <option value="{{ $empleado['id'] }}">{{ $empleado['nombre'] }}</option>
                                         </select>
                                     </div>
                                 </div>
@@ -138,7 +130,6 @@
                             </div>
                     </div>
 
-                    @slot('opciones')
                         <div class="d-flex flex-row-reverse">
                             <a href="#" class="btn btn-danger" data-bs-dismiss="modal">Cancelar &nbsp; <i class="text-light fas fa-times"></i> </a>
                             <a id="guardarCorrespondencia" type="button" onclick="MakeRequestData('{{ route('correspondencia-interna') }}', '', true, '', 'POST', 1,'#formAgregarCorrespondencia', true)" class="btn btn-primary mx-4">
@@ -147,12 +138,18 @@
                                 <i class="text-light fas fa-save"></i>
                             </a>
                         </div>
-                    @endslot
+
                 </form>
             </div>
         </div>
-    @endslot
-    </x-modal-card>
+
+    <script type="text/javascript">
+        $(document).ready(function() {
+            $('.selectBusqueda').select2();
+        });
+    </script>
+
+
 
 
 
