@@ -20,10 +20,14 @@
 
 <script>
     $('body').on('change', '.item-busqueda-documentoAll', function() {
-
         let urlBuscarDocumentoFirmaAll = `{{ route('solicitudesFirma.buscadorAll') }}/${$('#tipoDocumentoAllBuscar').val()}`;
         Buscador(urlBuscarDocumentoFirmaAll, '#solicitudesAllBuscar', '#buscarDocumentoAll', 13);
+    });
 
+
+    $('body').on('input', '#buscarDocumentoAll', function() {
+        let urlBuscarMisFirmados = `{{ route('solicitudesFirma.buscadorAll') }}/${$('#tipoDocumentoAllBuscar').val()}`;
+        BuscadorGeneral(urlBuscarMisFirmados, '#solicitudesAllBuscar', '#buscarDocumentoAll', 13);
     });
 
 </script>

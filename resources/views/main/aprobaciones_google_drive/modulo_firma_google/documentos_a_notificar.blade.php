@@ -16,6 +16,12 @@
         });
     });
 
+    $('body').on('input', '#buscarSolicitudesFirma', function() {
+
+    let urlBuscarNotificar = `{{ route('google.documentosNotificar-buscador') }}`;
+       BuscadorGeneral(urlBuscarNotificar, '#documentosNotificar', '#buscarSolicitudesFirma', 13);
+    });
+
 </script>
 
 @endsection
