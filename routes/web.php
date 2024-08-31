@@ -155,6 +155,7 @@ route::group(['prefix'=> 'administrar','middleware' => ['auth','admin' , 'dobleF
             Route::get('google/documentos/firmas/buscador/documentos/notificar/{palabraNotificarDoc?}', [GoogleController::class, 'buscadorDocumentosNotificar'])->name('google.documentosNotificar-buscador');
             Route::get('google/firmaCert/docsAFirmar/{tipoDocumento?}/{palabra?}', [GoogleController::class, 'buscadorDocsAFirmar'])->name('google.docsAFirmar-buscador');
             Route::get('google/docsAFirmar/all/obtener/{tipoDocumentoTodo?}/{usuarioAsig?}/{palabraTodo?}', [GoogleController::class, 'buscadorDocsAFirmarAll'])->name('google.docsAFirmarAll-buscador');
+            Route::get('misDocsFirmados/buscar/{tipoDocumento?}/{palabra?}', [GoogleController::class, 'buscadorMisDocumentosFirmados'])->name('misFirmados.buscador');
 
             Route::get('solicitudFirma/get', [GoogleController::class, 'solicitudFirma'])->name('google.docsSolicitudFirma');
             Route::get('google/documentos/firmas/documentosNotificar/aprobaRechazo/{solicitudFirmaId?}/{tipoRechazoAprob?}', [GoogleController::class, 'loadModalAprobaRechazo'])->name('google.documentosNotiAprobaRechazo-modal');
@@ -172,6 +173,7 @@ route::group(['prefix'=> 'administrar','middleware' => ['auth','admin' , 'dobleF
             Route::post('google/documentos/firmas/solicitud/guardar', [GoogleController::class, 'saveSolicitudFirma'])->name('google.solicitudFirma-save');
             Route::post('google/documentos/firmas/aprobacion/notificar/documentos/', [GoogleController::class, 'saveAprobacionRechazoDocNotificar'])->name('google.documentosNotificar-save');
             Route::post('google/documentos/firmas/proceso/abortado', [GoogleController::class, 'saveAbortarProcesoFirma'])->name('google.abortarProcesoFirma');
+            Route::get('solicitudFirma/misDocs/firmados', [GoogleController::class, 'misDocumentosFirmados'])->name('google.misdocsFirmados');
 
             Route::get('google/firmar/documento/fec/solicitudes/{solicitudFirmaId?}/{asignacion?}', [GoogleController::class, 'firmarDocFec'])->name('google.firmarDocFec');
             Route::get('google/certificada/fec/modal/{position?}/{npage?}/{solicitudFirmaId?}', [GoogleController::class, 'modalPinFirma'])->name('google.fecModal');

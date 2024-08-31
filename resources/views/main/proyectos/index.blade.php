@@ -39,7 +39,7 @@
 
     <script>
 
-        $('body').on('change', '.item-busqueda', function(){
+        $('body').on('change', '.item-busqueda', function() {
 
             let respuesta = $(this).val();
 
@@ -52,6 +52,19 @@
             let url = `{{ route('proyectos.buscador') }}/${$('#estado').val()}/${$('#actividad').val()}/${$('#fecha-dato').val()}/${$('#categoria').val()}`;
             Buscador(url, '#TBodyProyectos', '#buscar', 13);
 
+        });
+
+        $('body').on('input', '#buscar', function() {
+
+            let respuesta = $(this).val();
+
+            if(respuesta == ''){
+                $('#fecha-dato').val(0);
+            }else{
+                $('#fecha-dato').val(respuesta);
+            }
+            let urlBuscador = `{{ route('proyectos.buscador') }}/${$('#estado').val()}/${$('#actividad').val()}/${$('#fecha-dato').val()}/${$('#categoria').val()}`;
+            BuscadorGeneral(urlBuscador, '#TBodyProyectos', '#buscar', 13);
         });
 
         $('#contentpass').html('');
