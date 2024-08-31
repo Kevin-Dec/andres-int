@@ -943,6 +943,7 @@ class GoogleController extends Controller {
 
         return SolicitudFirmaGoogle::join('TIPO_DOCUMENTO_GOOGLE', 'SOLICITUD_FIRMA_GOOGLE.ID_TIPO_DOCUMENTO_GOOGLE', 'TIPO_DOCUMENTO_GOOGLE.ID_TIPO_DOCUMENTO_GOOGLE')
                ->join('usuario','ID_USUARIO_SOLICITANTE', 'usuario.USUA_ID')
+               ->where('SOLICITUD_FIRMA_GOOGLE.ACTIVO',1)
                ->select('SOLICITUD_FIRMA_GOOGLE.*', 'TIPO_DOCUMENTO_GOOGLE.TIPO_DOCUMENTO', 'usuario.*');
 
     }
@@ -953,6 +954,7 @@ class GoogleController extends Controller {
         return  SolicitudFirmaGoogle::join('TIPO_DOCUMENTO_GOOGLE', 'SOLICITUD_FIRMA_GOOGLE.ID_TIPO_DOCUMENTO_GOOGLE', 'TIPO_DOCUMENTO_GOOGLE.ID_TIPO_DOCUMENTO_GOOGLE')
                ->join('usuario','ID_USUARIO_SOLICITANTE', 'usuario.USUA_ID')
                ->leftjoin('usuario as usuaVerifico','SOLICITUD_FIRMA_GOOGLE.ID_USUARIO_VERIFICO', 'usuaVerifico.USUA_ID')
+               ->where('SOLICITUD_FIRMA_GOOGLE.ACTIVO',1)
                ->orderBy('SOLICITUD_FIRMA_GOOGLE.ID_SOLICITUD_FIRMA')
                ->select('ID_SOLICITUD_FIRMA', 'NOMBRE_DOCUMENTO','TIPO_DOCUMENTO_GOOGLE.TIPO_DOCUMENTO','DOCUMENTO_URL','COMENTARIOS','FECHA_CREACION','TOTAL_FIRMANTES','FIRMANTES_COMPLETADOS','VALIDADO','SOLICITUD_COMPLETADA','PROCESO_FINALIZADO','COMENTARIO_FINALIZACION','FECHA_FINALIZACION','usuario.USUA_NOMBRE AS USUARIO_CREO', 'usuaVerifico.USUA_NOMBRE AS USUARIO_VERIFICO');
 
@@ -1759,11 +1761,12 @@ class GoogleController extends Controller {
         $parametrosSevidoresFirma= $this->parametrosServidoresFirma();
         $client = new Client();
         $endpointSignbox = $parametrosSevidoresFirma->url_signbox;
-        $endpintWebhook =  $parametrosSevidoresFirma->url_webhook;
+        $endpointWebhook =  $parametrosSevidoresFirma->url_webhook;
         $credencialesUsuario = Usuario::where('USUA_ID', Session::get("id_usuario"))->select('ID_USUARIO_FIRMA', 'PASSWORD_USUARIO_FIRMA', 'USUA_ID')->first();
         $parametros = ParametrosFirmaCertificada::where('id_parametro', 1)->select('parametros_firma_certificada.*')->first();
         $timestamp = now()->timestamp;
-        $identificadorFirma = 'sea-'.$timestamp.'-'.$credencialesUsuario->USUA_ID.'.pdf';
+        $codigoSeguridadAleatorio = substr(str_shuffle("0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"), 0, 15);
+        $identificadorFirma = 'sea-'.$codigoSeguridadAleatorio.$timestamp.'.pdf';
 
         if(is_null($credencialesUsuario->ID_USUARIO_FIRMA || is_null($credencialesUsuario->PASSWORD_USUARIO_FIRMA))) {
 
@@ -1773,7 +1776,7 @@ class GoogleController extends Controller {
         } else {
 
             $urlIn = SolicitudFirmaGoogle::where('ID_SOLICITUD_FIRMA', $request->solicitudFirmaId)->first()->DOCUMENTO_URL;
-            $url_out = $endpintWebhook . '?file=' . $identificadorFirma;
+            $url_out = $endpointWebhook . '?file=' . $identificadorFirma;
             $params = [
 
                 'url_in' =>  $urlIn,
@@ -1810,8 +1813,21 @@ class GoogleController extends Controller {
                 $verificarResultado = Http::get($construirEndpointResultado);
                 $respuestaVerificacion = $verificarResultado->body();
 
-                $url = $parametrosSevidoresFirma->url_webhook . $identificadorFirma;
-                $maxTimeout = 30;
+                $url = $endpointWebhook . $identificadorFirma;
+                //verificar tamaño del archivo original
+                $originalFileZize = 0;
+                $originalFileResponse = Http::head($urlIn);
+
+                if($originalFileResponse->successful()){
+                    $originalFileSize = $originalFileResponse->header('Content-Length');
+                }
+
+                if (!$originalFileSize) {
+                    echo "No se pudo obtener el tamaño del archivo original.";
+                    exit;
+                }
+
+                $maxTimeout = 60;
                 $startTime = time();
 
                 $response = null;
@@ -1823,21 +1839,24 @@ class GoogleController extends Controller {
 
                     if ($response->successful() && !empty($response->body())) {
 
-                        break;
+                        $fileContent = $response->body();
+                        $fileSize = strlen($fileContent);
+
+                        if($fileSize >= $originalFileSize) {
+                            break;
+                        }
+
+
                     }
 
                     usleep(500000);
 
-                    }
+                }
 
                     $urlGenerada = $this->saveFileBucketGoogle($url,'SOLICITUDES-FIRMA', $request->solicitudFirmaId,2);
                     $this->completarProcesoFirma(Session::get('asignacionFirma'),$urlGenerada);
                     $this->calcularPunteroFirma($request->solicitudFirmaId);
-
-
                     $rutaConParametro = route('google.redireccionarFirmado', ['solicitudFirma' => $request->solicitudFirmaId]);
-
-
                     return $rutaConParametro;
 
             } catch (\Exception $e) {
