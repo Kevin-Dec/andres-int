@@ -1774,7 +1774,6 @@ class GoogleController extends Controller {
 
             $urlIn = SolicitudFirmaGoogle::where('ID_SOLICITUD_FIRMA', $request->solicitudFirmaId)->first()->DOCUMENTO_URL;
             $url_out = $endpintWebhook . '?file=' . $identificadorFirma;
-
             $params = [
 
                 'url_in' =>  $urlIn,
@@ -1797,7 +1796,7 @@ class GoogleController extends Controller {
 
             try {
 
-                $response = $client->post($endpointSignbox, [
+                $response = $client->post($endpointSignbox."api/sign/", [
                     'json' => $params,
 
                 ]);
