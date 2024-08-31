@@ -811,6 +811,16 @@ class GoogleController extends Controller {
         return view('main.aprobaciones_google_drive.modulo_firma_google.misSolicitudesFirma', compact('solicitudesFirma', 'tiposDocumentos'));
     }
 
+    public function misDocumentosFirmados() {
+        $misDocumentosFirmados = $this->getSolicitudesMisDocumentosFirmados();
+        $totalFirmados= count($this->getSolicitudesMisDocumentosFirmados()->get());
+        $tiposDocumentos = TipoDocumentoGoogle::all();
+
+        $misDocumentosFirmados = $misDocumentosFirmados->paginate(10)->withPath(route('misFirmados.buscador'));
+
+        return view('main.aprobaciones_google_drive.modulo_firma_google.misDocumentosFirmados', compact('misDocumentosFirmados','totalFirmados','tiposDocumentos'));
+    }
+
 
     public function solicitudesFirmaAllMostrar() {
         $solicitudesFirmaAll = $this->getAllSolicitudesFirma();
@@ -938,6 +948,21 @@ class GoogleController extends Controller {
     }
 
 
+    public function getSolicitudesMisDocumentosFirmados() {
+
+        $user = Session::get("id_usuario");
+
+        return SolicitudFirmaGoogle::join('ASIGNACION_FIRMAS_GOOGLE','SOLICITUD_FIRMA_GOOGLE.ID_SOLICITUD_FIRMA','ASIGNACION_FIRMAS_GOOGLE.ID_SOLICITUD_FIRMA')
+               ->join('TIPO_DOCUMENTO_GOOGLE', 'SOLICITUD_FIRMA_GOOGLE.ID_TIPO_DOCUMENTO_GOOGLE', 'TIPO_DOCUMENTO_GOOGLE.ID_TIPO_DOCUMENTO_GOOGLE')
+               ->join('usuario','ID_USUARIO_SOLICITANTE', 'usuario.USUA_ID')
+               ->where('ASIGNACION_FIRMAS_GOOGLE.USUA_ID',$user)
+               ->where('ASIGNACION_FIRMAS_GOOGLE.COMPLETADO',1)
+               ->orderBy('SOLICITUD_FIRMA_GOOGLE.ID_SOLICITUD_FIRMA', 'desc')
+               ->select('SOLICITUD_FIRMA_GOOGLE.*', 'TIPO_DOCUMENTO_GOOGLE.TIPO_DOCUMENTO', 'usuario.*', 'ASIGNACION_FIRMAS_GOOGLE.FECHA_ASIGNACION','ASIGNACION_FIRMAS_GOOGLE.FECHA_COMPLETADO');
+
+    }
+
+
     public function getDocumentosNotificar() {
 
 
@@ -983,6 +1008,26 @@ class GoogleController extends Controller {
 
 
         return view('main.aprobaciones_google_drive.modulo_firma_google.misSolicitudesFirmaData', compact('solicitudesFirma'));
+    }
+
+    public function buscadorMisDocumentosFirmados($tipoDocumento=0,$palabra='') {
+        $query = $palabra;
+        $misDocumentosFirmados = $this->getSolicitudesMisDocumentosFirmados();
+
+        if($tipoDocumento > 0){
+            $misDocumentosFirmados = $misDocumentosFirmados->where('TIPO_DOCUMENTO_GOOGLE.ID_TIPO_DOCUMENTO_GOOGLE',$tipoDocumento);
+        }
+
+        if($palabra){
+            $misDocumentosFirmados = $misDocumentosFirmados->where(function($consulta) use ($query) {
+                $consulta->where('TIPO_DOCUMENTO_GOOGLE.TIPO_DOCUMENTO', 'LIKE','%'.$query.'%')->orWhere('NOMBRE_DOCUMENTO','LIKE','%'.$query.'%');
+            });
+        }
+
+        $misDocumentosFirmados = $misDocumentosFirmados->paginate(10)->withPath(route('misFirmados.buscador',[$tipoDocumento,$palabra]));
+
+        return view('main.aprobaciones_google_drive.modulo_firma_google.misDocumentosFirmadosData', compact('misDocumentosFirmados'));
+
     }
 
 

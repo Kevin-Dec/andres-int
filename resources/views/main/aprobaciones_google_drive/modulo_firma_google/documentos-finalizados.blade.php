@@ -16,6 +16,11 @@
         });
     });
 
+    $('body').on('input', '#buscarDocumentoFinalizado', function() {
+        let urlBuscarNotificar = `{{ route('google.documentosFinalizados-buscador') }}`;
+        BuscadorGeneral(urlBuscarNotificar, '#documentosFinalizar', '#buscarDocumentoFinalizado', 13);
+    });
+
 </script>
 
 @endsection
