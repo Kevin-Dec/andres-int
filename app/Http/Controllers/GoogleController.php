@@ -21,6 +21,7 @@ use Google\Cloud\Storage\StorageClient;
 use App\Models\TipoAprobacionGoogle;
 use App\Models\Usuario;
 use App\Models\AprobacionGoogle;
+use App\Models\ParametrosServidoresFirmaElectronica;
 use App\Models\ConsultaPublica;
 use App\Models\Departamentos;
 use App\Models\EstadoAprobacion;
@@ -41,10 +42,12 @@ use App\Models\TipoDocumentoGoogle;
 use App\Models\Usuarios;
 use App\Models\ParametrosFirmaCertificada;
 use App\Models\AsignacionFirmaGoogle;
+use App\Models\NumeroCorrelativo;
 use App\Models\TipoDocumento;
 use Hamcrest\Core\IsNull;
 use PhpParser\Node\Stmt\Foreach_;
 use PhpParser\Node\Stmt\Switch_;
+use Swift;
 
 class GoogleController extends Controller {
 
@@ -629,12 +632,9 @@ class GoogleController extends Controller {
 
         file_put_contents($rutaImagenTemp, $imagen);
 
-
-
-
         switch ($tipoDoc) {
             case 1:
-                    $datosConsultaPublica = self::getDataNotaConsultaPublicaPlantilla($idProyecto);
+                    $datosConsultaPublica = self::getDataDocumentoPlantilla($tipoDoc,$idProyecto);
 
                     $templateProcessor->setValue('correspondencia', $datosConsultaPublica['correspondencia']);
                     $templateProcessor->setValue('contacto', $datosConsultaPublica['infoTitularDatos']['contacto']->TITD_CELULAR);
@@ -657,6 +657,11 @@ class GoogleController extends Controller {
 
             case 2:
                 break;
+
+            case 3:
+                 $datosImportacionSustancias = self::getDataDocumentoPlantilla($tipoDoc,$idProyecto);
+
+                break;
         }
 
         return $contenidoModificado;
@@ -664,8 +669,9 @@ class GoogleController extends Controller {
     }
 
 
-    public static function getDataNotaConsultaPublicaPlantilla($idProyecto) {
-
+    public static function getDataDocumentoPlantilla($tipoDoc,$idProyecto) {
+            $añoActual = Carbon::now()->year;
+        //DATOS GENERALES
             $informacionProyecto = Proyecto::where('PROY_ID', $idProyecto)->select('proyecto.*')->first();
             $titular = Titulares::where('TITU_ID', $informacionProyecto->TITU_ID)->select('titular.*')->first();
             $informacionTitular  = self::getInfoTitular($titular);
@@ -676,9 +682,32 @@ class GoogleController extends Controller {
             $evaluacionActiva = Evaluacion::where('PROY_ID', $informacionProyecto->PROY_ID)->where('EVAL_ACTIVO', 1)->select('evaluacion.*')->first();
             $correspondencia = ConsultaPublica::where('EVAL_ID',$evaluacionActiva->EVAL_ID)->select('consulta_publica.*')->first();
             $inicialesTecnico = Usuario::where('USUA_ID', Session::get("id_usuario"))->select('usuario.*')->first();
+            $informacionResolucionNum = null;
+            $informacionResolucionNumAnio = null;
+
+        //DATOS ESPECIFICOS
+            switch($tipoDoc){
+               case 1:
+                    break;
+
+               case 2:
+
+                    break;
+
+               case 3:
+
+                    $numeroResolucion = NumeroCorrelativo::where('NUMC_INICIAL', 'R')->where('NUMC_ANIO',$añoActual)->select('NUMC_CORRELATIVO','NUMC_ANIO', 'NUMC_ID')->first();
+                    $actualizarNumCorrelativo = NumeroCorrelativo::where('NUMC_ID',$numeroResolucion->NUMC_ID)->select('numero_correlativo.*')->first();
+                    $actualizarNumCorrelativo->NUMC_CORRELATIVO = $numeroResolucion->NUMC_CORRELATIVO + 1;
+                    $actualizarNumCorrelativo->save();
+                    $informacionResolucionNum = $numeroResolucion->NUMC_CORRELATIVO;
+                    $informacionResolucionNumAnio = $numeroResolucion->NUMC_ANIO;
+                    break;
+            }
 
 
             if(is_null($correspondencia->COD_CORRESPONDENCIA_CP)) {
+
                 $correspondencia = "[La correspondencia no se encontró en sistema, porfavor agregar aquí]";
             }
 
@@ -688,7 +717,8 @@ class GoogleController extends Controller {
                       'fecha' => $fechaDocumento,
                       'ubicacionGeografica'=>['municipio'=> $municipio->MUNI_NOMBRE, 'departamento'=> $departamento],
                       'correspondencia' => $correspondencia->COD_CORRESPONDENCIA_CP,
-                      'inicialesTecnico' => $inicialesTecnico->INICIALES_NOMBRE
+                      'inicialesTecnico' => $inicialesTecnico->INICIALES_NOMBRE,
+                      'resolucion' => ['numc'=>$informacionResolucionNum,'anio'=>$informacionResolucionNumAnio]
                 ];
 
           //  $datos = json_encode($datos);
@@ -1716,33 +1746,34 @@ class GoogleController extends Controller {
 
     }
 
+    public function parametrosServidoresFirma() {
+
+        $parametros= ParametrosServidoresFirmaElectronica::where('activo', 1)->select('parametros_servidores_firma_electronica.*')->first();
+        return $parametros;
+
+    }
+
 
     //RUTINAS PARA FIRMA CERTIFICADA//
     public function firmaCertificada(Request $request) {
-
+        $parametrosSevidoresFirma= $this->parametrosServidoresFirma();
         $client = new Client();
-        $endpoint = "http://signbox.ambiente.gob.sv/api/sign";
+        $endpointSignbox = $parametrosSevidoresFirma->url_signbox;
+        $endpintWebhook =  $parametrosSevidoresFirma->url_webhook;
         $credencialesUsuario = Usuario::where('USUA_ID', Session::get("id_usuario"))->select('ID_USUARIO_FIRMA', 'PASSWORD_USUARIO_FIRMA', 'USUA_ID')->first();
-        Log::info($credencialesUsuario);
         $parametros = ParametrosFirmaCertificada::where('id_parametro', 1)->select('parametros_firma_certificada.*')->first();
-        Log::info($parametros);
         $timestamp = now()->timestamp;
         $identificadorFirma = 'sea-'.$timestamp.'-'.$credencialesUsuario->USUA_ID.'.pdf';
-        Log::info($identificadorFirma);
 
         if(is_null($credencialesUsuario->ID_USUARIO_FIRMA || is_null($credencialesUsuario->PASSWORD_USUARIO_FIRMA))) {
-            Log::info("Entré en credenciales");
 
             return "credenciales";
 
 
         } else {
 
-            Log::info("Estoy en el proceso de firma");
             $urlIn = SolicitudFirmaGoogle::where('ID_SOLICITUD_FIRMA', $request->solicitudFirmaId)->first()->DOCUMENTO_URL;
-            $url_out = 'https://firmacer2.ambiente.gob.sv?file='. $identificadorFirma;
-            Log::info($urlIn);
-            Log::info($url_out);
+            $url_out = $endpintWebhook . '?file=' . $identificadorFirma;
 
             $params = [
 
@@ -1764,32 +1795,23 @@ class GoogleController extends Controller {
 
             ];
 
-            Log::info($params);
-
             try {
 
-                $response = $client->post($endpoint, [
+                $response = $client->post($endpointSignbox, [
                     'json' => $params,
 
                 ]);
 
-                Log::info("Paso la petición post");
-
-
                 $body = $response->getBody();
-                Log::info($body);
 
                 //verificar resultado de firma
                 $respuesta = explode("=", $body);
-                $construirEndpointResultado = "http://signbox.ambiente.gob.sv/api/job/".$respuesta[1];
-                Log::info($construirEndpointResultado);
+                $construirEndpointResultado = $endpointSignbox."/api/job/".$respuesta[1];
 
                 $verificarResultado = Http::get($construirEndpointResultado);
                 $respuestaVerificacion = $verificarResultado->body();
-                Log::info($respuestaVerificacion);
 
-
-                $url = 'https://firmacer2.ambiente.gob.sv/'.$identificadorFirma;
+                $url = $parametrosSevidoresFirma->url_webhook . $identificadorFirma;
                 $maxTimeout = 30;
                 $startTime = time();
 
@@ -1815,7 +1837,7 @@ class GoogleController extends Controller {
 
 
                     $rutaConParametro = route('google.redireccionarFirmado', ['solicitudFirma' => $request->solicitudFirmaId]);
-                    Log::info($rutaConParametro);
+
 
                     return $rutaConParametro;
 
@@ -1932,13 +1954,6 @@ class GoogleController extends Controller {
     ///RUTINAS PARA GESTION DE BUCKETS GOOGLE///
 
 
-} //PRUEBA PULL REQUEST
+}
 
-  //COMENTARIO DE PRUEBA GITHUB-JENKINS
-  //COMENTARIO DE PRUEBA GITHUB-JENKINS
-  //COMENTARIO DE PRUEBA GITHUB-JENKINS
-  //COMENTARIO DE PRUEBA GITHUB-JENKINS
-  //COMENTARIO DE PRUEBA GITHUB-JENKINS
-  //COMENTARIO DE PRUEBA GITHUB-JENKINS
-  //COMENTARIO DE PRUEBA GITHUB-JENKINS ***
-  //PRUEBA COMENTARIO INTEGRACION
+
