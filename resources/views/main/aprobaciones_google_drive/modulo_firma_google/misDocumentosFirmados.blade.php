@@ -73,7 +73,7 @@
                     <th>PROCESO</th>
                     <th>ESTADO</th>
                     <th>COMENTARIO FINALIZACION VENTANILLA</th>
-                    <th>FEHCHA FINALIZACION VENTANILLA</th>
+                    <th>FECHA FINALIZACION VENTANILLA</th>
                     <th>ACCIONES</th>
 
                 </tr>
