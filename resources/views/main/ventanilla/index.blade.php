@@ -3,6 +3,12 @@
 @section('tittle', 'VENTANILLA VIRTUAL')
 @section("scripts")
 <script src="{{ asset("js/index.js") }}" type="text/javascript"></script>
+<script>
+    $('body').on('input', '#buscarVentanilla', function() {
+        let urlBuscadorVentanilla = `{{route('buscar-ventanilla')}}`;
+        BuscadorGeneral(urlBuscadorVentanilla, '#TBodyProyectos', '#buscarVentanilla', 13);
+    });
+</script>
 @endsection
 @section('content')
     @csrf
@@ -15,8 +21,7 @@
                         <div  id="buscador">
                             <div class="me-3">
                                 <div class="input-icon">
-                                    <input type="text"  name="buscar" id="buscar" class="form-control" placeholder="Buscar..."
-                                    onkeyup="if(event.keyCode == 13) MakeRequestData('{{route('buscar-ventanilla')}}' + '/' + $(this).val(), '#TBodyProyectos', true)">
+                                    <input type="text"  name="buscarVentanilla" id="buscarVentanilla" class="form-control" placeholder="Buscar...">
                                     <span class="input-icon-addon">
                                         <i class="fas fa-search"></i>
                                     </span>

@@ -187,9 +187,7 @@
                             <div id="buscador">
                                 <div class="me-3">
                                     <div class="input-icon">
-                                        <input type="text" name="buscar" id="buscar" class="form-control item-busqueda"
-                                            placeholder="Buscar..."
-                                            onkeyup="Buscador('{{ route('proyectos.buscador') }}', '#TBodyProyectos', this, event.keyCode)">
+                                        <input type="text" name="buscar" id="buscar" class="form-control" placeholder="Buscar...">
                                         <span class="input-icon-addon">
                                             <i class="fas fa-search"></i>
                                         </span>
