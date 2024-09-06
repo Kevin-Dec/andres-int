@@ -805,10 +805,14 @@ class GoogleController extends Controller {
     public function solicitudFirma() {
 
         $solicitudesFirma = $this->getSolicitudesFirma();
+        $totalTodas = count($solicitudesFirma->get());
+        $totalFinalizados = count($this->getSolicitudesFirma()->where('SOLICITUD_FIRMA_GOOGLE.PROCESO_FINALIZADO',1)->get());
+        $totalObservados = count($this->getSolicitudesFirma()->where('SOLICITUD_FIRMA_GOOGLE.PROCESO_FINALIZADO',0)->get());
+        $totalAbortados = count($this->getSolicitudesFirma()->where('SOLICITUD_FIRMA_GOOGLE.PROCESO_FINALIZADO',2)->get());
         $tiposDocumentos = TipoDocumentoGoogle::all();
         $solicitudesFirma = $solicitudesFirma->paginate(10)->withPath(route('solicitud.buscador'));
 
-        return view('main.aprobaciones_google_drive.modulo_firma_google.misSolicitudesFirma', compact('solicitudesFirma', 'tiposDocumentos'));
+        return view('main.aprobaciones_google_drive.modulo_firma_google.misSolicitudesFirma', compact('solicitudesFirma', 'tiposDocumentos', 'totalTodas','totalFinalizados','totalObservados','totalAbortados'));
     }
 
     public function misDocumentosFirmados() {
@@ -824,9 +828,13 @@ class GoogleController extends Controller {
 
     public function solicitudesFirmaAllMostrar() {
         $solicitudesFirmaAll = $this->getAllSolicitudesFirma();
+        $totalTodas = count($solicitudesFirmaAll->get());
+        $totalFinalizados = count($this->getAllSolicitudesFirma()->where('SOLICITUD_FIRMA_GOOGLE.PROCESO_FINALIZADO',1)->get());
+        $totalObservados = count($this->getAllSolicitudesFirma()->where('SOLICITUD_FIRMA_GOOGLE.PROCESO_FINALIZADO',0)->get());
+        $totalAbortados = count($this->getAllSolicitudesFirma()->where('SOLICITUD_FIRMA_GOOGLE.PROCESO_FINALIZADO',2)->get());
         $tiposDocumentos = TipoDocumentoGoogle::all();
         $solicitudesFirmaAll = $solicitudesFirmaAll->paginate(10)->withPath(route('solicitudesFirma.buscadorAll'));
-        return view('main.aprobaciones_google_drive.modulo_firma_google.solicitudesFirmaAll', compact('solicitudesFirmaAll', 'tiposDocumentos'));
+        return view('main.aprobaciones_google_drive.modulo_firma_google.solicitudesFirmaAll', compact('solicitudesFirmaAll', 'tiposDocumentos','totalTodas','totalFinalizados','totalObservados','totalAbortados'));
     }
 
 
@@ -853,10 +861,12 @@ class GoogleController extends Controller {
 
     public function docsFirmados() {
 
-        $documentosFinalizados = $this->getDocumentosFinalizados()->where('SOLICITUD_COMPLETADA',1)->whereNotNull('PROCESO_FINALIZADO');
+        $documentosFinalizados = $this->getDocumentosFinalizados()->whereIn('SOLICITUD_COMPLETADA',[1,2])->whereNotNull('PROCESO_FINALIZADO');
+        $documentosFinalizadosTotal = count($this->getDocumentosFinalizados()->where('SOLICITUD_COMPLETADA',1)->where('PROCESO_FINALIZADO',1)->get());
+        $documentosObservadosTotal = count($this->getDocumentosFinalizados()->where('SOLICITUD_COMPLETADA',2)->where('PROCESO_FINALIZADO',2)->get());
         $documentosFinalizados = $documentosFinalizados->paginate(10)->withPath(route('google.documentosFinalizados-buscador'));
 
-        return view('main.aprobaciones_google_drive.modulo_firma_google.documentos-finalizados', compact('documentosFinalizados'));
+        return view('main.aprobaciones_google_drive.modulo_firma_google.documentos-finalizados', compact('documentosFinalizados', 'documentosFinalizadosTotal','documentosObservadosTotal'));
     }
 
 
@@ -864,9 +874,10 @@ class GoogleController extends Controller {
     public function docsNotificar() {
 
         $documentosNotificar = $this->getDocumentosNotificar()->where('SOLICITUD_COMPLETADA',1)->whereNull('PROCESO_FINALIZADO');
+        $totalPendientes = count($documentosNotificar->get());
         $documentosNotificar = $documentosNotificar->paginate(10)->withPath(route('google.documentosNotificar-buscador'));
 
-        return view('main.aprobaciones_google_drive.modulo_firma_google.documentos_a_notificar', compact('documentosNotificar'));
+        return view('main.aprobaciones_google_drive.modulo_firma_google.documentos_a_notificar', compact('documentosNotificar','totalPendientes'));
     }
 
 
@@ -881,9 +892,10 @@ class GoogleController extends Controller {
         $tiposDocumentos = TipoDocumentoGoogle::all();
         $documentosAFirmarList = $this->getDocumentosAFirmar();
         $documentosAFirmarList = $documentosAFirmarList->where('ASIGNACION_FIRMAS_GOOGLE.USUA_ID', $user)->where('ASIGNACION_FIRMAS_GOOGLE.PUNTERO_FIRMA',1)->where('ASIGNACION_FIRMAS_GOOGLE.ACTIVO',1);
+        $totalPendientesFirma = count($documentosAFirmarList->get());
         $documentosAFirmarList = $documentosAFirmarList->paginate(10)->withPath(route('google.docsAFirmar-buscador'));
 
-         return view('main.aprobaciones_google_drive.modulo_firma_google.documentos_para_firma', compact('documentosAFirmarList', 'tiposDocumentos'));
+         return view('main.aprobaciones_google_drive.modulo_firma_google.documentos_para_firma', compact('documentosAFirmarList', 'tiposDocumentos','totalPendientesFirma'));
 
     }
 

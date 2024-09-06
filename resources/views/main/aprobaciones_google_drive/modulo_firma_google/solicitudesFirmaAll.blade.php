@@ -40,7 +40,10 @@
     <div class="card">
     <div id="#detalleSolicitudes"></div>
     <div class="card-header">
-        <h3 class="card-title">Listado de solicitudes</h3>
+        <h3 class="card-title"><strong style="color:#232e3c">TOTAL SOLICITUDES ==></strong><h2 class="font-weight-bold my-0 py-0"><span class="badge bg-secondary heartBeat">{{$totalTodas}}</span></h2></h3>&nbsp;&nbsp;&nbsp;
+        <h3 class="card-title"><strong style="color:#232e3c">FINALIZADOS ==></strong><h2 class="font-weight-bold my-0 py-0"><span class="badge bg-success heartBeat">{{$totalFinalizados}}</span></h2></h3>&nbsp;&nbsp;&nbsp;
+        <h3 class="card-title"><strong style="color:#232e3c">OBSERVADOS ==></strong><h2 class="font-weight-bold my-0 py-0"><span class="badge bg-warning heartBeat">{{$totalObservados}}</span></h2></h3>&nbsp;&nbsp;&nbsp;
+        <h3 class="card-title"><strong style="color:#232e3c">ABORTADOS ==></strong><h2 class="font-weight-bold my-0 py-0"><span class="badge bg-danger heartBeat">{{$totalAbortados}}</span></h2></h3>
         <div class="ms-auto text-muted">
 
             <div class="d-flex">

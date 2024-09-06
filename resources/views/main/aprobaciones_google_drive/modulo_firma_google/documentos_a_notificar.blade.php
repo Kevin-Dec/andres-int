@@ -32,7 +32,7 @@
     <div class="card">
     <div id="#detalleAprobacion"></div>
     <div class="card-header">
-        <h3 class="card-title">Listado de documentos pendientes</h3>
+        <h3 class="card-title"><strong style="color:#232e3c">DOCUMENTOS PENDIENTES ==></strong><h2 class="font-weight-bold my-0 py-0"><span class="badge bg-warning heartBeat">{{$totalPendientes}}</span></h2></h3>
         <div class="ms-auto text-muted">
 
             <div class="d-flex">
