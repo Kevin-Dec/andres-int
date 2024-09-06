@@ -1,6 +1,6 @@
 @extends('layouts.template')
 @section('pretittle', 'Vista general')
-@section('tittle', 'SOLICITUDES DE FIRMA')
+@section('tittle', 'MIS SOLICITUDES DE FIRMA')
 @section("scripts")
    <script src="{{ asset("js/index.js") }}" type="text/javascript"></script>
    <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet">
@@ -41,7 +41,10 @@
     <div class="card">
     <div id="#detalleSolicitudFirma"></div>
     <div class="card-header">
-        <h3 class="card-title">Listado de solicitudes</h3>
+        <h3 class="card-title"><strong style="color:#232e3c">TOTAL SOLICITUDES ==></strong><h2 class="font-weight-bold my-0 py-0"><span class="badge bg-secondary heartBeat">{{$totalTodas}}</span></h2></h3>&nbsp;&nbsp;&nbsp;
+        <h3 class="card-title"><strong style="color:#232e3c">FINALIZADOS ==></strong><h2 class="font-weight-bold my-0 py-0"><span class="badge bg-success heartBeat">{{$totalFinalizados}}</span></h2></h3>&nbsp;&nbsp;&nbsp;
+        <h3 class="card-title"><strong style="color:#232e3c">OBSERVADOS ==></strong><h2 class="font-weight-bold my-0 py-0"><span class="badge bg-warning heartBeat">{{$totalObservados}}</span></h2></h3>&nbsp;&nbsp;&nbsp;
+        <h3 class="card-title"><strong style="color:#232e3c">ABORTADOS ==></strong><h2 class="font-weight-bold my-0 py-0"><span class="badge bg-danger heartBeat">{{$totalAbortados}}</span></h2></h3>
         <div class="ms-auto text-muted">
 
             <div class="d-flex">
