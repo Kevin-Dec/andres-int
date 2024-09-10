@@ -26,6 +26,7 @@
                                               <option value="114">SEBASTIAN CAMPOS MACHADO</option>
                                               <option value="507">KARLA EDITH POSADA QUINTEROS</option>
                                               <option value="463">JOSE ALFREDO PAULINO RAMOS</option>
+                                              <option value="154">KAREN EMILIA CRUZ</option>
                                         </select>
                                     </div>
                                 </div>
