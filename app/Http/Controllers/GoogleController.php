@@ -1875,7 +1875,7 @@ class GoogleController extends Controller {
                 $originalFileZize = 0;
                 $originalFileResponse = Http::head($urlIn);
 
-                if($originalFileResponse->successful()){
+                if($originalFileResponse->successful()) {
                     $originalFileSize = $originalFileResponse->header('Content-Length');
                 }
 
@@ -1888,6 +1888,8 @@ class GoogleController extends Controller {
                 $startTime = time();
 
                 $response = null;
+
+                usleep(500000);
 
                 while (time() - $startTime < $maxTimeout) {
 
