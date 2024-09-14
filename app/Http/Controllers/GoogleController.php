@@ -1889,7 +1889,7 @@ class GoogleController extends Controller {
 
                 $response = null;
 
-                usleep(500000);
+                usleep(4000000);
 
                 while (time() - $startTime < $maxTimeout) {
 
@@ -1908,7 +1908,7 @@ class GoogleController extends Controller {
 
                     }
 
-                    usleep(500000);
+                    usleep(3000000);
 
                 }
 
