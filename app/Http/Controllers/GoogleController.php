@@ -1930,6 +1930,11 @@ class GoogleController extends Controller {
 
     }
 
+
+    public function firmaSimple() {
+
+    }
+
     public function redireccionarFirmado($solicitudFirma) {
 
         $urlDocumentoFirmado = SolicitudFirmaGoogle::where('ID_SOLICITUD_FIRMA', $solicitudFirma)->select('SOLICITUD_FIRMA_GOOGLE.*')->first()->DOCUMENTO_URL;
