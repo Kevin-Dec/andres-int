@@ -37,7 +37,7 @@
             <div class="d-flex flex-row-reverse">
                 <a href="#" class="btn btn-danger" data-bs-dismiss="modal">Cancel &nbsp; <i class="text-light fas fa-times"></i> </a>
                 <a id="guardar" type="button" onclick="MakeRequestData('{{ route('google.firma_certificada_firmar') }}', '', true, '', 'POST', 7,'#FormPinCertificada', true)" class="btn btn-primary mx-4">
-                    Guardar
+                    Aceptar
                     &nbsp;
                     <i class="text-light fas fa-save"></i>
                 </a>
