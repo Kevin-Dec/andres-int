@@ -65,6 +65,22 @@
 
 
 <script>
+
+    function cargando() {
+        let timerInterval;
+        Swal.fire({
+            title: "Cargando...",
+            html: "obteniendo documento a firmar...",
+            allowOutsideClick: false,
+            didOpen: () => {
+                Swal.showLoading();
+            },
+            willClose: () => {
+                clearInterval(timerInterval);
+            }
+        });
+    }
+
     function initPDFViewer() {
         var container = document.getElementById('pdf-viewer');
         var canvasArray = [];
@@ -73,11 +89,19 @@
         pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.8.335/pdf.worker.min.js';
 
         var solicitudFirma = document.getElementById("solicitudFirmaId").textContent;
-
+        cargando();
         $.ajax({
             type: "GET",
             url: '{{ route("google.documentoObtenerUrl") }}' + '/' + solicitudFirma,
             success: function(response) {
+                Swal.fire({
+                    title: "¡Éxito!",
+                    text: "El documento ha sido obtenido exitosamente.",
+                    icon: "success",
+                    timer: 1000,
+                    timerProgressBar: true
+                });
+
                 var pdfData = atob(response.data);
                 var dataArray = new Uint8Array(new ArrayBuffer(pdfData.length));
                 for (var i = 0; i < pdfData.length; i++) {
@@ -192,7 +216,13 @@
                 });
             },
             error: function(error) {
-                console.error('Error al obtener el PDF:', error);
+                Swal.fire({
+                    title: "Error",
+                    text: "Ocurrió un error al obtener el documento.",
+                    icon: "error",
+                    timer: 1000,
+                    timerProgressBar: true
+                });
             }
         });
     }
