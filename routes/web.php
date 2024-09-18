@@ -157,6 +157,8 @@ route::group(['prefix'=> 'administrar','middleware' => ['auth','admin' , 'dobleF
             Route::get('google/docsAFirmar/all/obtener/{tipoDocumentoTodo?}/{usuarioAsig?}/{palabraTodo?}', [GoogleController::class, 'buscadorDocsAFirmarAll'])->name('google.docsAFirmarAll-buscador');
             Route::get('misDocsFirmados/buscar/{tipoDocumento?}/{palabra?}', [GoogleController::class, 'buscadorMisDocumentosFirmados'])->name('misFirmados.buscador');
 
+            Route::get('prueba/fes/', [GoogleController::class, 'testSimple'])->name('prueba.fes');
+
             Route::get('solicitudFirma/get', [GoogleController::class, 'solicitudFirma'])->name('google.docsSolicitudFirma');
             Route::get('google/documentos/firmas/documentosNotificar/aprobaRechazo/{solicitudFirmaId?}/{tipoRechazoAprob?}', [GoogleController::class, 'loadModalAprobaRechazo'])->name('google.documentosNotiAprobaRechazo-modal');
             Route::get('google/documentos/firmas/abortar/firma/proceso/{asignacion?}', [GoogleController::class, 'loadModalRechazoFirma'])->name('google.rechazoFirmaModal');

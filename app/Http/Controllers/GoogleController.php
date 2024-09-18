@@ -16,6 +16,7 @@ use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Http;
 use GuzzleHttp\Client;
 use Google\Cloud\Storage\StorageClient;
+use Illuminate\Support\Str;
 
 
 use App\Models\TipoAprobacionGoogle;
@@ -48,6 +49,12 @@ use Hamcrest\Core\IsNull;
 use PhpParser\Node\Stmt\Foreach_;
 use PhpParser\Node\Stmt\Switch_;
 use Swift;
+
+//FES
+use setasign\Fpdi\Tcpdf\Fpdi;
+use setasign\Fpdi\PdfParser\StreamReader;
+
+
 
 class GoogleController extends Controller {
 
@@ -1824,13 +1831,15 @@ class GoogleController extends Controller {
         $timestamp = now()->timestamp;
         $codigoSeguridadAleatorio = substr(str_shuffle("0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"), 0, 15);
         $identificadorFirma = 'sea-'.$codigoSeguridadAleatorio.$timestamp.'.pdf';
-
+        Log::info($endpointSignbox);
+        Log::info($endpointWebhook);
         if(is_null($credencialesUsuario->ID_USUARIO_FIRMA || is_null($credencialesUsuario->PASSWORD_USUARIO_FIRMA))) {
 
             return "credenciales";
 
 
         } else {
+
 
             $urlIn = SolicitudFirmaGoogle::where('ID_SOLICITUD_FIRMA', $request->solicitudFirmaId)->first()->DOCUMENTO_URL;
             $url_out = $endpointWebhook . '?file=' . $identificadorFirma;
@@ -1861,14 +1870,41 @@ class GoogleController extends Controller {
 
                 ]);
 
+                Log::info("Estoy aquí 4");
+
                 $body = $response->getBody();
 
                 //verificar resultado de firma
                 $respuesta = explode("=", $body);
-                $construirEndpointResultado = $endpointSignbox."/api/job/".$respuesta[1];
+                $construirEndpointResultado = $endpointSignbox."api/job/".$respuesta[1];
+                Log::info($construirEndpointResultado);
 
-                $verificarResultado = Http::get($construirEndpointResultado);
-                $respuestaVerificacion = $verificarResultado->body();
+                sleep(2);
+                $verificarResultado = $client->get($construirEndpointResultado,
+                   [
+                        'headers' => [
+                            'Cache-Control'=> 'no-cache',
+                            'Pragma' => 'no-cache'
+                        ]
+
+                   ]);
+
+
+                $respuestaVerificacion = $verificarResultado->getbody();
+                Log::info($respuestaVerificacion);
+                //validación respuesta
+
+                $pinincorrecto = "Pin";
+                $bloqueoPin = "locked";
+
+                if (Str::contains($respuestaVerificacion, $pinincorrecto)) {
+
+                    throw new \Exception('El pin es incorrecto');
+
+                }elseif(Str::contains($respuestaVerificacion, $bloqueoPin)) {
+                    throw new \Exception('Tu código pin se ha bloqueado');
+                }
+
 
                 $url = $endpointWebhook . $identificadorFirma;
                 //verificar tamaño del archivo original
@@ -1912,11 +1948,14 @@ class GoogleController extends Controller {
 
                 }
 
+                /*
                     $urlGenerada = $this->saveFileBucketGoogle($url,'SOLICITUDES-FIRMA', $request->solicitudFirmaId,2);
                     $this->completarProcesoFirma(Session::get('asignacionFirma'),$urlGenerada);
                     $this->calcularPunteroFirma($request->solicitudFirmaId);
                     $rutaConParametro = route('google.redireccionarFirmado', ['solicitudFirma' => $request->solicitudFirmaId]);
                     return $rutaConParametro;
+
+                */
 
             } catch (\Exception $e) {
 
@@ -1930,10 +1969,103 @@ class GoogleController extends Controller {
 
     }
 
+    public function testSimple() {
 
-    public function firmaSimple() {
+        $urlDocumentoAFirmar = 'https://storage.googleapis.com/documentosea/SOLICITUDES-FIRMA/2294/sea-zu8cDHbUYKMWvJT1726074746.pdf';
+        $urlCertificadoPFX = 'https://storage.googleapis.com/documentosea/CERTIFICADOS-SIMPLE/GU12941.pfx';
+        $passwordPFX = 'guirola2794@';
+        $numeroPaginaDondeFirmara = 2;
+        $posicionAFirmarEnDocumento = [
+            'left' => 395, // Coordenada X en mm
+            'top' => 694, // Coordenada Y en mm
+            'right' => 602, // Ancho en mm
+            'bottom' => 750 // Alto en mm
+        ];
+
+        $documentoFirmado = $this->firmaSimple($urlDocumentoAFirmar, $urlCertificadoPFX, $passwordPFX, $numeroPaginaDondeFirmara, $posicionAFirmarEnDocumento);
+        return $documentoFirmado;
 
     }
+
+    public function firmaSimple($urlDocumentoAFirmar, $urlCertificadoPFX, $passwordPFX, $numeroPaginaDondeFirmara, $coordenadasEnPixeles) {
+        // Cargar el certificado PFX y validar la clave
+        $certData = file_get_contents($urlCertificadoPFX);
+        $certs = [];
+        if (!openssl_pkcs12_read($certData, $certs, $passwordPFX)) {
+            die("Contraseña incorrecta o certificado inválido.");
+        }
+
+        // Obtener detalles del certificado
+        $certInfo = openssl_x509_parse($certs['cert']);
+        $nombreCertificado = $certInfo['subject']['CN'];
+        Log::info("Certificado: " . $nombreCertificado);
+
+        // Verificar la clave privada
+        $privateKey = openssl_pkey_get_private($certs['pkey'], $passwordPFX);
+        if (!$privateKey) {
+            die("La clave privada no coincide con la contraseña proporcionada.");
+        }
+
+        // Descargar el PDF original y guardarlo localmente
+        $pdfPath = base_path('archivoFirmar.pdf');
+        file_put_contents($pdfPath, file_get_contents($urlDocumentoAFirmar));
+
+        // Crear una instancia de FPDI para importar el PDF original
+        $pdf = new Fpdi();
+        $pageCount = $pdf->setSourceFile($pdfPath);
+
+        // Procesar todas las páginas del documento
+        for ($pageNo = 1; $pageNo <= $pageCount; $pageNo++) {
+            // Importar la página del documento
+            $tplId = $pdf->importPage($pageNo); // Importar la página
+            $size = $pdf->getTemplateSize($tplId);
+
+            // Añadir la página con el tamaño correcto
+            $pdf->AddPage($size['orientation'], [$size['width'], $size['height']]);
+            $pdf->useTemplate($tplId, 0, 0, $size['width'], $size['height']);
+
+            // Agregar la estampa de firma solo en la página especificada
+            if ($pageNo == $numeroPaginaDondeFirmara + 1) {
+                // Convertir las coordenadas de píxeles a milímetros
+                $x_mm = $this->convertPixelsToMm($coordenadasEnPixeles['left'], $size['width']);
+                $y_mm = $this->convertPixelsToMm($size['height'] - $coordenadasEnPixeles['top'], $size['height']);
+                $width_mm = $this->convertPixelsToMm($coordenadasEnPixeles['right'] - $coordenadasEnPixeles['left'], $size['width']);
+                $height_mm = $this->convertPixelsToMm($coordenadasEnPixeles['bottom'] - $coordenadasEnPixeles['top'], $size['height']);
+
+                // Agregar la estampa de firma
+                $pdf->SetXY($x_mm, $y_mm - $height_mm); // Ajustar Y para el origen en la parte superior
+                $pdf->SetFillColor(255, 255, 255); // Fondo blanco
+                $pdf->Rect($x_mm, $y_mm - $height_mm, $width_mm, $height_mm, 'F');
+
+                // Agregar la imagen de la firma
+                $pdf->Image(
+                    'https://storage.googleapis.com/documentosea/ARCHIVOS_VARIOS/logoMarn.png',
+                    $x_mm,
+                    $y_mm - $height_mm,
+                    $width_mm / 2, // Ancho de la imagen (la mitad del ancho del rectángulo)
+                    $height_mm // Alto de la imagen
+                );
+
+                // Agregar texto de firma
+                $pdf->SetXY($x_mm + ($width_mm / 2), $y_mm - $height_mm);
+                $pdf->SetFont('Helvetica', '', 12);
+                $pdf->MultiCell($width_mm / 2, 10, "Firmado digitalmente por: " . $nombreCertificado);
+            }
+        }
+
+        // Guardar el archivo firmado en la raíz del proyecto
+        $rutaFinalPDF = base_path('documento_firmado.pdf');
+        $pdf->Output($rutaFinalPDF, 'F');
+
+        return $rutaFinalPDF; // Devolver la ruta del documento firmado
+    }
+
+    private function convertPixelsToMm($pixels, $dimension) {
+        // DPI comúnmente usado para PDFs es 72
+        $dpi = 72;
+        return ($pixels / $dpi) * 25.4; // 1 pulgada = 25.4 mm
+    }
+
 
     public function redireccionarFirmado($solicitudFirma) {
 
