@@ -1949,14 +1949,14 @@ class GoogleController extends Controller {
 
                 }
 
-                /*
+
                     $urlGenerada = $this->saveFileBucketGoogle($url,'SOLICITUDES-FIRMA', $request->solicitudFirmaId,2);
                     $this->completarProcesoFirma(Session::get('asignacionFirma'),$urlGenerada);
                     $this->calcularPunteroFirma($request->solicitudFirmaId);
                     $rutaConParametro = route('google.redireccionarFirmado', ['solicitudFirma' => $request->solicitudFirmaId]);
                     return $rutaConParametro;
 
-                */
+
 
             } catch (\Exception $e) {
 
