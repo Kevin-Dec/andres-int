@@ -1898,11 +1898,12 @@ class GoogleController extends Controller {
                 $bloqueoPin = "locked";
 
                 if (Str::contains($respuestaVerificacion, $pinincorrecto)) {
-
+                    Log::info("PIn");
                     throw new \Exception('El pin es incorrecto');
 
                 }elseif(Str::contains($respuestaVerificacion, $bloqueoPin)) {
                     throw new \Exception('Tu código pin se ha bloqueado');
+                    Log::info("bloqueo");
                 }
 
 
