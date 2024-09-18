@@ -17,7 +17,10 @@
         "league/flysystem-aws-s3-v3": "1.0.29",
         "maatwebsite/excel": "^3.1",
         "nao-pon/flysystem-google-drive": "^1.1",
-        "nesbot/carbon": "^2.49"
+        "nesbot/carbon": "^2.49",
+        "setasign/fpdf": "^1.8",
+        "setasign/fpdi": "^2.6",
+        "tecnickcom/tcpdf": "^6.7"
     },
     "require-dev": {
         "barryvdh/laravel-debugbar": "^3.6",
