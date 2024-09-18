@@ -98,7 +98,7 @@
                     title: "¡Éxito!",
                     text: "El documento ha sido obtenido exitosamente.",
                     icon: "success",
-                    timer: 1000,
+                    timer: 3000,
                     timerProgressBar: true
                 });
 
@@ -220,7 +220,7 @@
                     title: "Error",
                     text: "Ocurrió un error al obtener el documento.",
                     icon: "error",
-                    timer: 1000,
+                    timer: 3000,
                     timerProgressBar: true
                 });
             }
