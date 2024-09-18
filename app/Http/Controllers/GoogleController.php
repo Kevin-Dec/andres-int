@@ -1831,8 +1831,7 @@ class GoogleController extends Controller {
         $timestamp = now()->timestamp;
         $codigoSeguridadAleatorio = substr(str_shuffle("0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"), 0, 15);
         $identificadorFirma = 'sea-'.$codigoSeguridadAleatorio.$timestamp.'.pdf';
-        Log::info($endpointSignbox);
-        Log::info($endpointWebhook);
+        $error = false;
         if(is_null($credencialesUsuario->ID_USUARIO_FIRMA || is_null($credencialesUsuario->PASSWORD_USUARIO_FIRMA))) {
 
             return "credenciales";
@@ -1871,7 +1870,7 @@ class GoogleController extends Controller {
                 ]);
 
                 } catch (\Exception $e) {
-
+                    $error = true;
                     return response()->json([
                         'status' => 'error',
                         'message' => $e->getMessage(),
@@ -1952,13 +1951,14 @@ class GoogleController extends Controller {
 
                 }
 
+                   if($error == false) {
 
-                    $urlGenerada = $this->saveFileBucketGoogle($url,'SOLICITUDES-FIRMA', $request->solicitudFirmaId,2);
-                    $this->completarProcesoFirma(Session::get('asignacionFirma'),$urlGenerada);
-                    $this->calcularPunteroFirma($request->solicitudFirmaId);
-                    $rutaConParametro = route('google.redireccionarFirmado', ['solicitudFirma' => $request->solicitudFirmaId]);
-                    return $rutaConParametro;
-
+                        $urlGenerada = $this->saveFileBucketGoogle($url,'SOLICITUDES-FIRMA', $request->solicitudFirmaId,2);
+                        $this->completarProcesoFirma(Session::get('asignacionFirma'),$urlGenerada);
+                        $this->calcularPunteroFirma($request->solicitudFirmaId);
+                        $rutaConParametro = route('google.redireccionarFirmado', ['solicitudFirma' => $request->solicitudFirmaId]);
+                        return $rutaConParametro;
+                   }
 
         }
 
