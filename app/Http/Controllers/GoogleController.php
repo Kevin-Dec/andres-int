@@ -1870,7 +1870,13 @@ class GoogleController extends Controller {
 
                 ]);
 
-                Log::info("Estoy aquí 4");
+                } catch (\Exception $e) {
+
+                    return response()->json([
+                        'status' => 'error',
+                        'message' => $e->getMessage(),
+                    ], 500);
+                }
 
                 $body = $response->getBody();
 
@@ -1891,9 +1897,6 @@ class GoogleController extends Controller {
 
 
                 $respuestaVerificacion = $verificarResultado->getbody();
-                Log::info($respuestaVerificacion);
-                //validación respuesta
-
                 $pinincorrecto = "Pin";
                 $bloqueoPin = "locked";
 
@@ -1945,7 +1948,7 @@ class GoogleController extends Controller {
 
                     }
 
-                    usleep(3000000);
+                usleep(3000000);
 
                 }
 
@@ -1956,15 +1959,6 @@ class GoogleController extends Controller {
                     $rutaConParametro = route('google.redireccionarFirmado', ['solicitudFirma' => $request->solicitudFirmaId]);
                     return $rutaConParametro;
 
-
-
-            } catch (\Exception $e) {
-
-                return response()->json([
-                    'status' => 'error',
-                    'message' => $e->getMessage(),
-                ], 500);
-            }
 
         }
 
