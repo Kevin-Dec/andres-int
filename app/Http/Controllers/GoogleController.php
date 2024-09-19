@@ -1870,11 +1870,9 @@ class GoogleController extends Controller {
                 ]);
 
                 } catch (\Exception $e) {
+
+                    throw new \Exception('Se ha producido un problema en el proceso de firma');
                     $error = true;
-                    return response()->json([
-                        'status' => 'error',
-                        'message' => $e->getMessage(),
-                    ], 500);
                 }
 
                 $body = $response->getBody();
