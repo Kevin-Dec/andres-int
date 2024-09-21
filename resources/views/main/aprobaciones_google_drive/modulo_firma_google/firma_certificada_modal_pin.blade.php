@@ -9,19 +9,29 @@
             <div>
                 <div class="row">
                     <div class="col-sm-12 col-md-12">
-
-
+                        @if ($tipoFirma == 1)
+                             <label id="tipo" class="">Su firma habilitada es: <strong><span class="badge bg-primary heartbeat" >CERTIFICADA</span></strong></label>
+                        @elseif ($tipoFirma == 0)
+                             <label id="tipo" class="">Su firma habilitada es : <strong><span class="badge bg-light heartbeat" style="color: black;border : 1px solid gray">SIMPLE</span></strong></label>
+                        @else
+                           <label id="tipo" class=""><strong>FIRMA NO ESPECIFICADA</strong></label>
+                        @endif
+                         <hr>
                         <div class="mb-3 row">
-                            <label class="form-label col">Ingrese su pin de firma certificada: </label>
+                            <label class="form-label col">Ingrese su PIN de firma electrónica </label>
                             <div class="col">
-
-                                <input type="password" class="form-control" id="pin" name="pin"  required>
+                                <input type="password" class="form-control" id="pin" name="pin"  required autofocus>
                             </div>
                             <div class="col-auto">
-                                <button class="btn btn-outline-secondary" type="button" id="togglePassword">
+                                <button class="btn btn-outline-secondary" type="button" name="togglePassword" id="togglePassword">
                                     <i id="iconoFirmar" class="fa fa-eye-slash" aria-hidden="true"></i>
                                 </button>
                             </div>
+                            <div class="mb-3">
+                                <label class="form-label">Comentarios:  </label>
+                                <textarea class="form-control" id="comentarioFirma" name="comentarioFirma" rows="3" placeholder="Puedes agregar un comentario de firma o dejar el campo vacio..." ></textarea>
+                            </div>
+
                         </div>
 
 
@@ -49,6 +59,10 @@
 
 <script>
 
+        window.onload = function() {
+            document.getElementById('pin').focus();
+        };
+
         var pinInput = document.getElementById("pin");
         var toggleButton = document.getElementById("togglePassword");
         var icono = document.getElementById("iconoFirmar");
@@ -57,15 +71,15 @@
 
         toggleButton.addEventListener("click", function() {
 
-            if (pinInput.type === "password") {
+            if (pinInput.type == "password") {
                 pinInput.type = "text";
-                icono.classList.remove("fa-eye-slash");
-                icono.classList.add("fa-eye");
+                icono.classList.remove("fa fa-eye-slash");
+                icono.classList.add("fa fa-eye");
 
             } else {
                 pinInput.type = "password";
-                icono.classList.remove("fa-eye");
-                icono.classList.add("fa-eye-slash");
+                icono.classList.remove("fa fa-eye");
+                icono.classList.add("fa fa-eye-slash");
 
             }
         });

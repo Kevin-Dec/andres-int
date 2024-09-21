@@ -48,13 +48,24 @@
             </select>
         </div>
     </div>
-    
+
     <div class="col-lg-6">
         <div class="mb-3">
             <label class="form-label">Estado</label>
             <select class="form-select" name="Activo" id="Activo" required>
-                <option value="1" {{$Info->USUA_ESTADO == 1 ? '':'selected'}}>Activo</option>
-                <option value="0" {{$Info->USUA_ESTADO == 0 ? '':'selected'}}>Inactivo</option>
+                <option value="1" {{$Info->USUA_ESTADO === 1 ? 'selected':''}}>Activo</option>
+                <option value="0" {{$Info->USUA_ESTADO === 0 ? 'selected':''}}>Inactivo</option>
+            </select>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="mb-3">
+            <label class="form-label">Tipo de firma electrónica</label>
+            <select class="form-select" name="firmaElectronica" id="firmaElectronica" required>
+                <option value="2" {{ is_null($Info->TIPO_FIRMA) ? 'selected' : '' }}>Sin firma</option>
+                <option value="1" {{$Info->TIPO_FIRMA === 1 ? 'selected':''}}>Certificada</option>
+                <option value="0" {{$Info->TIPO_FIRMA === 0 ? 'selected':''}}>Simple</option>
             </select>
         </div>
     </div>

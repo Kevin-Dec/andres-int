@@ -108,6 +108,7 @@ class usuarioCont extends Controller {
         $User->USUA_ACTIVO = $request->Activo;
         $User->UNID_ID = $request->Unidad;
         $User->OFIC_ID = $request->Oficina;
+        $User->TIPO_FIRMA = $request->firmaElectronica;
         $User->ROL_ID = $request->Rol;
         $User->save();
 

@@ -40,6 +40,8 @@
                         <th>USUARIO</th>
                         <th>ORDEN</th>
                         <th>PROCESO DE FIRMA</th>
+                        <th>COMENTARIO</th>
+                        <th>TIPO FIRMA</th>
                         <th>FECHA_ASIGNACION</th>
                         <th>FECHA_COMPLETADO</th>
                         @if ($completado == 0)
@@ -104,6 +106,19 @@
 
 
                                 } else {
+                                    var tipoFirma = '';
+                                    var clase = '';
+                                    var estilo = '';
+
+                                    if (data.TIPO_FIRMA == 1) {
+                                        tipoFirma = 'Certificada';
+                                        clase = 'class="badge bg-primary"';
+                                        estilo = 'style="border : 1px solid blue"';
+                                    } else {
+                                        tipoFirma = 'Simple';
+                                        clase='class="badge bg-light"';
+                                        estilo = 'style="color: black;border : 1px solid gray"';
+                                    }
 
                                     var nuevaFila = '<tr>' +
                                                 '<td class="text-wrap" style="width: 500px;">' +
@@ -117,11 +132,19 @@
                                                 '</td>' +
 
                                                 '<td class="text-wrap" style="width: 500px;">' +
-                                                    '<h4 class="font-weight-bold my-0 py-0">'+ data.FECHA_ASIGNACION + '</h4>' +
+                                                    '<h4 class="font-weight-bold my-0 py-0"><span >-</span></h4>' +
+                                                '</td>' +
+
+                                                '<td class="text-wrap" style="width: 500px;">' +
+                                                    '<h4 class="font-weight-bold my-0 py-0"><span'+ ' ' + clase + ' ' + estilo +'>'+ tipoFirma +'</span></h4>' +
+                                                '</td>' +
+
+                                                '<td class="text-wrap" style="width: 500px;">' +
+                                                    '<h4 class="font-weight-bold my-0 py-0">'+ '-' + '</h4>' +
                                                 '</td>'+
 
                                                 '<td class="text-wrap" style="width: 500px;">' +
-                                                    '<h4 class="font-weight-bold my-0 py-0">'+ data.FECHA_COMPLETADO + '</h4>' +
+                                                    '<h4 class="font-weight-bold my-0 py-0">'+ '-' + '</h4>' +
                                                 '</td>' +
                                                 '<td>' +
                                                     '<a href="#" onclick="" class="btn colorSea text-white">' +
