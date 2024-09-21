@@ -25,6 +25,25 @@
 
             @endif
 
+            <td>
+                <h4 class="font-weight-bold my-0 py-0">{{ $asignacion->COMENTARIO_FIRMA }}</h4>
+            </td>
+
+            @if($asignacion->TIPO_FIRMA==1)
+
+                <td class="text-wrap" style="width: 500px;">
+                    <h4 class="font-weight-bold my-0 py-0"><span class="badge bg-primary" >Certificada</span></h4>
+                </td>
+
+            @else
+
+                <td class="text-wrap" style="width: 500px;">
+                    <h4 class="font-weight-bold my-0 py-0"><span class="badge bg-light" style="color: black;border : 1px solid gray">Simple</span></h4>
+                </td>
+
+            @endif
+
+
 
             <td>
                 <h4 class="font-weight-bold my-0 py-0">{{ $asignacion->FECHA_ASIGNACION }}</h4>

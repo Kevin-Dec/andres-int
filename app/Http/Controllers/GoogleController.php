@@ -1405,7 +1405,7 @@ class GoogleController extends Controller {
     public function getModalAsignacionFirma($solicitudFirmaId) {
 
         $asignaciones = $this->getAsignacionesFirma($solicitudFirmaId);
-        $usuarios = Usuario::where('USUA_ACTIVO', 1)->where('TIPO_ID', 'I')->select('usuario.*')->get();
+        $usuarios = Usuario::where('USUA_ACTIVO', 1)->where('TIPO_ID', 'I')->whereIn('TIPO_FIRMA',[1,0])->select('usuario.*')->get();
         $completado= solicitudFirmaGoogle::where('ID_SOLICITUD_FIRMA',$solicitudFirmaId)->select('VALIDADO')->first()->VALIDADO;
 
 
@@ -1484,10 +1484,15 @@ class GoogleController extends Controller {
 
                 }
 
+                //obtener tipo de firma electrónica
+                $tipoFirma = Usuario::where('USUA_ID', $usua_id)->select('TIPO_FIRMA')->first();
+                Log::info($tipoFirma);
+
                 $asignacion->ID_SOLICITUD_FIRMA = $solicitudFirmaId;
                 $asignacion->USUA_ID = $usua_id;
                 $asignacion->ORDEN_FIRMA = $ordenFirma;
                 $asignacion->COMPLETADO = 0;
+                $asignacion->TIPO_FIRMA = $tipoFirma->TIPO_FIRMA;
                 $asignacion->ACTIVO = 1;
 
                 $asignacion->save();
@@ -1954,6 +1959,7 @@ class GoogleController extends Controller {
                         $urlGenerada = $this->saveFileBucketGoogle($url,'SOLICITUDES-FIRMA', $request->solicitudFirmaId,2);
                         $this->completarProcesoFirma(Session::get('asignacionFirma'),$urlGenerada);
                         $this->calcularPunteroFirma($request->solicitudFirmaId);
+                        $this->saveCommentSign($request->solicitudFirmaId,Session::get("id_usuario"),$request->comentarioFirma);
                         $rutaConParametro = route('google.redireccionarFirmado', ['solicitudFirma' => $request->solicitudFirmaId]);
                         return $rutaConParametro;
                    }
@@ -1961,6 +1967,15 @@ class GoogleController extends Controller {
         }
 
     }
+
+
+    public function saveCommentSign($idFirma, $idUsuario, $comentario) {
+           $asignacionSetComment = AsignacionFirmaGoogle::where('ID_SOLICITUD_FIRMA', $idFirma)->where('USUA_ID', $idUsuario)->select('ASIGNACION_FIRMAS_GOOGLE.*')->first();
+           $asignacionSetComment->COMENTARIO_FIRMA = $comentario;
+           $asignacionSetComment->save();
+    }
+
+
 
     public function testSimple() {
 
@@ -2095,7 +2110,9 @@ class GoogleController extends Controller {
 
     public function modalPinFirma($posicion, $npage, $solicitudFirmaId) {
 
-        return view('main.aprobaciones_google_drive.modulo_firma_google.firma_certificada_modal_pin', compact('posicion', 'npage', 'solicitudFirmaId'));
+        $tipoFirma = Usuario::where('USUA_ID', Session::get("id_usuario"))->select('TIPO_FIRMA')->first()->TIPO_FIRMA;
+
+        return view('main.aprobaciones_google_drive.modulo_firma_google.firma_certificada_modal_pin', compact('posicion', 'npage', 'solicitudFirmaId', 'tipoFirma'));
 
     }
 
