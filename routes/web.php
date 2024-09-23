@@ -316,6 +316,7 @@ route::group(['prefix' => 'administrar', 'middleware' => ['auth', 'admin', 'dobl
         Route::get('usuario', [usuarioCont::class, 'index'])->name('usuario');
         Route::get('usuario/buscador/{tipo?}/{palabra?}', [usuarioCont::class, 'buscador'])->name('usuario.buscador');
         Route::get('usuario/refrescar', [usuarioCont::class, 'refrescar'])->name('usuario.refrescar');
+        Route::get('cambiarPassword', [usuarioCont::class, 'mostrarCambiarPassView'])->name('usuario.changePass');
         Route::post('usuario/modal-editar', [usuarioCont::class, 'ShowModal'])->name('usuario.modal');
         Route::post('usuario/guardar', [usuarioCont::class, 'guardar'])->name('usuario.guardar');
 

@@ -30,10 +30,10 @@ class usuarioCont extends Controller {
 
     public function ChangePass(Request $request) {
 
-        $pass = password_hash($request->pass, PASSWORD_DEFAULT);
+        $password = password_hash($request->password, PASSWORD_DEFAULT);
 
         Usuario::where('usua_id', Session::get('user-info')->USUA_ID)
-        ->update(['usua_pass' => $pass, 'usua_cambio_pass' => 0]);
+        ->update(['usua_pass' => $password, 'usua_cambio_pass' => 0]);
 
         $user = Session::get('user-info');
         $user->USUA_CAMBIO_PASS = 0;
@@ -297,6 +297,11 @@ class usuarioCont extends Controller {
         EnviarCorreo($bucarUsuario->USUA_LOGIN,$Asunto, $TemplateHtml);
 
 
+    }
+
+    public function mostrarCambiarPassView(){
+
+        return view('main.usuario.reset-password');
     }
 
     ///VERIFICACION EN DOS PASOS///

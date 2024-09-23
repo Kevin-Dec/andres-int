@@ -76,12 +76,19 @@ class proyectoCont extends Controller
         $categorias = Categorizacion::all();
         $user = Session::get("id_usuario");
 
-        $usuario = Usuario::find($user);
-
 
         $data_req = $data_req->paginate(15)->withPath(route('proyectos.buscador'));
 
-        return view('main.proyectos.index', compact('data_req','Titulo', 'estados', 'actividades', 'categorias', 'user'));
+
+        $usuario = Usuario::find($user);
+
+        if($usuario->USUA_CAMBIO_PASS == 1) {
+            return view('main.usuario.reset-password');
+        } else {
+
+            return view('main.proyectos.index', compact('data_req','Titulo', 'estados', 'actividades', 'categorias', 'user'));
+        }
+
     }
 
 

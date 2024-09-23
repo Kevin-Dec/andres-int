@@ -44,6 +44,7 @@
                     <button class="dropdown-item" onclick="openModal('{{ route('firma.credenciales') }}','GET')" type="button" ><i style="color:blue" class="fa fa-upload" aria-hidden="true"></i>&nbsp;Cargar credenciales FEC</button>
                     <a href="https://www.uanataca.com/lcmpl/reset" target="_blank" class="dropdown-item"  type="button" ><i style="color:blue" class="fa fa-ban" aria-hidden="true"></i>&nbsp;Desbloqueo de código pin FEC</a>
                     <a href="https://web.uanataca.com/es/vol" target="_blank" class="dropdown-item"  type="button" ><i style="color:blue" class="fa fa-check" aria-hidden="true"></i>&nbsp;Validador de documentos FEC</a>
+                    <a href="{{route('usuario.changePass')}}"  class="dropdown-item"  type="button" ><i style="color:blue" class="fa fa-key" aria-hidden="true"></i>&nbsp;Cambiar contraseña SEA</a>
                     <form id="logout-form" action="{{ route('logout') }}" method="POST">
                         @csrf
                         <button class="dropdown-item" type="submit"><i style="color: red" class="fa fa-power-off" aria-hidden="true"></i>&nbsp;Cerrar sesión</button>
