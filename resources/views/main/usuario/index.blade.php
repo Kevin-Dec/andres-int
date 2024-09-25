@@ -3,6 +3,12 @@
 @section('tittle', 'USUARIOS')
 @section('scripts')
     <script src="{{ asset('js/index.js') }}" type="text/javascript"></script>
+    <script>
+        $('body').on('input', '#buscar', function() {
+            let urlBuscarMisFirmados = '{{ route('usuario.buscador', [0]) }}';
+        BuscadorGeneral(urlBuscarMisFirmados, '#UserTable', '#buscar', 13);
+        });
+    </script>
 @endsection
 @section('content')
     <div class="col-12">
@@ -16,8 +22,7 @@
                             <div class="me-3">
                                 <div class="input-icon">
                                     <input type="text" name="buscar" id="buscar" class="form-control"
-                                        placeholder="Buscar..."
-                                        onkeyup="Buscador('{{ route('usuario.buscador', [0]) }}', '#UserTable', this, event.keyCode)">
+                                        placeholder="Buscar...">
                                     <span class="input-icon-addon">
                                         <i class="fas fa-search"></i>
                                     </span>
