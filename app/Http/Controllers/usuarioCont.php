@@ -61,6 +61,7 @@ class usuarioCont extends Controller {
         $data_req = Usuario::with('roles')->whereIn('TIPO_ID', $this->GetTipos())
         //->where('USUA_ACTIVO',1)
         ->where('USUA_LOGIN', 'LIKE','%'.$query.'%')
+        ->orwhere('USUA_NOMBRE','LIKE','%'. $query.'%')
         ->orderBy('USUA_LOGIN', 'desc')->paginate(50)
         ->withPath(route('usuario.buscador', [$tipo, $palabra]));
         return view($vistas[$tipo], compact('data_req', 'tipo'));
