@@ -5,7 +5,13 @@
         <td>{{$dat->USUA_NOMBRE}}</td>
         <td>{{$dat->USUA_LOGIN}}</td>
         <td>{{$dat->roles->ROL_NOMBRE}}</td>
-        <td>{{$dat->TIPO_ID}}</td>
+        <td>
+            @if ($dat->TIPO_ID == 'P')
+               <span class="badge bg-seconday">Externo</span>
+            @else
+               <span class="badge bg-primary">Interno</span>
+            @endif
+        </td>
         <td>@if ($dat->USUA_ACTIVO == 0)
             <span class="badge bg-danger">Inactivo</span>
         @else
