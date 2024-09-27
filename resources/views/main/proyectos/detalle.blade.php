@@ -13,7 +13,7 @@
 <label class="d-none" hidden id="DocumentAlert">¿Estas seguro que quires eliminar el documento?</label>
 
 
-
+    @if(in_array(44, Session::get('privilegios')))
     <div class="card">
         <div class="row d-flex align-items-center my-3 mx-3">
             <div class="col-sm-12 col-md-2">
@@ -21,7 +21,7 @@
                         class="fas fa-chevron-left"></i> &nbsp; Regresar </a>
             </div>
 
-           @if($usuario==9662 || $usuario == 9661 || $usuario == 55 || $usuario == 11346 || $usuario == 174)
+           @if(in_array(32, Session::get('privilegios')))
                 @if($proyecto->PRIORIDAD == 0)
                     <div class="col-auto ms-auto d-print-none estado_titular" id="resultado-titular" style="text-align: left">
                         <div class="input-group">
@@ -451,7 +451,7 @@
                                         <div class="col-1 d-flex justify-content-end"><a><i
                                                     class="text-center fas fa-users-cog"></i></a></div>
                                         <div class="col-11">
-                                            <h3 class="title">Asignaciones</h3>
+                                            <h3 class="title">Asignaciones <span class="badge bg-success heartBeat">Activas</span></h3>
                                         </div>
                                         <hr class="bg-danger border-4 border-top border-primary my-1">
                                         @csrf
@@ -475,7 +475,9 @@
                                                                 <th>ASIGNACIÓN</th>
                                                                 <th>FECHA ASIGNACIÓN</th>
                                                                 <th>USUARIO ASIGNÓ</th>
-                                                                <th>ELIMINAR</th>
+                                                                @if(in_array(31,Session::get('privilegios')))
+                                                                   <th>ELIMINAR</th>
+                                                                @endif
                                                             </tr>
                                                         </thead>
 
@@ -492,11 +494,14 @@
                                                                     </td>
                                                                     <td class="text-muted">{{ $item->USUA_NOMBRE }}
                                                                     </td>
-                                                                    <td class="text-muted"><button
-                                                                            class="btn btn-outline-danger"
-                                                                            onclick="
-                                                                        AppendDataRequest('{{ route('proyectos.detalle-delete-tecn') }}','post','','#rowTecs{{ $item->TECP_ID }}',1, 'NeedAsk/#TecnicoDAlert','Id/{{ $item->TECP_ID }}')"><i
-                                                                                class="fa fa-trash-alt"></i></button></td>
+                                                                    @if (in_array(31, Session::get('privilegios')))
+                                                                        <td class="text-muted"><button
+                                                                                class="btn btn-outline-danger"
+                                                                                onclick="
+                                                                            AppendDataRequest('{{ route('proyectos.detalle-delete-tecn') }}','post','','#rowTecs{{ $item->TECP_ID }}',1, 'NeedAsk/#TecnicoDAlert','Id/{{ $item->TECP_ID }}')"><i
+                                                                                    class="fa fa-trash-alt"></i></button>
+                                                                        </td>
+                                                                    @endif
                                                                 </tr>
                                                             @endforeach
                                                         </tbody>
@@ -506,7 +511,48 @@
                                         @endif
                                     </div>
 
+                                  @if (in_array(43, Session::get('privilegios')))
+                                    <div class="row mb-4">
+                                        <div class="col-1 d-flex justify-content-end"><a><i
+                                                    class="text-center fas fa-users-cog"></i></a></div>
+                                        <div class="col-11">
+                                            <h3 class="title">Asignaciones <span class="badge bg-secondary heartBeat">Inactivas</span></h3>
+                                        </div>
+                                        <hr class="bg-danger border-4 border-top border-primary my-1">
+                                        @csrf
+                                        @if (count($evaluacionesInactivas) == 0)
+                                            <h4 class="text-muted text-center mt-3">No se encontraron registros</h4>
+                                        @else
+                                                <div class="table-responsive">
+                                                    <table class="table table-vcenter card-table table-striped">
+                                                        <thead>
+                                                            <tr>
+                                                                <th>PROCESO ASIGNADO</th>
+                                                                <th>TECNICO</th>
+                                                                <th>ASIGNACIÓN</th>
+                                                                <th>FECHA ASIGNACIÓN</th>
+                                                                <th>USUARIO ASIGNÓ</th>
+                                                            </tr>
+                                                        </thead>
+
+                                                        <tbody id="table-body-preguntas">
+                                                            @foreach ($evaluacionesInactivas as $key => $item)
+                                                                <tr id="rowTecs{{ $item->TECP_ID }}">
+                                                                    <td>{{ $item->CATE_NOMBRE }}</td>
+                                                                    <td class="text-muted">{{ $item->TECN_ALIAS }}</td>
+                                                                    <td class="text-muted">{{ $item->TIPA_NOMBRE }}</td>
+                                                                    <td class="text-muted">{{ \Carbon\Carbon::parse($item->TECP_FECHAASIGNACION)->format('d/m/Y') }}</td>
+                                                                    <td class="text-muted">{{ $item->USUA_NOMBRE }}</td>
+                                                                </tr>
+                                                            @endforeach
+                                                        </tbody>
+                                                    </table>
+                                                </div>
+                                        @endif
+                                    </div>
+                                  @endif
                                 </div>
+
                                 <style type="text/css">
                                     #global {
                                         height: 300px;
@@ -818,6 +864,13 @@
             </div>
         </div>
     </div>
+
+    @else
+    <div class="alert alert-danger" role="alert">
+        No tienes acceso a esta vista, porfavor consulta con el administrador del sistema.
+      </div>
+    @endif
+
     <x-modal>
         <x-slot name="mb_data"> loading...</x-slot>
     </x-modal>

@@ -447,6 +447,12 @@ class proyectoCont extends Controller
         AND tipo_asignacion.TIPA_ID = tecnico_proyecto.TIPA_ID AND tecnico.TECN_ID =tecnico_proyecto.TECN_ID
         AND usuario.USUA_ID = tecnico_proyecto.USUA_ID AND categorizacion.CATE_ID = evaluacion.CATE_ID and TECP_ACTIVO = 1",[$id]);
 
+        $evaluacionesInactivas = DB::select("select categorizacion.CATE_NOMBRE, tipo_asignacion.TIPA_NOMBRE, tecnico.TECN_ALIAS, usuario.USUA_NOMBRE, tecnico_proyecto.*
+        from evaluacion, tecnico_proyecto, tipo_asignacion, tecnico, usuario, categorizacion
+        WHERE evaluacion.PROY_ID = ? and tecnico_proyecto.EVAL_ID = evaluacion.EVAL_ID
+        AND tipo_asignacion.TIPA_ID = tecnico_proyecto.TIPA_ID AND tecnico.TECN_ID =tecnico_proyecto.TECN_ID
+        AND usuario.USUA_ID = tecnico_proyecto.USUA_ID AND categorizacion.CATE_ID = evaluacion.CATE_ID and TECP_ACTIVO = 0",[$id]);
+
         $Infoevaluacion = Evaluacion::where('PROY_ID', $id)->where('EVAL_ACTIVO','1')->orderBy('EVAL_ID','desc')->first();
         $evaluacionActiva = $Infoevaluacion->EVAL_ID;
         Session::put('EvalActual', $Infoevaluacion);
@@ -476,7 +482,8 @@ class proyectoCont extends Controller
             'historial' => $historial,
             'Prestadores' => $Prestadores,
             'items' => $items,
-            'usuario' => $user
+            'usuario' => $user,
+            'evaluacionesInactivas' => $evaluacionesInactivas
          ]
         );
     }
