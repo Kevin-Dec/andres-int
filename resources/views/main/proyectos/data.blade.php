@@ -37,7 +37,9 @@
 
         </td>
         <td>
-            <a href="{{route('proyectos.detalle', $dat->PROY_ID)}}" class="btn" data-toggle='tooltip' title="Seguimiento del proyecto"> <i class="text-info fas fa-file-invoice"></i> </a>
+            @if (in_array(44, Session::get('privilegios')))
+                <a href="{{route('proyectos.detalle', $dat->PROY_ID)}}" class="btn" data-toggle='tooltip' title="Seguimiento del proyecto"> <i class="text-info fas fa-file-invoice"></i> </a>
+            @endif
 
             @if(in_array(10, Session::get('privilegios')))
                 <div class="dropdown">
@@ -45,15 +47,24 @@
                         <i class="fas fa-cogs"></i>
                     </button>
                     <div class="dropdown-menu" x-placement="bottom-start" style="position: absolute; transform: translate3d(0px, 38px, 0px); top: 0px; left: 0px; will-change: transform;">
-                        <a class="dropdown-item badge-purple-n padlist" valor="0" style="cursor: pointer;" onmouseover="this.style.backgroundColor = 'whitesmoke';" onmouseout="this.style.backgroundColor = '' " onclick="MakeRequestData('{{route('detalle-proyecto-accion', [$dat->PROY_ID, 1])}}', '#modal-content', true, '#modal-used')">Aceptar o anular tramite</a>
-                        <a class="dropdown-item badge-primary padlist" valor="1" style="cursor: pointer;" onmouseover="this.style.backgroundColor = 'whitesmoke';" onmouseout="this.style.backgroundColor = ''"  onclick="MakeRequestData('{{route('detalle-proyecto-accion', [$dat->PROY_ID, 2])}}', '#modal-content', true, '#modal-used')">Abandonar tramite</a>
-                        <a class="dropdown-item badge-orange-n padlist" valor="2" style="cursor: pointer;" onmouseover="this.style.backgroundColor = 'whitesmoke';" onmouseout="this.style.backgroundColor = ''" onclick="MakeRequestData('{{route('detalle-proyecto-accion', [$dat->PROY_ID, 3])}}', '#modal-content', true, '#modal-used')" >Modificación de resolución</a>
-                        <a class="dropdown-item badge-red-n padlist" valor="3" style="cursor: pointer;" onmouseover="this.style.backgroundColor = 'whitesmoke';" onmouseout="this.style.backgroundColor = ''" onclick="MakeRequestData('{{route('detalle-proyecto-accion', [$dat->PROY_ID, 4])}}', '#modal-content', true, '#modal-used')" >Recurso de revisión</a>
-                        <a class="dropdown-item badge-info padlist" valor="4" style="cursor: pointer;" onmouseover="this.style.backgroundColor = 'whitesmoke';" onmouseout="this.style.backgroundColor = ''" onclick="MakeRequestData('{{route('detalle-proyecto-accion', [$dat->PROY_ID, 5])}}', '#modal-content', true, '#modal-used')" >Auditorias e inspecciones</a>
+                        @if(in_array(34, Session::get('privilegios')))
+                           <a class="dropdown-item badge-purple-n padlist" valor="0" style="cursor: pointer;" onmouseover="this.style.backgroundColor = 'whitesmoke';" onmouseout="this.style.backgroundColor = '' " onclick="MakeRequestData('{{route('detalle-proyecto-accion', [$dat->PROY_ID, 1])}}', '#modal-content', true, '#modal-used')">Aceptar o anular tramite</a>
+                        @endif
+                        @if(in_array(35, Session::get('privilegios')))
+                           <a class="dropdown-item badge-primary padlist" valor="1" style="cursor: pointer;" onmouseover="this.style.backgroundColor = 'whitesmoke';" onmouseout="this.style.backgroundColor = ''"  onclick="MakeRequestData('{{route('detalle-proyecto-accion', [$dat->PROY_ID, 2])}}', '#modal-content', true, '#modal-used')">Abandonar tramite</a>
+                        @endif
+                        @if(in_array(36, Session::get('privilegios')))
+                           <a class="dropdown-item badge-orange-n padlist" valor="2" style="cursor: pointer;" onmouseover="this.style.backgroundColor = 'whitesmoke';" onmouseout="this.style.backgroundColor = ''" onclick="MakeRequestData('{{route('detalle-proyecto-accion', [$dat->PROY_ID, 3])}}', '#modal-content', true, '#modal-used')" >Modificación de resolución</a>
+                        @endif
+                        @if(in_array(37, Session::get('privilegios')))
+                           <a class="dropdown-item badge-red-n padlist" valor="3" style="cursor: pointer;" onmouseover="this.style.backgroundColor = 'whitesmoke';" onmouseout="this.style.backgroundColor = ''" onclick="MakeRequestData('{{route('detalle-proyecto-accion', [$dat->PROY_ID, 4])}}', '#modal-content', true, '#modal-used')" >Recurso de revisión</a>
+                        @endif
+                        @if(in_array(38, Session::get('privilegios')))
+                           <a class="dropdown-item badge-info padlist" valor="4" style="cursor: pointer;" onmouseover="this.style.backgroundColor = 'whitesmoke';" onmouseout="this.style.backgroundColor = ''" onclick="MakeRequestData('{{route('detalle-proyecto-accion', [$dat->PROY_ID, 5])}}', '#modal-content', true, '#modal-used')" >Auditorias e inspecciones</a>
+                        @endif
                     </div>
                 </div>
             @endif
-
         </td>
     </tr>
     @endforeach

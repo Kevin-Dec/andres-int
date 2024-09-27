@@ -82,11 +82,13 @@
                     @endif
 
                     <div class="p-2 bd-highlight col-auto">
-                        <button class="btn btn-danger"
-                        onclick="MakeRequestData('{{route('proyectos.detalle-delete-documento')}}', '#tabdoc-{{$item->DOCU_ID}}-{{$item->TIPD_ID}}'
-                                , true, '', 'POST', 3, '', true, false, ['NeedAsk/#DocumentAlert','IdDocumento/{{$item->DOCU_ID}}'])">
-                            <i class="fa fa-trash-alt"></i>&nbsp; Eliminar
-                        </button>
+                        @if(in_array(39, Session::get('privilegios')))
+                            <button class="btn btn-danger"
+                            onclick="MakeRequestData('{{route('proyectos.detalle-delete-documento')}}', '#tabdoc-{{$item->DOCU_ID}}-{{$item->TIPD_ID}}'
+                                    , true, '', 'POST', 3, '', true, false, ['NeedAsk/#DocumentAlert','IdDocumento/{{$item->DOCU_ID}}'])">
+                                <i class="fa fa-trash-alt"></i>&nbsp; Eliminar
+                            </button>
+                        @endif
                     </div>
 
                 </div>

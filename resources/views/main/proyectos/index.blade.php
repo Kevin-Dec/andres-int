@@ -168,7 +168,7 @@
 
                 <div hidden class="mx-4 d-flex justify-content-center align-items-center">
 
-                    @if($user==9662 || $user == 9661 || $user == 55 || $user == 7019 || $user == 174 || $user == 7647 || $user == 7209)
+                    @if(in_array(33, Session::get('privilegios')))
 
                         <button  class="btn btn-secondary"
                             onclick="consumirVuc()"><i class="fas fa-cogs"></i>Obtener proyectos DTC
