@@ -9,7 +9,7 @@
         @csrf
         <div class="card">
         <div id="#detalle"></div>
-        <div class="card-header">
+        <div class="card-header sticky-top bg-white" id="fixed-header">
             <h3 class="card-title">VARES/DSH</h3>
             <div class="ms-auto text-muted">
 
@@ -21,19 +21,21 @@
                     </div>
                 </div>
             </div>
+
+            <ul class="nav nav-tabs sticky-top bg-white" id="tabIndicaciones" role="tablist">
+                <li class="nav-item" role="presentation">
+                  <button class="nav-link active " style="color : #030F4F ; font-weight: bold" id="manualRioa" data-bs-toggle="tab" data-bs-target="#manualRio" type="button" role="tab" aria-controls="rioa" aria-selected="true">PTARs Aguas residuales ordinarioas</button>
+                </li>
+                <li class="nav-item" role="presentation">
+                  <button class="nav-link" style="color : #030F4F ; font-weight: bold" id="manualPrestadores" data-bs-toggle="tab" data-bs-target="#manualPres" type="button" role="tab" aria-controls="prestadores" aria-selected="false">PTARs Aguas residuales especiales</button>
+                </li>
+                <li class="nav-item" role="presentation">
+                  <button class="nav-link " style="color : #030F4F ; font-weight: bold" id="cartaDesignacion" data-bs-toggle="tab" data-bs-target="#carta" type="button" role="tab" aria-controls="carta" aria-selected="false">Vertidos</button>
+                </li>
+              </ul>
         </div>
 
-            <ul class="nav nav-tabs" id="tabIndicaciones" role="tablist">
-              <li class="nav-item" role="presentation">
-                <button class="nav-link active " style="color : #030F4F ; font-weight: bold" id="manualRioa" data-bs-toggle="tab" data-bs-target="#manualRio" type="button" role="tab" aria-controls="rioa" aria-selected="true">PTARs Aguas residuales ordinarioas</button>
-              </li>
-              <li class="nav-item" role="presentation">
-                <button class="nav-link" style="color : #030F4F ; font-weight: bold" id="manualPrestadores" data-bs-toggle="tab" data-bs-target="#manualPres" type="button" role="tab" aria-controls="prestadores" aria-selected="false">PTARs Aguas residuales especiales</button>
-              </li>
-              <li class="nav-item" role="presentation">
-                <button class="nav-link " style="color : #030F4F ; font-weight: bold" id="cartaDesignacion" data-bs-toggle="tab" data-bs-target="#carta" type="button" role="tab" aria-controls="carta" aria-selected="false">Vertidos</button>
-              </li>
-            </ul>
+
 
 
             <div class="tab-content" id="myTabContent">
@@ -58,3 +60,17 @@
           <br>
     </div>
 @endsection
+
+<script>
+    window.addEventListener('scroll', function() {
+        var header = document.getElementById('fixed-header');
+        var scrollTop = window.pageYOffset || document.documentElement.scrollTop;
+
+        if (scrollTop > 80) {
+            header.classList.add('fixed');
+        } else {
+            header.classList.remove('fixed');
+        }
+    });
+
+</script>
