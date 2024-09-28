@@ -47,5 +47,10 @@ class ptarController extends Controller {
         return Excel::download(new ResultadoPtarExport($palabra), 'resultados-reportes.xlsx');
     }
 
+    public function getVares() {
+
+        return view('main.utilitarios.vares');
+    }
+
 
 }
