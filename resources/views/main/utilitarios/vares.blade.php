@@ -24,7 +24,7 @@
 
             <ul class="nav nav-tabs sticky-top bg-white" id="tabIndicaciones" role="tablist">
                 <li class="nav-item" role="presentation">
-                  <button class="nav-link active " style="color : #030F4F ; font-weight: bold" id="manualRioa" data-bs-toggle="tab" data-bs-target="#manualRio" type="button" role="tab" aria-controls="rioa" aria-selected="true">PTARs Aguas residuales ordinarioas</button>
+                  <button class="nav-link active " style="color : #030F4F ; font-weight: bold" id="manualRioa" data-bs-toggle="tab" data-bs-target="#manualRio" type="button" role="tab" aria-controls="rioa" aria-selected="true">PTARs Aguas residuales ordinarias</button>
                 </li>
                 <li class="nav-item" role="presentation">
                   <button class="nav-link" style="color : #030F4F ; font-weight: bold" id="manualPrestadores" data-bs-toggle="tab" data-bs-target="#manualPres" type="button" role="tab" aria-controls="prestadores" aria-selected="false">PTARs Aguas residuales especiales</button>
@@ -32,7 +32,7 @@
                 <li class="nav-item" role="presentation">
                   <button class="nav-link " style="color : #030F4F ; font-weight: bold" id="cartaDesignacion" data-bs-toggle="tab" data-bs-target="#carta" type="button" role="tab" aria-controls="carta" aria-selected="false">Vertidos</button>
                 </li>
-              </ul>
+            </ul>
         </div>
 
 
