@@ -115,3 +115,98 @@
 <script>
     bootstrapValidate('#DOCU_NOTA', 'require: Es necesario que ingrese una nota.');
 </script>
+
+
+<style>
+    .contenedorqr {
+        margin: 0;
+        padding: 0;
+        width:200px;
+        padding-bottom:0px;
+
+    }
+</style>
+
+<script src="https://html2canvas.hertzen.com/dist/html2canvas.js"></script>
+
+<script>
+
+  function descargarCodigoQR(idConsulta) {
+
+    const contenedor = "contenedorqr" + idConsulta;
+
+    const contenedorQR = document.getElementById(contenedor);
+    var contenedorArchivo = 'consulta' + idConsulta;
+
+    var nombreArchivo = document.getElementById(contenedorArchivo);
+    var nombre = nombreArchivo.textContent;
+
+    console.log(nombre);
+
+
+        html2canvas(contenedorQR).then(function(canvas) {
+
+            const enlace = document.createElement('a');
+            enlace.href = canvas.toDataURL('image/png').replace('image/png', 'image/octet-stream');
+            enlace.download = nombre + '.png';
+
+
+            enlace.click();
+        });
+
+  }
+
+
+        $(document).ready(function () {
+
+            const elementos = document.querySelectorAll('p#consultaCargada');
+            const valores = [];
+
+            elementos.forEach((elemento) => {
+                valores.push(elemento.textContent);
+            });
+
+            for(i=0; i<valores.length; i++){
+
+                generarQR(valores[i]);
+
+            }
+
+        });
+
+
+
+        function generarQR(idConsultaPublica) {
+            var contenedor = "#contenedorqr" + idConsultaPublica;
+
+            $(contenedor).qrcode({
+                text    : "https://seadec.ambiente.gob.sv/visualizador/consultaPublica/firma/"  + idConsultaPublica,
+                render  : "canvas",
+                background : "#ffffff",
+                foreground : "#000000",
+                width : 200,
+                height: 200
+            });
+
+        }
+
+
+
+        function copiarAlPortapapeles(correspondencia) {
+           var identificador = "correspondencia" + correspondencia;
+
+            var contenido = document.getElementById(identificador);
+            var seleccion = window.getSelection();
+            var rango = document.createRange();
+            rango.selectNodeContents(contenido);
+            seleccion.removeAllRanges();
+            seleccion.addRange(rango);
+
+            document.execCommand("copy");
+
+            seleccion.removeAllRanges();
+
+            alert("¡Copiado al portapapeles!");
+        }
+
+ </script>
