@@ -10,6 +10,7 @@ use Illuminate\Http\Request;
 use App\Models\TipoObservacion;
 use App\Models\Proyecto;
 use App\Models\Titulares;
+use App\Models\EstadoDocumento;
 
 use App\Models\DetalleObservacion;
 use Illuminate\Support\Facades\Session;
@@ -29,7 +30,7 @@ class observacionController extends Controller
         return view('main.proyectos.detalle-tabs.observaciones.modal', compact('request', 'item', 'TObservaciones'));
     }
 
-    public function ModificarObservacion(Request $request){
+    public function ModificarObservacion(Request $request) {
 
                     $IdEval = Session::get('EvalActual');
                     $IdProyecto = Session::get('EvalActual')->PROY_ID;
@@ -142,6 +143,36 @@ class observacionController extends Controller
         }
 
         return view('main.proyectos.detalle-tabs.observaciones.visualizador-observacion', compact('datosEvaluacion','datosProyecto','datosTitular', 'urlDocumento', 'datosObservacion'));
+
+    }
+
+
+    public function loadModalConfigObse($obseId) {
+
+        $observacion = Observacion::where('OBSE_ID', $obseId)->select('observacion.*')->first();
+        $estadoDocumentos = EstadoDocumento::all();
+
+       return view('main.proyectos.detalle-tabs.observaciones.configurarObservacion', compact('observacion', 'estadoDocumentos'));
+
+    }
+
+
+    public function saveConfigObse(Request $request) {
+
+        $observacionModificar = Observacion::where('OBSE_ID', $request->OBSE_ID)->select('observacion.*')->first();
+
+        $correspondencia = '';
+        if ($request->correspondencia == '') {
+            $correspondencia = null;
+        } else {
+            $correspondencia = $request->correspondencia;
+        }
+
+        $observacionModificar->OBSE_ELABORADO = $request->elaborado;
+        $observacionModificar->ESTD_ID = $request->estdDoc;
+        $observacionModificar->OBSE_ACTIVO= $request->activo;
+        $observacionModificar->COD_CORRESPONDENCIA = $correspondencia;
+        $observacionModificar->save();
 
     }
 
