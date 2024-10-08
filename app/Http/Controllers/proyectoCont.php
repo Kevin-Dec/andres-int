@@ -456,10 +456,12 @@ class proyectoCont extends Controller
         $Infoevaluacion = Evaluacion::where('PROY_ID', $id)->where('EVAL_ACTIVO','1')->orderBy('EVAL_ID','desc')->first();
         $evaluacionActiva = $Infoevaluacion->EVAL_ID;
         Session::put('EvalActual', $Infoevaluacion);
+        //AGREGAMOS EL PROYECTO A UNA VARIABLE DE SESION PARA GESTIONAR EVALUACIONES
+        Session::put('proyecto_activo',$id);
 
         //tab inicial ()
         $historial = $this->getHistorial($id);
-        $categorias = Evaluacion::where('PROY_ID', $id)->join('categorizacion as c', 'c.cate_id', 'evaluacion.cate_id')->select('CATE_NOMBRE')->distinct()->get();
+        $categorias = Evaluacion::where('PROY_ID', $id)->join('categorizacion as c', 'c.cate_id', 'evaluacion.cate_id')->select('CATE_NOMBRE', 'evaluacion.*')->distinct()->get();
         $Grupos = Actividad::select('ACTI_ID','ACTI_NOMBRE')->get();
 
         $Prestadores = PrestadorProyecto::where('prestador_proyecto.PROY_ID', $id)->where('prestador_calificacion.PROY_ID', $id)->join('prestadores_servicios_ambientales', 'id', 'ID_PRESTADOR')
@@ -529,29 +531,60 @@ class proyectoCont extends Controller
         return;
     }
 
-    public function crearOperacion($tipo){
+    public function crearOperacion($tipo) {
 
         $historial = $this->getHistorial(Session::get('EvalActual')->PROY_ID);
 
         if($tipo == 0){
             $url = 'proyectos.guardar-actividad';
             $Grupos = self::GetControlDeActidades(Session::get('EvalActual')->ACTI_ID, Session::get('EvalActual')->CATE_ID);
-        }else{
+
+            $datos = [
+                'idEvaluacion' =>  Session::get('EvalActual')->EVAL_ID,
+                'idDetalle' =>  Session::get('EvalActual')->PROY_ID
+            ];
+
+            return view('main.proyectos.operaciones', [
+                'historial' => $historial,
+                'Grupos' => $Grupos,
+                'datos' => $datos,
+                'url' => $url
+            ]);
+
+
+        }elseif($tipo==1){
+
             $url = 'proyectos.guardar-comentario';
             $Grupos = Actividad::wherein('ACTI_ID', [58,91,92])->get();
+
+            $datos = [
+                'idEvaluacion' =>  Session::get('EvalActual')->EVAL_ID,
+                'idDetalle' =>  Session::get('EvalActual')->PROY_ID
+            ];
+
+            return view('main.proyectos.operaciones', [
+                'historial' => $historial,
+                'Grupos' => $Grupos,
+                'datos' => $datos,
+                'url' => $url
+            ]);
+
+
+
+        }else{
+
+            $proyecto = session::get('proyecto_activo');
+
+            $evaluaciones = Evaluacion::where('PROY_ID', $proyecto)->select('evaluacion.*')->get();
+            $actividades = Actividad::all();
+
+
+            return view('main.proyectos.gestionarEvaluaciones', compact('proyecto','evaluaciones', 'actividades'));
+
+
         }
 
-        $datos = [
-            'idEvaluacion' =>  Session::get('EvalActual')->EVAL_ID,
-            'idDetalle' =>  Session::get('EvalActual')->PROY_ID
-        ];
 
-        return view('main.proyectos.operaciones', [
-            'historial' => $historial,
-            'Grupos' => $Grupos,
-            'datos' => $datos,
-            'url' => $url
-        ]);
     }
 
     public function guardarActividad(Request $request)

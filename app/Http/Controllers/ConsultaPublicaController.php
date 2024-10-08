@@ -9,6 +9,7 @@ use App\Models\Proyecto;
 use App\Models\Evaluacion;
 use App\Models\Titulares;
 use App\Models\Documento;
+use App\Models\EstadoDocumento;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Session;
@@ -125,6 +126,38 @@ class ConsultaPublicaController extends Controller
         }
 
         return view('main.proyectos.detalle-tabs.consulta-publica.visualizador-consultaPublica', compact('datosEvaluacion','datosProyecto','datosTitular', 'urlDocumento', 'datosConsultaPublica'));
+
+    }
+
+
+    public function loadModalCpub($cpubId) {
+
+        $consulta = ConsultaPublica::where('CONP_ID', $cpubId)->select('consulta_publica.*')->first();
+        $estadoDocumentos = EstadoDocumento::all();
+
+       return view('main.proyectos.detalle-tabs.consulta-publica.configurarCpub', compact('consulta', 'estadoDocumentos'));
+
+
+    }
+
+
+    public function saveConfigCpub(Request $request) {
+
+        $consultaModificar = ConsultaPublica::where('CONP_ID', $request->CONP_ID)->select('consulta_publica.*')->first();
+
+        $correspondencia = '';
+
+        if($request->COD_CORRESPONDENCIA_CP == '') {
+              $correspondencia = null;
+        } else {
+           $correspondencia = $request->COD_CORRESPONDENCIA_CP;
+        }
+
+
+        $consultaModificar->ESTD_ID = $request->ESTD_ID;
+        $consultaModificar->CONP_ACTIVO= $request->CONP_ACTIVO;
+        $consultaModificar->COD_CORRESPONDENCIA_CP = $correspondencia;
+        $consultaModificar->save();
 
     }
 }

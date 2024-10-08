@@ -8,6 +8,7 @@ use App\Models\Documento;
 use App\Models\Evaluacion;
 use App\Models\Proyecto;
 use App\Models\Titulares;
+use App\Models\EstadoDocumento;
 use App\Models\Fondo;
 use Exception;
 use Illuminate\Support\Facades\DB;
@@ -120,6 +121,39 @@ class SolicitudFianzaController extends Controller
         }
 
         return view('main.proyectos.detalle-tabs.fianza.visualizador-fianza', compact('datosEvaluacion','datosProyecto','datosTitular', 'urlDocumento', 'datosFianza'));
+
+    }
+
+
+
+    public function loadModalSolf($solfId) {
+
+        $fianza = SolicitudFianza::where('SOLF_ID', $solfId)->select('solicitud_fianza.*')->first();
+        $estadoDocumentos = EstadoDocumento::all();
+
+       return view('main.proyectos.detalle-tabs.fianza.configurar_solf', compact('fianza', 'estadoDocumentos'));
+
+
+    }
+
+
+    public function saveConfigSolf(Request $request) {
+
+        $fianzaModificar = SolicitudFianza::where('SOLF_ID', $request->SOLF_ID)->select('solicitud_fianza.*')->first();
+
+        $correspondencia = '';
+
+        if($request->COD_CORRESPONDENCIA == '') {
+              $correspondencia = null;
+        } else {
+           $correspondencia = $request->COD_CORRESPONDENCIA;
+        }
+
+
+        $fianzaModificar->ESTD_ID = $request->ESTD_ID;
+        $fianzaModificar->SOLF_ACTIVO= $request->SOLF_ACTIVO;
+        $fianzaModificar->COD_CORRESPONDENCIA = $correspondencia;
+        $fianzaModificar->save();
 
     }
 

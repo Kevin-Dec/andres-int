@@ -24,7 +24,7 @@
 
                     </div>
                     <div class="p-2 bd-highlight">
-                        <div class="row p-2">
+                        <div class="row p-4">
 
                             <div class="col-6 pr-1">
                                 <button
@@ -35,6 +35,12 @@
                                 </button>
                             </div>
                             <div class="col-6 pl-1">
+                                @if(in_array(45,Session::get('privilegios')))
+                                    <button class="btn btn-primary ms-2"
+                                        onclick="MakeRequestData('{{ route('proyecto-cpub.configurar', [$item->CONP_ID]) }}', '#bigmodal-content', true, '#bigmodal-used')">
+                                        <i class="fas fa-cogs"></i> &nbsp; Configuracion
+                                    </button>
+                                @endif
 
                                 {{-- <button class="btn btn-danger mb-2" type="button">
                                     Eliminar &nbsp; <i class="fas fa-times"></i>

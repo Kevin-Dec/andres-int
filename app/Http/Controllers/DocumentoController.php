@@ -6,6 +6,7 @@ use Carbon\Carbon;
 use App\Models\Observacion;
 use App\Models\SolicitudFianza;
 use App\Models\TipoDocumento;
+use App\Models\EstadoDocumento;
 use Exception;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Session;
@@ -516,6 +517,36 @@ class DocumentoController extends Controller
         }
 
         return view('main.documentos-varios.visualizadorDocumentos-varios', compact('documento', 'urlDocumento'));
+
+    }
+
+    public function loadModalConfigDocu($docuId) {
+
+        $documento = Documento::where('DOCU_ID', $docuId)->select('documento.*')->first();
+        $estadoDocumentos = EstadoDocumento::all();
+
+       return view('main.proyectos.detalle-tabs.documentos.configurar_documentos', compact('documento', 'estadoDocumentos'));
+
+    }
+
+
+    public function saveConfigDocu(Request $request) {
+
+        $documentoModificar = Documento::where('DOCU_ID', $request->DOCU_ID)->select('documento.*')->first();
+
+        $correspondencia = '';
+
+        if($request->COD_CORRESPONDENCIA == '') {
+              $correspondencia = null;
+        } else {
+           $correspondencia = $request->COD_CORRESPONDENCIA;
+        }
+
+
+        $documentoModificar->ESTD_ID = $request->ESTD_ID;
+        $documentoModificar->DOCU_ESTADO= $request->DOCU_ESTADO;
+        $documentoModificar->COD_CORRESPONDENCIA = $correspondencia;
+        $documentoModificar->save();
 
     }
 

@@ -451,6 +451,10 @@ route::group(['prefix' => 'administrar', 'middleware' => ['auth', 'admin', 'dobl
             Route::post('modal-agregar-documento-evaluacion', [EvaluacionController::class, 'ModalDocumento'])->name('evaluacion-nuevo-doc');
             Route::post('proyectos/detalle-tab-resolucion/modal-resolucion', [EvaluacionController::class, 'addNumeroResolucion'])->name('proyecto-detalle-tab-resolucion-modal-resolucion');
             Route::post('proyectos/detalle-tab-resolucion/actualizarEncabezado', [EvaluacionController::class, 'actualizar'])->name('resolucion-actualizar');
+            Route::get('info/evaluacion/{idEval?}',[EvaluacionController::class, 'getEvaluacion'])->name('info.evaluacion');
+            Route::post('info/evaluacion/save',[EvaluacionController::class, 'saveEvaluacion'])->name('info-evaluacion.save');
+            Route::post('info/evaluacion/active',[EvaluacionController::class, 'setEvaluacionActiva'])->name('info-evaluacion.save-active');
+
         });
 
         Route::get('proyectos', [proyectoCont::class, 'index'])->name('proyectos');
@@ -471,9 +475,17 @@ route::group(['prefix' => 'administrar', 'middleware' => ['auth', 'admin', 'dobl
         Route::post('proyectos/modificar-observacion', [observacionController::class, 'ModificarObservacion'])->name('proyectos.observacion-modificar');
         Route::post('proyectos/agrgar-nuevo-detalle-de-observacion', [observacionController::class, 'DetalleObse'])->name('save-detalle-obse');
 
+        Route::get('proyectos/observacion/configurar/{obseId?}', [observacionController::class, 'loadModalConfigObse'])->name('proyecto-observacion.configurar');
+        Route::post('proyectos/observacion/configurar/save', [observacionController::class, 'saveConfigObse'])->name('proyectos-observacion-saveConfig');
+
         Route::get('proyectos/detalle-tab-fianza/{id}', [SolicitudFianzaController::class, 'tabFianza'])->name('proyectos.detalle-tab-fianza');
         Route::post('proyectos/fianza-modal', [SolicitudFianzaController::class, 'GetModalFianza'])->name('proyectos.fianza-modal-edit');
         Route::post('solicitud-fianza/actualizar', [SolicitudFianzaController::class, 'actualizar'])->name('solicitud-fianza.actualizar');
+
+
+        Route::get('proyectos/solf/configurar/{solfId?}', [SolicitudFianzaController::class, 'loadModalSolf'])->name('proyecto-solf.configurar');
+        Route::post('proyectos/solf/save/configuracion', [SolicitudFianzaController::class, 'saveConfigSolf'])->name('proyecto-solf.save-configurar');
+
 
         Route::get('proyectos/detalle-tab-evaluacion-ambiental/{id}', [proyectoCont::class, 'tabEvaluacionAmbiental'])->name('proyectos.detalle-tab-evaluacion-ambiental');
         Route::get('proyectos/detalle-tab-consulta-publica/{id}', [ConsultaPublicaController::class, 'tabConsultaPublica'])->name('proyectos.detalle-tab-consulta-publica');
@@ -521,6 +533,9 @@ route::group(['prefix' => 'administrar', 'middleware' => ['auth', 'admin', 'dobl
         Route::post('proyectos/detalle-eliminar-documento', [DocumentoController::class, 'EliminarDocumento'])->name('proyectos.detalle-delete-documento');
         Route::post('documento/guardar', [DocumentoController::class, 'guardar'])->name('documento.guardar');
         Route::get('ver-documento/{evaluacion}/{migrado}/{url}/{tipo}/{urlFull?}', [DocumentoController::class, 'TrackingDocumento'])->name('ver-documento');
+
+        Route::get('proyectos/documento/configurar/{docuId?}', [DocumentoController::class, 'loadModalConfigDocu'])->name('proyecto-documento.configurar');
+        Route::post('proyectos/documento/save/configuracion', [DocumentoController::class, 'saveConfigDocu'])->name('proyecto-documento.save-configurar');
     });
 
     Route::get('proyectos/detalle-tab-resolucion/tipo-respuesta/{id}', [TipoRespuestaController::class, 'getLstRespuestas'])->name('proyectos.detalle-tab-resolucion-tipo-respuesta');
@@ -612,6 +627,12 @@ route::group(['prefix' => 'administrar', 'middleware' => ['auth', 'admin', 'dobl
 
     Route::post('consulta-publica/actualizar/{id}', [ConsultaPublicaController::class, 'actualizar'])->name('consulta-publica.actualizar');
     Route::post('moda-editar', [ConsultaPublicaController::class, 'ModaEdit'])->name('consulta-publica.modal');
+
+    Route::get('proyectos/cpub/configurar/{cpubId?}', [ConsultaPublicaController::class, 'loadModalCpub'])->name('proyecto-cpub.configurar');
+    Route::post('proyectos/documento/save/configuracion', [ConsultaPublicaController::class, 'saveConfigCpub'])->name('proyecto-cpub.save-configurar');
+
+
+
 
     Route::get('/videos-ayuda', function () {
         return view('main.videos_ayuda.index');
