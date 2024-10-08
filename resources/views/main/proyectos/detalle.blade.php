@@ -739,8 +739,16 @@
                                                             title="Comentarios">Comentarios &nbsp; <i
                                                                 class="fas fa-plus"></i></a>
                                                     @endif
-                                                    <div class="card shadow">
 
+
+                                                    @if (in_array(45, Session::get('privilegios')))
+                                                        <a onclick="MakeRequestData('{{ route('proyecto-operaciones', [2]) }}', '#bigmodal-content', true, '#bigmodal-used')"
+                                                                class="btn btn-primary" data-toggle='tooltip'
+                                                                title="Comentarios">Configuraciones &nbsp; <i
+                                                                    class="fas fa-cogs"></i>
+                                                        </a>
+                                                    @endif
+                                                    <div class="card shadow">
 
                                                         @foreach ($categorias as $key => $item)
                                                             <div>
@@ -749,7 +757,16 @@
                                                                         data-toggle="collapse"
                                                                         data-target="#collapse-{{ $item->CATE_NOMBRE }}"
                                                                         aria-expanded="true">
-                                                                        Análisis técnico {{ $item->CATE_NOMBRE }}
+                                                                        Análisis técnico {{ $item->CATE_NOMBRE }} &nbsp;
+                                                                        @if ($item->EVAL_ACTIVO == 1 && $item->ACTI_ID != 16)
+                                                                            <span class="badge bg-success heartBeat">Proceso activo</span>
+                                                                        @elseif($item->EVAL_ACTIVO = 1 && $item->ACTI_ID == 16)
+                                                                            <span class="badge bg-info">Activo-finalizado</span>
+                                                                        @elseif($item->EVAL_ACTIVO != 1 && $item->ACTI_ID == 16)
+                                                                            <span class="badge bg-secondary">Proceso finalizado</span>
+                                                                        @else
+                                                                            <span class="badge bg-warning">Pendiente</span>
+                                                                        @endif
                                                                     </button>
                                                                 </h2>
 
@@ -766,6 +783,9 @@
                                                                                         <th>Notas</th>
                                                                                         <th>Técnico</th>
                                                                                         <th>Adjunto</th>
+                                                                                        @if (in_array(18, Session::get('privilegios')))
+                                                                                          <th>Acciones</th>
+                                                                                        @endif
                                                                                     </tr>
                                                                                 </thead>
                                                                                 <tbody>
@@ -791,6 +811,15 @@
                                                                                                         <a href="http://apps.marn.gob.sv/ViewDocPaMarn/newViewDoc.aspx?id={{$historia->HISA_ID-1000000}}&idproyecto={{$historia->EVAL_ID-1000000}}&cod={{$historia->HISA_CODIGO}}" target="_blank"  class="btn colorSea text-white">
                                                                                                             <i class="fas fa-eye"></i>
                                                                                                         </a>
+                                                                                                    @endif
+                                                                                                </th>
+                                                                                                <th class="text-muted">
+                                                                                                    @if (in_array(18, Session::get('privilegios')))
+                                                                                                        <button class="btn btn-danger"
+                                                                                                            onclick="MakeRequestData('{{route('eliminar-historial')}}', '', true, '', 'POST',
+                                                                                                            1, '', true, false, ['NeedAsk/#DocumentAlert', 'IdHistorial/{{$historia->HISA_ID}}', 'IdEval/{{$historia->EVAL_ID}}'])">
+                                                                                                            <i class="fa fa-trash-alt"></i>
+                                                                                                        </button>
                                                                                                     @endif
                                                                                                 </th>
                                                                                             </tr>

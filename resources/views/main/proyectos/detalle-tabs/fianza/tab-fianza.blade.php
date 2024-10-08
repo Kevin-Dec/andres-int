@@ -38,7 +38,20 @@
                                             Eliminar &nbsp; <i class="fas fa-times"></i>
                                         </button>
                                     </div>
+
+
                                 @endif
+                            </div>
+
+                            <div class="row p-2">
+                                <div class="col-6 pl-1">
+                                    @if(in_array(45,Session::get('privilegios')))
+                                     <button class="btn btn-primary ms-2"
+                                         onclick="MakeRequestData('{{ route('proyecto-solf.configurar', [$item->SOLF_ID]) }}', '#bigmodal-content', true, '#bigmodal-used')">
+                                         <i class="fas fa-cogs"></i> &nbsp; Configuracion
+                                     </button>
+                                     @endif
+                                 </div>
                             </div>
                         </div>
                     </div>

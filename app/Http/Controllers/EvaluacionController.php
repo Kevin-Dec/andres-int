@@ -172,7 +172,7 @@ class EvaluacionController extends Controller
     }
 
 
-    public function ShowModalEdit(Request $request){
+    public function ShowModalEdit(Request $request) {
 
         $info = $this->GetInfo($request->id)->where('evaluacion.eval_id', $request->evaluacion)->first();
 
@@ -223,7 +223,7 @@ class EvaluacionController extends Controller
             //DocumentoController::EmailParaAprobar(Session::get('EvalActual')->PROY_ID, "Resolución Ambiental", $rutaArchivo, $documento->EVAL_ID, $documento->DOCU_ID);
         }
 
-        if(isset($request->checkFirmaElectronica)){
+        if(isset($request->checkFirmaElectronica)) {
             $evaluacion->FIRMA_ELECTRONICA = 1;
         }
 
@@ -231,15 +231,106 @@ class EvaluacionController extends Controller
         return $this->tabResolucion($evaluacion->PROY_ID);
     }
 
-    public function ActividadDoc(Request $request){
+    public function ActividadDoc(Request $request) {
         $Actividad = Actividad::find($request->actividad);
         $Evaluacion = Session::get('EvalActual');
 
-        if($Actividad->TABLA_REFERENCIA == 'FIANZAS_CORR'){
+        if($Actividad->TABLA_REFERENCIA == 'FIANZAS_CORR') {
             DocumentoController::EmailParaAprobar($Evaluacion->PROY_ID, "Solicitud de corrección de fianza", '$UrlDoc', $Evaluacion->EVAL_ID, '$IdDoc');
         }
 
         histoActividadController::ActividadEvaluacion($Evaluacion->EVAL_ID, $request->actividad);
         histoActividadController::RegistroActividad(Session::get('TECN_ID', 0), $request->actividad, $Evaluacion->EVAL_ID, $request->comentario, date('Y-m-d H:i:s'), $request->Referencia);
     }
+
+    public function getEvaluacion($idEval) {
+
+        $evaluacion = Evaluacion::where('EVAL_ID', $idEval)->select('evaluacion.*')->first();
+
+        return $evaluacion;
+
+    }
+
+    public function saveEvaluacion(Request $request) {
+
+           $evaluacion = Evaluacion::where('EVAL_ID', $request->idEvaluacion)->select('evaluacion.*')->first();
+           $proyecto = Proyecto::where('PROY_ID',$evaluacion->PROY_ID)->select('proyecto.*')->first();
+
+           $tipoRespuesta = '';
+           $numeroAprobacion = '';
+           $anioAprobacion = '';
+           $elaborado = '';
+           $estadoDocumento = '';
+           $correspondencia = '';
+           $respuestaAprobacion = '';
+
+           if($request->tipoRes == '') {
+               $tipoRespuesta = NULL;
+           }
+
+           if($request->nAprob == '') {
+               $numeroAprobacion = NULL;
+           }
+
+           if($request->anioAprob == '') {
+               $anioAprobacion = NULL;
+           }
+
+           if($request->elaborado == 2) {
+               $elaborado = NULL;
+           }
+
+           if($request->estadoDoc == 2) {
+               $estadoDocumento = NULL;
+           }
+
+           if($request->correspondencia == '') {
+               $correspondencia = NULL;
+           }
+
+           if($request->respuestaAprob == '') {
+               $respuestaAprobacion = NULL;
+           }
+
+           //actualizar evaluacion
+           $evaluacion->ACTI_ID = $request->actividad;
+           $evaluacion->TIPR_ID = $tipoRespuesta;
+           $evaluacion->EVAL_NUMEROAPROBACION = $numeroAprobacion;
+           $evaluacion->EVAL_ANIOAPROB = $anioAprobacion;
+           $evaluacion->EVAL_ELABORADO = $elaborado;
+           $evaluacion->ESTD_ID = $estadoDocumento;
+           $evaluacion->COD_CORRESPONDENCIA = $correspondencia;
+           $evaluacion->EVAL_RESPUESTAAPROBACION = $respuestaAprobacion;
+           $evaluacion->CATE_ID = $request->idCate;
+           $evaluacion->save();
+
+           //actualizar proyecto
+           $proyecto->CATE_ID = $request->idCate;
+           $proyecto->ACTI_ID = $request->actividad;
+           $proyecto->save();
+
+
+    }
+
+    public function setEvaluacionActiva (Request $request) {
+
+        $evaluacion = Evaluacion::where('EVAL_ID', $request->idEvaluacion)->select('evaluacion.*')->first();
+
+        //desactivar evaluaciones
+        $evaluacionesAll = Evaluacion::where('PROY_ID', $evaluacion->PROY_ID)->where('EVAL_ID', '!=', $request->idEvaluacion )->get();
+
+        foreach($evaluacionesAll as $itemEval) {
+             $itemEval->EVAL_ACTIVO = 0;
+             $itemEval->save();
+
+        }
+
+        $evaluacion->EVAL_ACTIVO = 1;
+        $evaluacion->save();
+
+        $this->saveEvaluacion($request);
+
+    }
+
+
 }

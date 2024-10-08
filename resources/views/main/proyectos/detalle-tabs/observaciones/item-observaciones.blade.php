@@ -30,10 +30,12 @@
                                     2, '', false, false, ['Id/{{ $item->OBSE_ID }}','Contenedor/#itemobservacion-{{ $item->OBSE_ID }}'])">
                                 Editar &nbsp;<i class="fa fa-pencil-alt"></i></button>
                         @endif
-                        <button class="btn btn-primary ms-2"
-                            onclick="MakeRequestData('{{ route('get-observaciones-detalle', [$item->OBSE_ID]) }}', '#modal-content', true, '#modal-used')">
-                            <i class="fas fa-eye"></i> &nbsp; Ver detalles
-                        </button>
+                        @if(in_array(45,Session::get('privilegios')))
+                            <button class="btn btn-primary ms-2"
+                                onclick="MakeRequestData('{{ route('proyecto-observacion.configurar', [$item->OBSE_ID]) }}', '#bigmodal-content', true, '#bigmodal-used')">
+                                <i class="fas fa-cogs"></i> &nbsp; Configuracion
+                            </button>
+                        @endif
                     </div>
 
                     <div class="col-12">

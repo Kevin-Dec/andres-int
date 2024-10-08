@@ -158,6 +158,16 @@
                            </button>
                         @endif
                     </div>
+
+                    <div class="col-auto p-2 bd-highlight">
+                        @if(in_array(45,Session::get('privilegios')))
+                                <button class="btn btn-primary ms-2"
+                                    onclick="MakeRequestData('{{ route('proyecto-documento.configurar', [$item->DOCU_ID]) }}', '#bigmodal-content', true, '#bigmodal-used')">
+                                    <i class="fas fa-cogs"></i> &nbsp; Configuracion
+                                </button>
+                        @endif
+                    <div>
+
                 </div>
 
             </div>
