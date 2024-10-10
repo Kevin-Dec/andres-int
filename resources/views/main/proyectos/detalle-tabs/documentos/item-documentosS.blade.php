@@ -8,7 +8,7 @@
 
                             @if ($item->FIRMA_ELECTRONICA == 1)
                                 <div class="alert alert-info" role="alert">
-                                    <strong>Documento firmado digitalmente(FEC)</strong><img src="https://documentos-varios.s3.amazonaws.com/sea/firmaDigital.png" width="40" height="40">
+                                    <strong>Documento firmado digitalmente (FEC)</strong><img src="https://documentos-varios.s3.amazonaws.com/sea/firmaDigital.png" width="40" height="40">
                                 </div>
                             @endif
 
