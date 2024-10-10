@@ -86,3 +86,6 @@ class paisesCont extends Controller
         return view('main.paises.data', compact('data_req'));
     }
 }
+
+
+//RESTAURACION DE SISTEMA
