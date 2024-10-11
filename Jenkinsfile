@@ -84,12 +84,12 @@ pipeline {
                         // Deploy to Production Server
                         echo 'Desplegando en servidor de producción...'
 
-                        sshagent(['sea-prod-key']) {
-                            sh 'ssh -o StrictHostKeyChecking=no ubuntu@52.37.8.205 uptime'
-                            sh 'rsync -avzn --progress ./ ubuntu@52.37.8.205:${PROJECT_DIRECTORY_PROD}'
-                            sh 'rsync -avz  --progress ./ ubuntu@52.37.8.205:${PROJECT_DIRECTORY_PROD}'
-                            sh 'ssh -o StrictHostKeyChecking=no ubuntu@52.37.8.205 "sudo chmod -R 777 /var/www/html/seaint"'
-                            sh 'ssh -o StrictHostKeyChecking=no ubuntu@52.37.8.205 "sudo systemctl restart apache2"'
+                        sshagent(['sea_prod_key_gcp']) {
+                            sh 'ssh -o StrictHostKeyChecking=no erick_guirola@10.0.0.18 uptime'
+                            sh 'rsync -avzn --progress ./ erick_guirola@10.0.0.18:${PROJECT_DIRECTORY_PROD}'
+                            sh 'rsync -avz  --progress ./ erick_guirola@10.0.0.18:${PROJECT_DIRECTORY_PROD}'
+                            sh 'ssh -o StrictHostKeyChecking=no erick_guirola@10.0.0.18 "sudo chmod -R 777 /var/www/html/seaint"'
+                            sh 'ssh -o StrictHostKeyChecking=no erick_guirola@10.0.0.18 "sudo systemctl restart apache2"'
                         }
                     }
                 }
