@@ -77,7 +77,7 @@ class FortifyServiceProvider extends ServiceProvider {
                 }
 
                     //MANEJANDO VERIFICACION//
-                        if(is_null($usuario->CODIGO_VERIFICACION) || $ip !== $usuario->ULTIMA_IP_INGRESO || $usuario->ULTIMO_USER_AGENT !== $userAgent || (!session('partial_auth') && $deviceToken !== $usuario->DEVICE_TOKEN_USER)) {
+                        if(is_null($usuario->CODIGO_VERIFICACION) || $usuario->ULTIMO_USER_AGENT !== $userAgent || (!session('partial_auth') && $deviceToken !== $usuario->DEVICE_TOKEN_USER)) {
 
                             $codigoVerificacion = substr(str_shuffle("0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"), 0, 8);
                             $usuario->CODIGO_VERIFICACION = $codigoVerificacion ; //password_hash($codigoVerificacion, PASSWORD_DEFAULT);
