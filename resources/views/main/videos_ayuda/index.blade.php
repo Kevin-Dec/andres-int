@@ -137,31 +137,31 @@
         <div class="col-xl-8 col-md-7 col-sm-12 d-flex">
             <div class="col-12 p-0 m-0">
 
-                <h2 class="my-2 mx-2 justify-content-start mb-0" id="NombreVideo">Capacitación, Ley de procedimientos administrativos</h2>
+                <h2 class="my-2 mx-2 justify-content-start mb-0" id="NombreVideo">FIRMA ELECTRÓNICA SIMPLE Y CERTIFICADA-GESTOR DE FIRMAS SEA</h2>
 
                 <hr class="col-12 mb-3 mt-0">
 
                 <div class="card p-3 justify-content-center" id="DivVideo">
                     <video  preload="metadata"  id="VideoLoader" class="bg-light " controls>
-                        <source id="itemVideo"  src="http://seaweb.marn.gob.sv:8080/eseapublic/videos/capacitaciones/LeyDeProcedimientosAdministrativos.mp4" type="video/mp4"></source></video>
+                        <source id="itemVideo"  src="https://storage.googleapis.com/documentos-varios/VIDEOS-SEA/fec-fes.mp4" type="video/mp4"></source></video>
                 </div>
             </div>
         </div>
 
         <div class="col-xl-3 col-md-5 col-sm-12 card m-auto mt-0 p-3" id="DivVideos">
             <h2><strong>Lista de videos. </strong> </h2>
-            <div class="col-12 card card-video" id="Video1" url="http://seaweb.marn.gob.sv:8080/eseapublic/videos/capacitaciones/LeyDeProcedimientosAdministrativos.mp4"
+            <div class="col-12 card card-video" id="Video1" url="https://storage.googleapis.com/documentos-varios/VIDEOS-SEA/fec-fes.mp4"
                 onclick="LoadVideo('#Video1')">
                 <div class="row">
 
                     <div class="cardp-2 d-flex justify-content-center divImg col-12">
                         <video  preload="metadata"  id="VideoLoader" class="bg-light" disabled style="height: 150px;">
-                            <source disabled id="itemVideo" src="http://seaweb.marn.gob.sv:8080/eseapublic/videos/capacitaciones/LeyDeProcedimientosAdministrativos.mp4" type="video/mp4"></source></video>
+                            <source disabled id="itemVideo" src="https://storage.googleapis.com/documentos-varios/VIDEOS-SEA/fec-fes.mp4" type="video/mp4"></source></video>
                     </div>
 
                     <div class="m-auto mt-2 col-12">
-                        <div class="col-12 m-0 p-0" id="Video1-Nombre">Capacitación, Ley de procedimientos administrativos</div>
-                        <a class="btn bg-white col-12 mt-3" href="http://seaweb.marn.gob.sv:8080/eseapublic/videos/capacitaciones/EstudiosHidrologicos.pptx" target="_black"><i class="fas fa-download"></i> &nbsp; Descargar documento</a>
+                        <div class="col-12 m-0 p-0" id="Video1-Nombre">FIRMA ELECTRÓNICA SIMPLE Y CERTIFICADA-GESTOR DE FIRMAS SEA</div>
+                        <a class="btn bg-white col-12 mt-3" href="https://storage.googleapis.com/documentos-varios/VIDEOS-SEA/fec-fes.mp4" target="_black"><i class="fas fa-download"></i> &nbsp; Descargar documento</a>
                     </div>
                     <div style="height: 5px; width:98%;" class="bg-danger" id="Video1-Separador"></div>
 
