@@ -1357,8 +1357,8 @@ class GoogleController extends Controller {
             $cadena );
 
             $cadena = str_replace(
-            array('Ñ', 'ñ', 'Ç', 'ç'),
-            array('N', 'n', 'C', 'c'),
+            array('Ñ', 'ñ', 'Ç', 'ç', '='),
+            array('N', 'n', 'C', 'c', '-'),
             $cadena
             );
 
@@ -1825,145 +1825,28 @@ class GoogleController extends Controller {
     }
 
 
-    //RUTINAS PARA FIRMA CERTIFICADA//
-    public function firmaCertificada(Request $request) {
-        $parametrosSevidoresFirma= $this->parametrosServidoresFirma();
+
+    public function firmaElectronica(Request $request) {
+
         $client = new Client();
-        $endpointSignbox = $parametrosSevidoresFirma->url_signbox;
-        $endpointWebhook =  $parametrosSevidoresFirma->url_webhook;
-        $credencialesUsuario = Usuario::where('USUA_ID', Session::get("id_usuario"))->select('ID_USUARIO_FIRMA', 'PASSWORD_USUARIO_FIRMA', 'USUA_ID')->first();
-        $parametros = ParametrosFirmaCertificada::where('id_parametro', 1)->select('parametros_firma_certificada.*')->first();
-        $timestamp = now()->timestamp;
-        $codigoSeguridadAleatorio = substr(str_shuffle("0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"), 0, 15);
-        $identificadorFirma = 'sea-'.$codigoSeguridadAleatorio.$timestamp.'.pdf';
-        $error = false;
-        if(is_null($credencialesUsuario->ID_USUARIO_FIRMA || is_null($credencialesUsuario->PASSWORD_USUARIO_FIRMA))) {
+        $identificadorFirma = $this->generarNombreDocumento();
+        $credencialesUsuario = Usuario::where('USUA_ID', Session::get("id_usuario"))->select('ID_USUARIO_FIRMA', 'PASSWORD_USUARIO_FIRMA', 'USUA_ID', 'USUA_LOGIN', 'CODIGO_EMPLEADO','TIPO_FIRMA')->first();
+        $urlIn = SolicitudFirmaGoogle::where('ID_SOLICITUD_FIRMA', $request->solicitudFirmaId)->first()->DOCUMENTO_URL;
 
-            return "credenciales";
+        //0=FES , 1=FEC, 2=Sin firma
+        switch($credencialesUsuario->TIPO_FIRMA==1) {
 
+            //FIRMA SIMPLE
+            case 0 :
+                return $this->firmaSimple($request,$credencialesUsuario,$client,$urlIn,$identificadorFirma);
+                break;
+            //FIRMA CERTIFICADA
+            case 1 :
+                return $this->firmaCertificada($request,$credencialesUsuario,$client,$identificadorFirma,$urlIn);
+                break;
+            case 2 :
 
-        } else {
-
-
-            $urlIn = SolicitudFirmaGoogle::where('ID_SOLICITUD_FIRMA', $request->solicitudFirmaId)->first()->DOCUMENTO_URL;
-            $url_out = $endpointWebhook . '?file=' . $identificadorFirma;
-            $params = [
-
-                'url_in' =>  $urlIn,
-                'url_out' => $url_out,
-                'env' => $parametros->env,
-                'format' => $parametros->format,
-                'username' => $credencialesUsuario->ID_USUARIO_FIRMA,
-                'password' => $credencialesUsuario->PASSWORD_USUARIO_FIRMA,
-                'pin' => $request->pin,
-                'level' => $parametros->level ,
-                'billing_username' => $parametros->billing_username,
-                'billing_password' => $parametros->billing_password,
-                'img' => $parametros->img,
-                'npage' => $request->npage,
-                'img_size' => $parametros->img_size,
-                'position' => $request->position,
-                'paragraph_format' => $parametros->paragraph_format,
-
-            ];
-
-            try {
-
-                $response = $client->post($endpointSignbox."api/sign/", [
-                    'json' => $params,
-
-                ]);
-
-                } catch (\Exception $e) {
-
-                    throw new \Exception('Se ha producido un problema en el proceso de firma');
-                    $error = true;
-                }
-
-                $body = $response->getBody();
-
-                //verificar resultado de firma
-                $respuesta = explode("=", $body);
-                $construirEndpointResultado = $endpointSignbox."api/job/".$respuesta[1];
-                Log::info($construirEndpointResultado);
-
-                sleep(2);
-                $verificarResultado = $client->get($construirEndpointResultado,
-                   [
-                        'headers' => [
-                            'Cache-Control'=> 'no-cache',
-                            'Pragma' => 'no-cache'
-                        ]
-
-                   ]);
-
-
-                $respuestaVerificacion = $verificarResultado->getbody();
-                $pinincorrecto = "Pin";
-                $bloqueoPin = "locked";
-
-                if (Str::contains($respuestaVerificacion, $pinincorrecto)) {
-                    Log::info("PIn");
-                    throw new \Exception('El pin es incorrecto');
-
-                }elseif(Str::contains($respuestaVerificacion, $bloqueoPin)) {
-                    throw new \Exception('Tu código pin se ha bloqueado');
-                    Log::info("bloqueo");
-                }
-
-
-                $url = $endpointWebhook . $identificadorFirma;
-                //verificar tamaño del archivo original
-                $originalFileZize = 0;
-                $originalFileResponse = Http::head($urlIn);
-
-                if($originalFileResponse->successful()) {
-                    $originalFileSize = $originalFileResponse->header('Content-Length');
-                }
-
-                if (!$originalFileSize) {
-                    echo "No se pudo obtener el tamaño del archivo original.";
-                    exit;
-                }
-
-                $maxTimeout = 60;
-                $startTime = time();
-
-                $response = null;
-
-                usleep(4000000);
-
-                while (time() - $startTime < $maxTimeout) {
-
-                    $response = Http::get($url);
-
-
-                    if ($response->successful() && !empty($response->body())) {
-
-                        $fileContent = $response->body();
-                        $fileSize = strlen($fileContent);
-
-                        if($fileSize >= $originalFileSize) {
-                            break;
-                        }
-
-
-                    }
-
-                usleep(3000000);
-
-                }
-
-                   if($error == false) {
-
-                        $urlGenerada = $this->saveFileBucketGoogle($url,'SOLICITUDES-FIRMA', $request->solicitudFirmaId,2);
-                        $this->completarProcesoFirma(Session::get('asignacionFirma'),$urlGenerada);
-                        $this->calcularPunteroFirma($request->solicitudFirmaId);
-                        $this->saveCommentSign($request->solicitudFirmaId,Session::get("id_usuario"),$request->comentarioFirma);
-                        $rutaConParametro = route('google.redireccionarFirmado', ['solicitudFirma' => $request->solicitudFirmaId]);
-                        return $rutaConParametro;
-                   }
-
+                break;
         }
 
     }
@@ -1976,102 +1859,240 @@ class GoogleController extends Controller {
     }
 
 
+    public function finalizarProceso($url,$bucket,$request) {
 
-    public function testSimple() {
+        $urlGenerada = $this->saveFileBucketGoogle($url,$bucket, $request->solicitudFirmaId,2);
+        $this->completarProcesoFirma(Session::get('asignacionFirma'),$urlGenerada);
+        $this->calcularPunteroFirma($request->solicitudFirmaId);
+        $this->saveCommentSign($request->solicitudFirmaId,Session::get("id_usuario"),$request->comentarioFirma);
+        $rutaConParametro = route('google.redireccionarFirmado', ['solicitudFirma' => $request->solicitudFirmaId]);
 
-        $urlDocumentoAFirmar = 'https://storage.googleapis.com/documentosea/SOLICITUDES-FIRMA/2294/sea-zu8cDHbUYKMWvJT1726074746.pdf';
-        $urlCertificadoPFX = 'https://storage.googleapis.com/documentosea/CERTIFICADOS-SIMPLE/GU12941.pfx';
-        $passwordPFX = 'guirola2794@';
-        $numeroPaginaDondeFirmara = 2;
-        $posicionAFirmarEnDocumento = [
-            'left' => 395, // Coordenada X en mm
-            'top' => 694, // Coordenada Y en mm
-            'right' => 602, // Ancho en mm
-            'bottom' => 750 // Alto en mm
+        return $rutaConParametro;
+
+    }
+
+    public function generarNombreDocumento () {
+
+        $timestamp = now()->timestamp;
+        $codigoSeguridadAleatorio = substr(str_shuffle("0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"), 0, 15);
+        $identificadorFirma = 'sea-'.$codigoSeguridadAleatorio.$timestamp.'.pdf';
+
+        return $identificadorFirma;
+
+    }
+
+
+    public function firmaSimple($request, $credencialesUsuario,$client,$urlIn,$identificadorFirma) {
+
+        $recursoApiFes = Parametro::find(26);
+
+        Log::info($recursoApiFes);
+        $posicionFirma = explode(",", $request->position);
+
+        if ($request->comentarioFirma == '') {
+            $textoRazon = "Firma documento";
+        }else {
+            $textoRazon = $request->comentarioFirma;
+        }
+
+        $urlDocumento = $urlIn;
+        $codigoEmpleado = $credencialesUsuario->CODIGO_EMPLEADO;
+        $izquierda = $posicionFirma[0];
+        $arriba = $posicionFirma[1];
+        $derecha = $posicionFirma[2];
+        $abajo = $posicionFirma[3];
+        $numeroPagina = $request->npage + 1;
+        $razon = $textoRazon;
+        $correoEmpleado = $credencialesUsuario->USUA_LOGIN;
+        $password = $request->pin;
+        $nombreArchivo = $identificadorFirma;
+        $asunto = 'FES-SEA';
+        $clasificacion = 9;
+        $params = [];
+
+        $parametros = [
+          'urlArchivo' => $urlDocumento,
+          'codigo_empleado' => $codigoEmpleado,
+          'izquierda' => $izquierda,
+          'arriba' => $arriba,
+          'derecha' => $derecha,
+          'abajo' => $abajo,
+          'NumberOfPages' => $numeroPagina ,
+          'razon' => $razon,
+          'correo_empleado' => $correoEmpleado,
+          'contra' => $password,
+          'nombrearchivo' => $nombreArchivo ,
+          'asunto' =>  $asunto,
+          'clasificacion' =>  $clasificacion,
         ];
 
-        $documentoFirmado = $this->firmaSimple($urlDocumentoAFirmar, $urlCertificadoPFX, $passwordPFX, $numeroPaginaDondeFirmara, $posicionAFirmarEnDocumento);
-        return $documentoFirmado;
+        //enviar petición POST
+        try {
+            Log::info("Firma simple aquí, control 0");
+            $response = $client->post($recursoApiFes->PARA_VALOR, [
+                'json' => $parametros,
 
-    }
+            ]);
 
-    public function firmaSimple($urlDocumentoAFirmar, $urlCertificadoPFX, $passwordPFX, $numeroPaginaDondeFirmara, $coordenadasEnPixeles) {
-        // Cargar el certificado PFX y validar la clave
-        $certData = file_get_contents($urlCertificadoPFX);
-        $certs = [];
-        if (!openssl_pkcs12_read($certData, $certs, $passwordPFX)) {
-            die("Contraseña incorrecta o certificado inválido.");
-        }
+            Log::info("Firma simple aquí, control 1");
 
-        // Obtener detalles del certificado
-        $certInfo = openssl_x509_parse($certs['cert']);
-        $nombreCertificado = $certInfo['subject']['CN'];
-        Log::info("Certificado: " . $nombreCertificado);
+            $body = $response->getBody();
+            $data = json_decode($body, true);
 
-        // Verificar la clave privada
-        $privateKey = openssl_pkey_get_private($certs['pkey'], $passwordPFX);
-        if (!$privateKey) {
-            die("La clave privada no coincide con la contraseña proporcionada.");
-        }
+            Log::info("Firma simple aquí, control 2");
 
-        // Descargar el PDF original y guardarlo localmente
-        $pdfPath = base_path('archivoFirmar.pdf');
-        file_put_contents($pdfPath, file_get_contents($urlDocumentoAFirmar));
+            if (json_last_error() === JSON_ERROR_NONE) {
+                $urlFirmado = $data['urlfirmado'];
+                $estado = $data['estado'];
+                $respuesta = $data['respuesta'];
 
-        // Crear una instancia de FPDI para importar el PDF original
-        $pdf = new Fpdi();
-        $pageCount = $pdf->setSourceFile($pdfPath);
+                if($estado == "OK") {
 
-        // Procesar todas las páginas del documento
-        for ($pageNo = 1; $pageNo <= $pageCount; $pageNo++) {
-            // Importar la página del documento
-            $tplId = $pdf->importPage($pageNo); // Importar la página
-            $size = $pdf->getTemplateSize($tplId);
+                    return $this->finalizarProceso($urlFirmado,'SOLICITUDES-FIRMA',$request);
 
-            // Añadir la página con el tamaño correcto
-            $pdf->AddPage($size['orientation'], [$size['width'], $size['height']]);
-            $pdf->useTemplate($tplId, 0, 0, $size['width'], $size['height']);
+                } else {
+                    throw new \Exception($respuesta);
+                }
 
-            // Agregar la estampa de firma solo en la página especificada
-            if ($pageNo == $numeroPaginaDondeFirmara + 1) {
-                // Convertir las coordenadas de píxeles a milímetros
-                $x_mm = $this->convertPixelsToMm($coordenadasEnPixeles['left'], $size['width']);
-                $y_mm = $this->convertPixelsToMm($size['height'] - $coordenadasEnPixeles['top'], $size['height']);
-                $width_mm = $this->convertPixelsToMm($coordenadasEnPixeles['right'] - $coordenadasEnPixeles['left'], $size['width']);
-                $height_mm = $this->convertPixelsToMm($coordenadasEnPixeles['bottom'] - $coordenadasEnPixeles['top'], $size['height']);
-
-                // Agregar la estampa de firma
-                $pdf->SetXY($x_mm, $y_mm - $height_mm); // Ajustar Y para el origen en la parte superior
-                $pdf->SetFillColor(255, 255, 255); // Fondo blanco
-                $pdf->Rect($x_mm, $y_mm - $height_mm, $width_mm, $height_mm, 'F');
-
-                // Agregar la imagen de la firma
-                $pdf->Image(
-                    'https://storage.googleapis.com/documentosea/ARCHIVOS_VARIOS/logoMarn.png',
-                    $x_mm,
-                    $y_mm - $height_mm,
-                    $width_mm / 2, // Ancho de la imagen (la mitad del ancho del rectángulo)
-                    $height_mm // Alto de la imagen
-                );
-
-                // Agregar texto de firma
-                $pdf->SetXY($x_mm + ($width_mm / 2), $y_mm - $height_mm);
-                $pdf->SetFont('Helvetica', '', 12);
-                $pdf->MultiCell($width_mm / 2, 10, "Firmado digitalmente por: " . $nombreCertificado);
+            } else {
+               throw new \Exception('Error al decodificar la respuesta JSON');
             }
+
+            Log::info("Firma simple aquí, control 3");
+
+        } catch (\Exception $e) {
+            throw new \Exception($e);
         }
-
-        // Guardar el archivo firmado en la raíz del proyecto
-        $rutaFinalPDF = base_path('documento_firmado.pdf');
-        $pdf->Output($rutaFinalPDF, 'F');
-
-        return $rutaFinalPDF; // Devolver la ruta del documento firmado
     }
 
-    private function convertPixelsToMm($pixels, $dimension) {
-        // DPI comúnmente usado para PDFs es 72
-        $dpi = 72;
-        return ($pixels / $dpi) * 25.4; // 1 pulgada = 25.4 mm
+
+    public function firmaCertificada ($request,$credencialesUsuario,$client,$identificadorFirma,$urlIn) {
+
+                    $parametrosSevidoresFirma= $this->parametrosServidoresFirma();
+                    $endpointSignbox = $parametrosSevidoresFirma->url_signbox;
+                    $endpointWebhook =  $parametrosSevidoresFirma->url_webhook;
+                    $parametros = ParametrosFirmaCertificada::where('id_parametro', 1)->select('parametros_firma_certificada.*')->first();
+
+                    $error = false;
+                    if(is_null($credencialesUsuario->ID_USUARIO_FIRMA || is_null($credencialesUsuario->PASSWORD_USUARIO_FIRMA))) {
+
+                        return "credenciales";
+
+                    } else {
+
+                        $url_out = $endpointWebhook . '?file=' . $identificadorFirma;
+                        $params = [
+
+                            'url_in' =>  $urlIn,
+                            'url_out' => $url_out,
+                            'env' => $parametros->env,
+                            'format' => $parametros->format,
+                            'username' => $credencialesUsuario->ID_USUARIO_FIRMA,
+                            'password' => $credencialesUsuario->PASSWORD_USUARIO_FIRMA,
+                            'pin' => $request->pin,
+                            'level' => $parametros->level ,
+                            'billing_username' => $parametros->billing_username,
+                            'billing_password' => $parametros->billing_password,
+                            'img' => $parametros->img,
+                            'npage' => $request->npage,
+                            'img_size' => $parametros->img_size,
+                            'position' => $request->position,
+                            'paragraph_format' => $parametros->paragraph_format,
+
+                        ];
+
+                        try {
+
+                            $response = $client->post($endpointSignbox."api/sign/", [
+                                'json' => $params,
+
+                            ]);
+
+                        } catch (\Exception $e) {
+
+                                throw new \Exception($e);
+                                $error = true;
+                        }
+
+                            $body = $response->getBody();
+
+                            //verificar resultado de firma
+                            $respuesta = explode("=", $body);
+                            $construirEndpointResultado = $endpointSignbox."api/job/".$respuesta[1];
+                            Log::info($construirEndpointResultado);
+
+                            sleep(2);
+                            $verificarResultado = $client->get($construirEndpointResultado,
+                            [
+                                    'headers' => [
+                                        'Cache-Control'=> 'no-cache',
+                                        'Pragma' => 'no-cache'
+                                    ]
+
+                            ]);
+
+                            $respuestaVerificacion = $verificarResultado->getbody();
+                            $pinincorrecto = "Pin";
+                            $bloqueoPin = "locked";
+
+                            if (Str::contains($respuestaVerificacion, $pinincorrecto)) {
+                                Log::info("PIn");
+                                throw new \Exception('El pin es incorrecto');
+
+                            }elseif(Str::contains($respuestaVerificacion, $bloqueoPin)) {
+                                throw new \Exception('Tu código pin se ha bloqueado');
+                                Log::info("bloqueo");
+                            }
+
+                            $url = $endpointWebhook . $identificadorFirma;
+                            //verificar tamaño del archivo original
+                            $originalFileZize = 0;
+                            $originalFileResponse = Http::head($urlIn);
+
+                            if($originalFileResponse->successful()) {
+                                $originalFileSize = $originalFileResponse->header('Content-Length');
+                            }
+
+                            if (!$originalFileSize) {
+                                echo "No se pudo obtener el tamaño del archivo original.";
+                                exit;
+                            }
+
+                            $maxTimeout = 60;
+                            $startTime = time();
+
+                            $response = null;
+
+                            usleep(4000000);
+
+                            while (time() - $startTime < $maxTimeout) {
+
+                                $response = Http::get($url);
+
+                                if ($response->successful() && !empty($response->body())) {
+
+                                    $fileContent = $response->body();
+                                    $fileSize = strlen($fileContent);
+
+                                    if($fileSize >= $originalFileSize) {
+                                        break;
+                                    }
+
+
+                                }
+
+                            usleep(3000000);
+
+                            }
+
+                            if($error == false) {
+
+                                    return $this->finalizarProceso($url,'SOLICITUDES-FIRMA',$request);
+
+                            }
+
+                    }
+
     }
 
 

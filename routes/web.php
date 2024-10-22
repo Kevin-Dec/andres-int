@@ -186,7 +186,7 @@ route::group(['prefix'=> 'administrar','middleware' => ['auth','admin' , 'dobleF
             Route::get('google/firmaCert/validar/firmantes/{solicitudFirmaId?}', [GoogleController::class, 'validarFirmantes'])->name('google.validarFirmantes');
             Route::get('google/modal/asignacion/firmantes/usuarios', [GoogleController::class, 'getModalUsuariosParaFirma'])->name('google.usuariosFirmantes');//NO
             Route::get('google/modal/asignacion/firmantes/usuarios/save/{solicitudFirmaId?}/{usua_id?}', [GoogleController::class, 'saveUsuariosAsignacion'])->name('google.usuariosFirmanteSave');
-            Route::post('google/certificada/fec/', [GoogleController::class, 'firmaCertificada'])->name('google.firma_certificada_firmar');
+            Route::post('google/certificada/fec/', [GoogleController::class, 'firmaElectronica'])->name('google.firma_certificada_firmar');
     //FIRMA CERTIFICADA//
 
 });
