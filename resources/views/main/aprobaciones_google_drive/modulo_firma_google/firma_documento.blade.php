@@ -174,8 +174,8 @@
                             overlayCanvasArray.push(overlayCanvas);
 
                             // Agregar evento de clic y lógica de cálculo de coordenadas para cada canvas de superposición
-                            overlayCanvas.addEventListener('click', function(event) {
-                                var rectWidthInches = 2.87;
+                            overlayCanvas.addEventListener('click', function(event) { //2.87
+                                var rectWidthInches = 2.62;
                                 var rectHeightInches = 0.78;
 
                                 // Obtener las coordenadas del clic en el canvas de superposición actual
