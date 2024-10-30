@@ -101,17 +101,17 @@
                                         <div class="mb-3 col-sm-6 col-md-6">
                                             <label class="form-label">Elaborado:</label>
                                             <select class="form-select" name="elaborado" id="elaborado" style="width: 100%" required>
-                                                <option value="2">Sin seleccionar</option>
-                                                <option value="1">SI</option>
-                                                <option value="0">NO</option>
+                                                <option value="2" {{$item->EVAL_ELABORADO == 2  || $item->EVAL_ELABORADO == null ? 'selected' : ''}}>Sin seleccionar</option>
+                                                <option value="1" {{$item->EVAL_ELABORADO == 1   ? 'selected' : ''}}>SI</option>
+                                                <option value="0" {{$item->EVAL_ELABORADO == 0   ? 'selected' : ''}}>NO</option>
                                             </select>
                                         </div>
                                         <div class="mb-3 col-sm-6 col-md-6">
                                             <label class="form-label">Estado documento:</label>
                                             <select class="form-select" name="estadoDoc" id="estadoDoc" style="width: 100%" required>
-                                                <option value="2">Sin seleccionar</option>
-                                                <option value="1">En elaboración</option>
-                                                <option value="2">Elaborado</option>
+                                                <option value="0"  {{$item->ESTD_ID == 0  || $item->ESTD_ID == null ? 'selected' : ''}}>Sin seleccionar</option>
+                                                <option value="1" {{$item->ESTD_ID == 1 ? 'selected' : ''}}>En elaboración</option>
+                                                <option value="2" {{$item->ESTD_ID == 2 ? 'selected' : ''}}>Elaborado</option>
                                             </select>
                                         </div>
                                     </div>
