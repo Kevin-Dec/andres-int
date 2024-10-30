@@ -266,30 +266,50 @@ class EvaluacionController extends Controller
 
            if($request->tipoRes == '') {
                $tipoRespuesta = NULL;
+           } else {
+               $tipoRespuesta = $request->tipoRes;
            }
+
 
            if($request->nAprob == '') {
                $numeroAprobacion = NULL;
+           } else {
+               $numeroAprobacion = $request->nAprob;
            }
+
 
            if($request->anioAprob == '') {
                $anioAprobacion = NULL;
+           } else {
+               $anioAprobacion = $request->anioAprob;
            }
+
 
            if($request->elaborado == 2) {
                $elaborado = NULL;
+           } else {
+               $elaborado = $request->elaborado;
            }
+
 
            if($request->estadoDoc == 2) {
                $estadoDocumento = NULL;
+           } else {
+               $estadoDocumento = $request->estadoDoc;
            }
+
 
            if($request->correspondencia == '') {
                $correspondencia = NULL;
+           } else {
+                $correspondencia = $request->correspondencia;
            }
+
 
            if($request->respuestaAprob == '') {
                $respuestaAprobacion = NULL;
+           }else {
+               $respuestaAprobacion = $request->respuestaAprob;
            }
 
            //actualizar evaluacion
