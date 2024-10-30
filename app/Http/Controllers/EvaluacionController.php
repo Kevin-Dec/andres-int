@@ -292,7 +292,7 @@ class EvaluacionController extends Controller
            }
 
 
-           if($request->estadoDoc == 2) {
+           if($request->estadoDoc == 0) {
                $estadoDocumento = NULL;
            } else {
                $estadoDocumento = $request->estadoDoc;
