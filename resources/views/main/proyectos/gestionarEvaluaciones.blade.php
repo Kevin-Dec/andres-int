@@ -109,7 +109,7 @@
                                         <div class="mb-3 col-sm-6 col-md-6">
                                             <label class="form-label">Estado documento:</label>
                                             <select class="form-select" name="estadoDoc" id="estadoDoc" style="width: 100%" required>
-                                                <option value="0"  {{$item->ESTD_ID == 0 ? 'selected' : ''}}>Sin seleccionar</option>
+                                                <option value="0"  {{$item->ESTD_ID == 0 || $item->ESTD_ID == null ? 'selected' : ''}}>Sin seleccionar</option>
                                                 <option value="1" {{$item->ESTD_ID == 1 ? 'selected' : ''}}>En elaboración</option>
                                                 <option value="2" {{$item->ESTD_ID == 2 ? 'selected' : ''}}>Elaborado</option>
                                             </select>
