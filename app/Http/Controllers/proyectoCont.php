@@ -425,7 +425,7 @@ class proyectoCont extends Controller
 
     public function detalle($id){
 
-        $proyecto = Proyecto::where('proyecto.PROY_ID', $id)
+        $proyecto = Proyecto::where('proyecto.PROY_ID', $id)->where('titular_datos.ESTADO',1)
             ->leftjoin('titular', 'proyecto.TITU_ID', '=', 'titular.TITU_ID')
             ->join('sector', 'proyecto.SECT_ID', '=', 'sector.SECT_ID')
             ->join('actividad', 'proyecto.ACTI_ID', '=', 'actividad.ACTI_ID')
