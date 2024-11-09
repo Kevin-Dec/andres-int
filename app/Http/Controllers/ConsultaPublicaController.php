@@ -119,7 +119,9 @@ class ConsultaPublicaController extends Controller
 
             } else {
 
-                $urlDocumento = Storage::disk('s3')->temporaryUrl( "$carpeta$datosConsultaPublica->CONP_ADJUNTO", '+20 minutes');
+                //$urlDocumento = Storage::disk('s3')->temporaryUrl( "$carpeta$datosConsultaPublica->CONP_ADJUNTO", '+20 minutes');
+               $urlDocumento = obtenerDocumentoBucketGoogle("$carpeta$datosConsultaPublica->CONP_ADJUNTO");
+
 
             }
 

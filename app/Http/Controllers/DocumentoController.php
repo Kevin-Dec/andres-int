@@ -278,7 +278,7 @@ class DocumentoController extends Controller
                     return 0;
             }
 
-        } catch(Exception $error){
+        } catch(Exception $error) {
             return 0;
         }
     }
@@ -484,18 +484,22 @@ class DocumentoController extends Controller
 
     private function SubirArchivo($Data, $extension) {
 
-        $carpeta = '/DOCUMENTOSVARIOS';
-        $url = Storage::disk('s3')->put($carpeta, $Data->DOCVAR_ADJUNTO, ['extension' => ".$extension"]);
-        return  str_replace('DOCUMENTOSVARIOS', '',  $url);
+        $Carpeta = 'DOCUMENTOSVARIOS';
+        /*$url = Storage::disk('s3')->put($carpeta, $Data->DOCVAR_ADJUNTO, ['extension' => ".$extension"]);
+        return  str_replace('DOCUMENTOSVARIOS', '',  $url);*/
+
+        SaveDoc($Data->DOCVAR_ADJUNTO, 0 , $Carpeta);
 
     }
 
 
-    public function verDocumento($idDocumento){
+    public function verDocumento($idDocumento) {
 
         $resultado = DocumentosVarios::where('DOCVAR_ID',$idDocumento)->first();
 
-        $urlArchivo = Storage::disk('s3')->temporaryUrl( "DOCUMENTOSVARIOS$resultado->DOCVAR_ADJUNTO",'+20 minutes');
+       // $urlArchivo = Storage::disk('s3')->temporaryUrl( "DOCUMENTOSVARIOS$resultado->DOCVAR_ADJUNTO",'+20 minutes');
+        $urlArchivo = obtenerDocumentoBucketGoogle("DOCUMENTOSVARIOS$resultado->DOCVAR_ADJUNTO");
+
 
         return Redirect::to($urlArchivo);
 
@@ -512,7 +516,8 @@ class DocumentoController extends Controller
 
             $carpeta = 'DOCUMENTOSVARIOS';
 
-            $urlDocumento = Storage::disk('s3')->temporaryUrl( "$carpeta$documento->DOCVAR_ADJUNTO", '+20 minutes');
+            //$urlDocumento = Storage::disk('s3')->temporaryUrl( "$carpeta$documento->DOCVAR_ADJUNTO", '+20 minutes');
+            $urlDocumento = obtenerDocumentoBucketGoogle("$carpeta$documento->DOCVAR_ADJUNTO");
 
         }
 
