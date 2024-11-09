@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Support\Facades\Session;
+use Google\Cloud\Storage\StorageClient;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Mail;
 use App\Mail\SendMailMailable;
@@ -8,6 +9,7 @@ use App\Models\NotificacionEmail;
 use App\Models\Usuario;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 
 if(!function_exists('isAdmin')){
     function isAdmin($url){
@@ -16,10 +18,11 @@ if(!function_exists('isAdmin')){
     }
 }
 
-if(!function_exists('DocMigrado')){
-    function DocMigrado($url, $migrado, $carpeta = 'PROYECTOS', $urlSesion = 'url_docs',$vuc=null){
+if(!function_exists('DocMigrado')) {
+    function DocMigrado($url, $migrado, $carpeta = 'PROYECTOS', $urlSesion = 'url_docs',$vuc=null) {
+        Log::info($url);
         if ($vuc==null){
-            return ($migrado ? Session::get($urlSesion) . $url : Storage::disk('s3')->temporaryUrl( "$carpeta$url", '+20 minutes'));
+            return ($migrado ? Session::get($urlSesion) . $url : obtenerDocumentoBucketGoogle($carpeta.$url) /*Storage::disk('google')->temporaryUrl( "$carpeta$url", '+20 minutes')*/);
         }else{
             $archivo = explode("/",$url);
             return "https://dtc.ventanilla.simple.sv/uploads/documentos/".$archivo[1];
@@ -28,31 +31,145 @@ if(!function_exists('DocMigrado')){
     }
 }
 
-if(!function_exists('GetNotifications')){
+//RUTINA DEDICADA, CONSULTA BUCKET GOOGLE
+
+    function obtenerDocumentoBucketGoogle($objectName) {
+
+        $storage = new StorageClient([
+            'keyFilePath' => config('services.google_cloud.key_file'),
+        ]);
+
+        $bucket = $storage->bucket('documentosea2');
+        $object = $bucket->object($objectName);
+
+        $urlFirmada = $object->signedUrl(
+            new \DateTime('15 minutes'),
+            [
+                'method' => 'GET',
+                'version' => 'v4'
+            ]
+        );
+
+        return $urlFirmada;
+    }
+
+
+//RUTINA DEDICADA, GUARDAR DOCUMENTOS BUCKET GCP
+function saveDocumentoBucketGoogle($Documento, $identificador, $Carpeta) {
+
+    $storage = new StorageClient([
+        'keyFilePath' => config('services.google_cloud.key_file'),
+    ]);
+
+    $bucket = $storage->bucket('documentosea2');
+    $extension = $Documento->extension();
+    $fileName = generadorNombresDocumentos().'.'.$extension;
+
+    switch($Carpeta) {
+
+        case 'DOCUMENTOS' :
+
+            $objectName = 'PROYECTOS/'.$identificador.'/'.$Carpeta.'/'.$fileName;
+
+            $bucket->upload (
+                fopen($Documento->getRealPath(), 'r'),
+                ['name' => $objectName]
+            );
+
+              return  str_replace('PROYECTOS', '',  $objectName);
+
+            break;
+
+        case 'DOCUMENTOSVARIOS':
+
+            $objectName = $Carpeta . '/' . $fileName;
+            $bucket->upload (
+                fopen($Documento->getRealPath(), 'r'),
+                ['name' => $objectName]
+            );
+
+              return  '/'.$fileName;
+
+            break;
+
+        case 'RESOLUCIONES':
+
+            $objectName = 'PROYECTOS/'.$identificador.'/'.$Carpeta.'/'.$fileName;
+
+            $bucket->upload (
+                fopen($Documento->getRealPath(), 'r'),
+                ['name' => $objectName]
+            );
+
+              return  str_replace('PROYECTOS', '',  $objectName);
+
+            break;
+
+        case 'OBSERVACIONES' :
+
+            $objectName = 'PROYECTOS/'.$identificador.'/'.$Carpeta.'/'.$fileName;
+
+            $bucket->upload (
+                fopen($Documento->getRealPath(), 'r'),
+                ['name' => $objectName]
+            );
+
+              return  str_replace('PROYECTOS', '',  $objectName);
+
+            break;
+
+        case 'FIANZAS' :
+
+            $objectName = 'PROYECTOS/'.$identificador.'/'.$Carpeta.'/'.$fileName;
+
+            $bucket->upload (
+                fopen($Documento->getRealPath(), 'r'),
+                ['name' => $objectName]
+            );
+
+              return  str_replace('PROYECTOS', '',  $objectName);
+
+            break;
+
+    }
+
+}
+
+    //GENERADOR DE NOMBRES DE ARCHIVOS
+    function generadorNombresDocumentos() {
+
+        $documentName = Str::random(40);
+        return $documentName;
+
+    }
+
+
+if(!function_exists('GetNotifications')) {
     function GetNotifications(){
         return DB::table('NOTIFICACION_EMAIL')->where('visto')
         ->where('id_usuario_destino', Session::get('id_usuario'))->count();
     }
 }
 
-if(!function_exists('VerDocumento')){
+if(!function_exists('VerDocumento')) {
     function VerDocumento($url, $migrado, $evaluacion, $tipo, $urlFull = 1){
         return route('ver-documento', [$evaluacion, isset($migrado) ? $migrado : 0, str_replace('/', '-', $url), $tipo, $urlFull]);
     }
 }
 
-if(!function_exists('SaveDoc')){
-    function SaveDoc($Documento, $IdProyecto, $Carpeta){
-
+if(!function_exists('SaveDoc')) {
+    function SaveDoc($Documento, $IdProyecto, $Carpeta) {
+      /*
         $extension = $Documento->extension();
         $carpeta = '/PROYECTOS/' . $IdProyecto . '/' . $Carpeta;
         $url = Storage::disk('s3')->put($carpeta, $Documento, ['extension' => ".$extension"]);
-
-        return  str_replace('PROYECTOS', '',  $url);
+       */
+     return  saveDocumentoBucketGoogle($Documento, $IdProyecto, $Carpeta);
+       // return  str_replace('PROYECTOS', '',  $url);
     }
 }
 
-if(!function_exists('EnviarCorreo')){
+if(!function_exists('EnviarCorreo')) {
 
     function EnviarCorreo($Correos, $Asunto, $info, $notify = true){
         try{

@@ -897,7 +897,8 @@ class proyectoCont extends Controller
                 $urlDocumento = "http://seaweb.marn.gob.sv/pa_marn_docs/DOCUMENTOS/PROYECTOS" . $datosEvaluacion->EVAL_RESPUESTAADJUNTO;
             }else{
 
-                $urlDocumento = Storage::disk('s3')->temporaryUrl( "$carpeta$datosEvaluacion->EVAL_RESPUESTAADJUNTO", '+20 minutes');
+                //$urlDocumento = Storage::disk('s3')->temporaryUrl( "$carpeta$datosEvaluacion->EVAL_RESPUESTAADJUNTO", '+20 minutes');
+                $urlDocumento = obtenerDocumentoBucketGoogle("$carpeta$datosEvaluacion->EVAL_RESPUESTAADJUNTO");
             }
 
         }
@@ -1028,7 +1029,8 @@ class proyectoCont extends Controller
                 $urlDocumento = "http://seaweb.marn.gob.sv/pa_marn_docs/DOCUMENTOS/PROYECTOS" . $datosDocumento->DOCU_ADJUNTO;
             }else{
 
-                $urlDocumento = Storage::disk('s3')->temporaryUrl( "$carpeta$datosDocumento->DOCU_ADJUNTO", '+20 minutes');
+               // $urlDocumento = Storage::disk('s3')->temporaryUrl( "$carpeta$datosDocumento->DOCU_ADJUNTO", '+20 minutes');
+               $urlDocumento = obtenerDocumentoBucketGoogle("$carpeta$datosDocumento->DOCU_ADJUNTO");
             }
 
         }
