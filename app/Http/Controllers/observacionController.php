@@ -136,7 +136,8 @@ class observacionController extends Controller
 
             } else {
 
-                $urlDocumento = Storage::disk('s3')->temporaryUrl( "$carpeta$datosObservacion->OBSE_ADJUNTO", '+20 minutes');
+                //$urlDocumento = Storage::disk('s3')->temporaryUrl( "$carpeta$datosObservacion->OBSE_ADJUNTO", '+20 minutes');
+                $urlDocumento = obtenerDocumentoBucketGoogle("$carpeta$datosObservacion->OBSE_ADJUNTO");
 
             }
 

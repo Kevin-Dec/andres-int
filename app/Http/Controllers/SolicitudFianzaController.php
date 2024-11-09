@@ -114,7 +114,8 @@ class SolicitudFianzaController extends Controller
 
             } else {
 
-                $urlDocumento = Storage::disk('s3')->temporaryUrl( "$carpeta$datosFianza->SOLF_ADJUNTO", '+20 minutes');
+                //$urlDocumento = Storage::disk('s3')->temporaryUrl( "$carpeta$datosFianza->SOLF_ADJUNTO", '+20 minutes');
+                $urlDocumento = obtenerDocumentoBucketGoogle("$carpeta$datosFianza->SOLF_ADJUNTO");
 
             }
 

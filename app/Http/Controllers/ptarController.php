@@ -32,11 +32,13 @@ class ptarController extends Controller {
         return $data->paginate(10)->withPath(route('resultadosptar.buscador', [$query]));
     }
 
-    public function verResultado($idReporte){
+    public function verResultado($idReporte) {
 
         $resultado = ReportePlantaDsh::where('ID_REPORTE',$idReporte)->first();
 
-        $urlArchivo = Storage::disk('s3')->temporaryUrl( "REPORTES_DSH_PTARS$resultado->RESULTADO_ANALISIS",'+20 minutes');
+        //$urlArchivo = Storage::disk('s3')->temporaryUrl( "REPORTES_DSH_PTARS$resultado->RESULTADO_ANALISIS",'+20 minutes');
+        $urlArchivo =  obtenerDocumentoBucketGoogle("REPORTES_DSH_PTARS$resultado->RESULTADO_ANALISIS");
+
 
         return Redirect::to($urlArchivo);
 
