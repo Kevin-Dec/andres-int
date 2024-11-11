@@ -179,7 +179,8 @@ class titularCont extends Controller
 
         $carpeta = 'ENTIDADES/';
 
-        $urlDocumento = Storage::disk('s3')->temporaryUrl( "$carpeta$IdTitular/$urlArchivo", '+20 minutes');
+       // $urlDocumento = Storage::disk('s3')->temporaryUrl( "$carpeta$IdTitular/$urlArchivo", '+20 minutes');
+       $urlDocumento = obtenerDocumentoBucketGoogle($carpeta . $IdTitular . '/' . $urlArchivo);
 
         return Redirect::to($urlDocumento);
 
