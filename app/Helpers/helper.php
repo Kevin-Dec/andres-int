@@ -131,6 +131,19 @@ function saveDocumentoBucketGoogle($Documento, $identificador, $Carpeta) {
 
             break;
 
+        case 'CONSULTA_PUBLICA' :
+
+            $objectName = 'PROYECTOS/'.$identificador.'/'.$Carpeta.'/'.$fileName;
+
+            $bucket->upload (
+                fopen($Documento->getRealPath(), 'r'),
+                ['name' => $objectName]
+            );
+
+              return  str_replace('PROYECTOS', '',  $objectName);
+
+              break;
+
     }
 
 }
