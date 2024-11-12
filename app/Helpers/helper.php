@@ -54,7 +54,7 @@ if(!function_exists('DocMigrado')) {
     }
 
 
-//RUTINA DEDICADA, GUARDAR DOCUMENTOS BUCKET GCP
+//RUTINA DEDICADA, GUARDAR DOCUMENTOS BUCKET GCP /GCP
 function saveDocumentoBucketGoogle($Documento, $identificador, $Carpeta) {
 
     $storage = new StorageClient([
