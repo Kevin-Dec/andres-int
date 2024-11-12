@@ -54,7 +54,7 @@ if(!function_exists('DocMigrado')) {
     }
 
 
-//RUTINA DEDICADA, GUARDAR DOCUMENTOS BUCKET GCP
+//RUTINA DEDICADA, GUARDAR DOCUMENTOS BUCKET GCP /GCP
 function saveDocumentoBucketGoogle($Documento, $identificador, $Carpeta) {
 
     $storage = new StorageClient([
@@ -130,6 +130,19 @@ function saveDocumentoBucketGoogle($Documento, $identificador, $Carpeta) {
               return  str_replace('PROYECTOS', '',  $objectName);
 
             break;
+
+        case 'CONSULTA_PUBLICA' :
+
+            $objectName = 'PROYECTOS/'.$identificador.'/'.$Carpeta.'/'.$fileName;
+
+            $bucket->upload (
+                fopen($Documento->getRealPath(), 'r'),
+                ['name' => $objectName]
+            );
+
+              return  str_replace('PROYECTOS', '',  $objectName);
+
+              break;
 
     }
 
