@@ -52,7 +52,7 @@
 </div>
 
 <div class="card shadow mt-3">
-    <iframe src="https://proximity.ambiente.gob.sv/html/mapproximity.php?id={{$Proyecto->PROY_ID}}"  marginwidth="0" frameborder="0" scrolling="auto" marginheight="0" style="width: 100%; height: 700px" name="I1" vspace="0" hspace="0"></iframe>
+    <iframe src="http://10.0.0.18/html/mapproximity.php?id={{$Proyecto->PROY_ID}}"  marginwidth="0" frameborder="0" scrolling="auto" marginheight="0" style="width: 100%; height: 700px" name="I1" vspace="0" hspace="0"></iframe>
 </div>
 
 <div class="card shadow mt-3">
