@@ -1873,9 +1873,9 @@ class GoogleController extends Controller {
 
     public function generarNombreDocumento () {
 
-        $timestamp = now()->timestamp;
-        $codigoSeguridadAleatorio = substr(str_shuffle("0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"), 0, 15);
-        $identificadorFirma = 'sea-'.$codigoSeguridadAleatorio.$timestamp.'.pdf';
+       // $timestamp = now()->timestamp;
+       // $codigoSeguridadAleatorio = substr(str_shuffle("0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"), 0, 15);
+        $identificadorFirma = 'sea-'.generadorNombresDocumentos().'.pdf';
 
         return $identificadorFirma;
 
