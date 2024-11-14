@@ -88,7 +88,7 @@ function saveDocumentoBucketGoogle($Documento, $identificador, $Carpeta) {
                 ['name' => $objectName]
             );
 
-              return  '/'.$fileName;
+            return  str_replace('DOCUMENTOSVARIOS', '',  $objectName);
 
             break;
 
@@ -151,7 +151,7 @@ function saveDocumentoBucketGoogle($Documento, $identificador, $Carpeta) {
     //GENERADOR DE NOMBRES DE ARCHIVOS
     function generadorNombresDocumentos() {
 
-        $documentName = Str::random(40);
+        $documentName = Str::random(100);
         return $documentName;
 
     }
