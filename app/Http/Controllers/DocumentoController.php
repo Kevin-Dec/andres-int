@@ -488,7 +488,7 @@ class DocumentoController extends Controller
         /*$url = Storage::disk('s3')->put($carpeta, $Data->DOCVAR_ADJUNTO, ['extension' => ".$extension"]);
         return  str_replace('DOCUMENTOSVARIOS', '',  $url);*/
 
-        SaveDoc($Data->DOCVAR_ADJUNTO, 0 , $Carpeta);
+        return  SaveDoc($Data->DOCVAR_ADJUNTO, 0 , $Carpeta);
 
     }
 
