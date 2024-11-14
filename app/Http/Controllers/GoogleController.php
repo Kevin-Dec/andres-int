@@ -2156,8 +2156,9 @@ class GoogleController extends Controller {
         switch($tipo) {
            case 1:
 
-            $fileName = strtr($documento->getClientOriginalName(),' ','-');
-            $fileName = $this->deleteCaracteresAcentos($fileName );
+            //$fileName = strtr($documento->getClientOriginalName(),' ','-');
+            //$fileName = $this->deleteCaracteresAcentos($fileName );
+            $fileName = generadorNombresDocumentos();
             $objectName = $directorioName.'/'.$subDirectorioName.'/'.$fileName;
 
             $bucket->upload(
