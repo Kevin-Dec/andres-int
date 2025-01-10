@@ -812,6 +812,11 @@
                                                                                                             <i class="fas fa-eye"></i>
                                                                                                         </a>
                                                                                                     @endif
+                                                                                                    @if ($historia->HISA_DOCDEPENDIENTE==1)
+                                                                                                        <a href="http://apps.marn.gob.sv/ViewDocPaMarn/newViewDoc.aspx?id={{$historia->HISA_ID-1000000}}&idproyecto={{$historia->HISA_PROYDEPENDIENTE-1000000}}&cod={{$historia->HISA_CODIGO}}" target="_blank"  class="btn colorSea text-white">
+                                                                                                            <i class="fas fa-eye"></i>
+                                                                                                        </a>
+                                                                                                    @endif
                                                                                                 </th>
                                                                                                 <th class="text-muted">
                                                                                                     @if (in_array(18, Session::get('privilegios')))
