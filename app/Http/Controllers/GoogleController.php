@@ -2200,6 +2200,13 @@ class GoogleController extends Controller {
     ///RUTINAS PARA GESTION DE BUCKETS GOOGLE///
 
 
+    //VALIDADOR FEC
+
+    public function viewValidadorFEC() {
+        return view('main.aprobaciones_google_drive.modulo_firma_google.validadorFEC');
+    }
+
+
 }
 
 
