@@ -104,6 +104,17 @@
             // Actualiza el contador de tiempo cada segundo
             const timer = setInterval(updateSessionTimer, 1000);
 
+            $(document).ready(function () {
+                $('#bigmodal-used').on('shown.bs.modal', function () {
+                    $(this).removeAttr('aria-hidden');
+                    $(this).find('.selectBusqueda').select2({ dropdownParent: $(this) }); // Asegurar select2 en el modal
+                });
+
+                $('#modal-used').on('shown.bs.modal', function () {
+                    $(this).removeAttr('aria-hidden');
+                    $(this).find('.selectBusqueda').select2({ dropdownParent: $(this) }); // Asegurar select2 en el modal
+                });
+             });
 
         </script>
 
