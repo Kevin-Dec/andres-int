@@ -53,7 +53,7 @@
                     <i class="text-info fas fa-eye"></i>
                 </button>
             </form>
-            @if ($user == 9661 || $user == 9662 || $user == 7019 || $user == 9289 || $user == 7211 || $user == 55)
+            @if ($user == 9661 || $user == 9662 || $user == 7019 || $user == 9289 || $user == 7211 || $user == 55 || $user == 14539)
                 @if ($dat->TITE_ID==2)
                     <button class="btn btn-outline-warning" data-toggle='tooltip' title="Vincular usuario"
                     onclick="MakeRequestData('{{ route('titulares.vincular') }}', '#modal-content', true,
