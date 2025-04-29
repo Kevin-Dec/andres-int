@@ -30,7 +30,7 @@
                                 @if ($seguimientoCategorizacion == 0)
                                     <button class="btn sidenav-dark text-white" style="border-radius: 20px"
                                         onclick="LoadPage('{{route('cargar-escenarios-ina')}}')">Editar
-                                    </button>    
+                                    </button>
                                 @endif
                             </div>
                             <div class="col-md-6">
@@ -75,9 +75,9 @@
                                 @if ($seguimientoCategorizacion == 0)
                                     <button class="btn sidenav-dark text-white" style="border-radius:20px"
                                     onclick="LoadPage('{{route('pia.index')}}')">Editar
-                                    </button>    
+                                    </button>
                                 @endif
-                                
+
                             </div>
                             <div class="col-md-6">
                                 Indice
@@ -178,16 +178,16 @@
                                 <button class="btn sidenav-dark text-white" style="border-radius: 20px;margin-top:7px;margin-bottom:7px"
                                     onclick="LoadPage('{{route('categorizacion.generales-form' ,[2,$datosGenerales->PROY_ID])}}')">
                                     Editar
-                                  </button>    
+                                  </button>
                                 @endif
-                                
+
                                 <form action="#" method="POST" class="ms-2">
                                     @csrf
                                     <input type="hidden" name="IdProyecto" value="prueba">
                                     <button hidden class="btn colorSea text-white" href="#" formtarget="_blank">
                                         <i class="fas fa-cloud-download-alt"></i>&nbsp;&nbsp;Documento
                                     </button>
-                                                                            
+
                                 </form>
                             </div>
                             <hr hidden class="sidebar-divider colorSea col-12 ms-0 mt-2">
@@ -321,7 +321,7 @@
                                                               <strong>CEIA: {{ $categoria }}</strong>
                                                           </div>
                                                       </div>
-                                  
+
                                                       <div class="actividad-body">
                                                           @foreach ($escenarios as $escenario)
                                                               <div class="indice-row">
@@ -332,10 +332,10 @@
                                                       </div>
                                                   </div>
                                               @endforeach
-                                          </div>  
+                                          </div>
                                       </div>
                                   </div>
-                                  
+
                                   </div>
 
                                   <!-- Subtab: Índice significancia ambiental -->
@@ -352,7 +352,7 @@
                                                               <strong>{{ $categoria }}</strong>
                                                           </div>
                                                       </div>
-                                  
+
                                                       <div class="actividad-body">
                                                           @foreach ($items as $item)
                                                               <div class="indice-row">
@@ -368,7 +368,7 @@
                                                   <div class="alert" style="background-color: #F0F0F0">No se aplicó este criterio.</div>
                                               @endforelse
                                           </div>
-                                  
+
                                           {{-- NO CONSERVAN ATRIBUTOS DEL PAISAJE --}}
                                           <h6 class="mt-5" style="color: #030F4F">NO CONSERVAN ATRIBUTOS DEL PAISAJE</h6>
                                           <div class="reporte-container">
@@ -379,7 +379,7 @@
                                                               <strong>{{ $categoria }}</strong>
                                                           </div>
                                                       </div>
-                                  
+
                                                       <div class="actividad-body">
                                                           @foreach ($items as $item)
                                                               <div class="indice-row">
@@ -396,7 +396,7 @@
                                           </div>
                                       </div>
                                   </div>
-                                  
+
                                   </div>
                               </div>
                           </div>
@@ -413,11 +413,11 @@
                                             <div class="actividad-header border-bottom pb-2 mb-3">
                                                 <strong class="fs-5" style="color: #030F4F">ASPECTO: {{ $aspecto }}</strong>
                                             </div>
-                                
+
                                             <div class="actividad-body d-flex flex-column gap-3">
                                                 @foreach ($items->unique('NOMBRE_DOCUMENTO') as $item)
                                                     <div class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center px-4 py-3 bg-light rounded-3 shadow-sm w-100">
-                                                        
+
                                                         {{-- Info del documento --}}
                                                         <div class="d-flex flex-column flex-md-row align-items-md-center gap-3">
                                                             <span class="badge bg-primary fs-6 px-3 py-2">
@@ -427,11 +427,11 @@
                                                                 {{ $item->NOMBRE_DOCUMENTO }}
                                                             </span>
                                                         </div>
-                                
+
                                                         @if ($seguimientoCategorizacion == 1)
                                                         {{-- Acciones --}}
                                                         <div  class="d-flex align-items-center gap-3 mt-3 mt-md-0 d-none">
-                                
+
                                                             {{-- Botón subir --}}
                                                             <button class="btn btn-success rounded-pill d-flex align-items-center gap-2 px-3 py-2"
                                                                     data-bs-toggle="modal"
@@ -443,7 +443,7 @@
                                                                 <i class="bi bi-cloud-arrow-up-fill"></i>
                                                                 <span>Subir</span>
                                                             </button>
-                                
+
                                                             {{-- Botón ver archivo --}}
                                                             <a href="{{ $item->RUTA_ARCHIVO ?? '#' }}"
                                                             target="_blank"
@@ -452,7 +452,7 @@
                                                                 <i class="bi bi-file-earmark-pdf-fill text-danger"></i>
                                                                 <span>Ver</span>
                                                             </a>
-                                
+
                                                             {{-- Estado --}}
                                                             @php
                                                                 $estado = match((int) ($item->ESTADO ?? 1)) {
@@ -473,7 +473,7 @@
                                                             </span>
                                                         </div>
                                                         @endif
-                                
+
                                                     </div>
                                                 @endforeach
                                             </div>
@@ -482,7 +482,7 @@
                                 @empty
                                     <div class="alert alert-warning">No se encontraron documentos para este proyecto.</div>
                                 @endforelse
-                                
+
                                     <!-- Modal Subir Documento -->
                                     <div class="modal fade" id="modalSubirDocumento" tabindex="-1" aria-labelledby="modalSubirDocumentoLabel" aria-hidden="true" data-bs-backdrop="false">
                                         <div class="modal-dialog modal-dialog-centered modal-lg">
@@ -519,7 +519,7 @@
                                             </form>
                                         </div>
                                     </div>
-                            
+
                             </div>
                         </div>
                     </div>
@@ -541,9 +541,9 @@
                 @if ($seguimientoCategorizacion == 0)
                     <button class="btn sidenav-dark text-white" style="border-radius: 20px;margin-top:5px"
                         onclick="LoadPage('{{route('index_ina')}}')">Editar
-                    </button>    
+                    </button>
                 @endif
-                
+
             </div>
         </div>
         <hr>
@@ -619,7 +619,7 @@
         {{ $datosGenerales->PROY_UBICACION}}
     </p>
 
-    
+
     <script>
         $(document).ready(function () {
         $('#formSubirDocumento').on('submit', function (e) {
@@ -657,12 +657,12 @@
         const modal = document.getElementById('modalSubirDocumento');
         modal.addEventListener('show.bs.modal', function (event) {
             const button = event.relatedTarget;
-    
+
             const docCatId = button.getAttribute('data-doc-cat-id') || '';
             const docId = button.getAttribute('data-doc-id') || '';
             const codigo = button.getAttribute('data-codigo') || '';
-            const nombre = button.getAttribute('data-nombredoc') || ''; 
-    
+            const nombre = button.getAttribute('data-nombredoc') || '';
+
             // Llenamos campos del modal
             document.getElementById('doc_cat_id').value = docCatId;
             document.getElementById('docId').value = docId;
@@ -672,7 +672,7 @@
             document.getElementById('campoDocCatId').value = docCatId;
         });
 
-    });    
+    });
     </script>
 
     <script async defer
@@ -881,35 +881,35 @@
     <script>
         function redirigirMapa() {
             const coorTexto = document.getElementById('CoorProyecto').innerText.trim();
-        
+
             if (!coorTexto) {
                 alert('No hay coordenadas disponibles.');
                 return;
             }
-        
+
             const coordenadas = coorTexto
                 .replaceAll('(', '')
                 .replaceAll(')', '')
                 .split(',')
                 .map(coord => coord.trim());
-        
+
             if (coordenadas.length % 2 !== 0) {
                 alert('Formato de coordenadas inválido.');
                 return;
             }
-        
+
             const pares = [];
             for (let i = 0; i < coordenadas.length; i += 2) {
                 const lat = coordenadas[i];
                 const lng = coordenadas[i + 1];
                 pares.push(`${lng},${lat}`);
             }
-        
+
             const wherestr = pares.join(',');
             const url = `https://visorsima.ambiente.gob.sv/map?wherestr=${wherestr}&gtype=polygon`;
-        
+
             window.open(url, '_blank');
         }
         </script>
-        
+
 </div>

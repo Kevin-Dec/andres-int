@@ -288,7 +288,7 @@ class proyectoCont extends Controller
     }
 
     public function detallecate($IdProyecto){
-        $Proyecto = Proyecto::where('PROY_ID', $IdProyecto)->select('PROY_ID','PROY_NOMBRE','SECT_NOMBRE','PROY_MONTO','PROY_DESCRIPCION','DEPA_NOMBRE','MUNI_NOMBRE','PROY_DIRECCION','PROY_UBICACION', 'PROY_MIGRADO','PROY_ITEM_VUC')
+        $Proyecto = Proyecto::where('PROY_ID', $IdProyecto)->select('PROY_ID','PROY_NOMBRE','SECT_NOMBRE','PROY_MONTO','PROY_DESCRIPCION','DEPA_NOMBRE','MUNI_NOMBRE','PROY_DIRECCION','PROY_UBICACION', 'PROY_MIGRADO','PROY_ITEM_VUC','CATEGORIZACION')
                 ->join('sector','sector.SECT_ID','proyecto.SECT_ID')->leftjoin('municipio','municipio.MUNI_ID','proyecto.MUNI_ID')->leftjoin('departamento','departamento.DEPA_ID','municipio.DEPA_ID')->first();
 
 
@@ -315,8 +315,18 @@ class proyectoCont extends Controller
 
         $SeaExterno = Parametro::find(8)->PARA_VALOR;
 
-        return view('main.proyectos.detalle_categorizacion',
-        compact('Proyecto','Preguntas', 'Coordenadas','SeaExterno'));
+        if ($Proyecto->CATEGORIZACION == 1) {
+
+            $categorizacion = new CategorizacionController();
+
+           return  $categorizacion->obtenerRai($IdProyecto);
+
+        } else {
+
+            return view('main.proyectos.detalle_categorizacion',
+            compact('Proyecto','Preguntas', 'Coordenadas','SeaExterno'));
+        }
+
     }
 
     public function buscador($estado = 0, $actividad = 0, $fecha = 0, $categoria = 0, $palabra = ''){

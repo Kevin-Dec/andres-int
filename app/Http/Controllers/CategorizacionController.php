@@ -29,6 +29,7 @@ use App\Models\PiaProyectoDetalle;
 use App\Models\Titular;
 use App\Models\PositivosNegativos;
 use App\Models\DocumentoCategorizacion;
+use App\Models\Sector;
 
 use App\Models\Departamento;
 use App\Models\Municipio;
@@ -52,18 +53,18 @@ private $baseUrlVIGEA = 'http://mapas.marn.gob.sv/arcgis/rest/services/VIGEA/VIG
 public function index() {
 
     $datosCompletados = $this->validarActividadesIna();
-    
+
 
     if($datosCompletados==0) {
 
-         return 0;  
+         return 0;
 
     } else {
 
         $this->guardarCategoriasPia();
         return $this->obtenerCategoriasPia();
 
-    }        
+    }
 }
 
 
@@ -71,7 +72,7 @@ public function orquestadorView($idProyecto) {
     //agregamos el PROY_ID en una variable de sesión
     session()->put('nuevoProyectoCategorizado',$idProyecto);
 
-    
+
     $datosSeguimiento = Seguimiento::where('PROY_ID', $idProyecto)->select('tabla_seguimiento_proyecto_categorizacion.*')->first();
 
     if($datosSeguimiento->GENERALES == 1 && $datosSeguimiento->ACTIVIDADES == 0 && $datosSeguimiento->INA == 0 && $datosSeguimiento->ISA == 0 && $datosSeguimiento->PIA ==0 && $datosSeguimiento->ASIGNACION_TITULAR == 0) {
@@ -88,7 +89,7 @@ public function orquestadorView($idProyecto) {
           return $this->obtenerTitularesPorUsuario($idProyecto);
 
     }
-    
+
 }
 
 //Guardando datos generales del proyecto
@@ -102,10 +103,10 @@ public function orquestadorView($idProyecto) {
 
                     $requiereConstruccion = $request->input('requiereConstruccion', 0);
                     $requierePreparacionTerreno = $request->input('requierePreparacionTerreno', 0);
-                    
+
                     $datosGenerales = $request->all();
                     session()->put('datosGenerales', $datosGenerales);
-                    
+
                     $timestamp = now()->timestamp;
                     $this->Proyecto->PROY_NOMBRE = $request-> NombreActividad;
                     $this->Proyecto->PROY_MONTO =  $request-> MontoProyecto;
@@ -122,7 +123,7 @@ public function orquestadorView($idProyecto) {
                     $this->Proyecto->RCONSTRUCCION = $requiereConstruccion;
                     $this->Proyecto->RPREPARACION_TERRENO = $requierePreparacionTerreno;
                     $this->Proyecto->PROY_FCREACION = now()->toDateTimeString();
-                    
+
 
                     $this->Proyecto->save();
 
@@ -146,7 +147,7 @@ public function orquestadorView($idProyecto) {
                     $categorizacion->save();
 
                     $proyecto = $this->Proyecto->PROY_ID;
-                    
+
 
                     return view('generalesCategorizacion.datosGeneralesGuardados',compact('proyecto'));
 
@@ -167,7 +168,7 @@ public function orquestadorView($idProyecto) {
                      $proyectoModificar->PROY_DIRECCION= $request-> DireccionExacta;
                      $proyectoModificar->RCONSTRUCCION = $requiereConstruccion;
                      $proyectoModificar->RPREPARACION_TERRENO = $requierePreparacionTerreno;
-                     
+
                      if($proyectoModificar->PROY_UBICACION != $request->coordenadasProyecto) {
 
                         $proyectoModificar->PROY_UBICACION= $request-> coordenadasProyecto;
@@ -178,7 +179,7 @@ public function orquestadorView($idProyecto) {
                         //resetAnalisisISA
                         $this->setActivoCero();
 
-                        //restablecer seguimiento del proyecto 
+                        //restablecer seguimiento del proyecto
 
                         $datosSeguimiento = Seguimiento::where('PROY_ID', Session::get('nuevoProyectoCategorizado'))->select('ID_SEGUIMIENTO')->first();
                         $seguimientoActualizar = Seguimiento::where('ID_SEGUIMIENTO', $datosSeguimiento->ID_SEGUIMIENTO)->first();
@@ -208,16 +209,16 @@ public function orquestadorView($idProyecto) {
                         if($seguimiento->GENERALES ==1 && $seguimiento->ACTIVIDADES==1 && $seguimiento->INA == 1) {
                             return $this->obtenerRai(Session::get('nuevoProyectoCategorizado'));
                         } else {
-                            
+
                             return $this->indexIna();
                         }
-                        
+
                      }
 
                 break;
 
         }
-        
+
     }
 
 
@@ -240,7 +241,7 @@ public function orquestadorView($idProyecto) {
                 $identificadoresPia[] = $categoria->ID_PIA;
 
             }
-            
+
 
             for($i=0; $i<count($identificadoresPia); $i++) {
 
@@ -300,13 +301,13 @@ public function orquestadorView($idProyecto) {
         //escenarios marcados
         $escenarios = $request->input('escenariosPia');
         $idPia = $request->input('id');
-        
+
 
 
         //encontrando escenarios guardados en detalle
         $escenariosGuardados = PiaProyectoDetalle::where('PROY_ID', Session::get('nuevoProyectoCategorizado'))->where('ID_PIA', $idPia)->select('ID_ESCENARIO')->get();
         $listadoEscenariosGuardados = [];
-        
+
         foreach($escenariosGuardados as $escenario) {
             $listadoEscenariosGuardados[] = $escenario->ID_ESCENARIO;
         }
@@ -314,27 +315,27 @@ public function orquestadorView($idProyecto) {
         Log::info("Escenarios guardados en detalle:", $listadoEscenariosGuardados);
 
         if(!empty($escenarios)) {
-            //Desactivando positivos que no vienen 
+            //Desactivando positivos que no vienen
             $escenariosPositivosDesactivar = $this->buscarPiaPosiPorPia($idPia);
-            
+
             for($i=0;$i<count($escenariosPositivosDesactivar);$i++) {
                 if(!in_array($escenariosPositivosDesactivar[$i], $escenarios)) {
                     $escenariosDesactivar = PiaProyectoDetalle::where('ID_ESCENARIO', $escenariosPositivosDesactivar[$i])->where('PROY_ID', Session::get('nuevoProyectoCategorizado'))->first();
                     if($escenariosDesactivar != null) {
-                        $escenariosDesactivar->ACTIVO = 0; 
+                        $escenariosDesactivar->ACTIVO = 0;
                         $escenariosDesactivar->save();
                     }
                 }
             }
         }
-        
-        
+
+
         if (empty($escenarios)) {
             Log::info("Ingresando cuando no ha seleccionado ningún escenario");
             $escenariosNegativos = $this->buscarEscenariosNegativosPorPia($idPia);
             $escenariosPositivos = $this->buscarPiaPosiPorPia($idPia);
-            
-            
+
+
             //trabajando con positivos
             for($i=0;$i<count($escenariosPositivos);$i++) {
                 if(in_array($escenariosPositivos[$i], $listadoEscenariosGuardados)) {
@@ -363,10 +364,10 @@ public function orquestadorView($idProyecto) {
                     $piaProyectoDetalle->VALOR = $ponderacion->PONDERACION;
                     $piaProyectoDetalle->save();
 
-                }  
-                
+                }
+
             }
-    
+
         } else {
             ///cuando el se ha seleccionado algún escenario///
             //guardando nuevos escenarios si existen
@@ -392,7 +393,7 @@ public function orquestadorView($idProyecto) {
                             $positivosPorNegativos = $this->buscarEscenariosPorNegativo($escenarioNegativo);
                             $detallePositivosActivos = PiaProyectoDetalle::where('ID_PIA', $idPia)->where('ACTIVO',1)->select('ID_ESCENARIO')->get();
                             $positivosActivos = [];
-                            
+
                             foreach($detallePositivosActivos as $detalle) {
                                 $positivosActivos[] = $detalle->ID_ESCENARIO;
                             }
@@ -404,11 +405,11 @@ public function orquestadorView($idProyecto) {
                                 $desactivarNegativo = PiaProyectoDetalle::where('ID_ESCENARIO', $escenarioNegativo)->where('PROY_ID', Session::get('nuevoProyectoCategorizado'))->first();
                                 $desactivarNegativo->ACTIVO = 0;
                                 $desactivarNegativo->save();
-                                
+
                             }
 
                         }
-                        
+
 
                     } else {
 
@@ -416,9 +417,9 @@ public function orquestadorView($idProyecto) {
                         $piaProyectoDetalleActivar->ACTIVO = 1;
                         $piaProyectoDetalleActivar->save();
 
-                        //Buscar escenario negativo para desactivar 
+                        //Buscar escenario negativo para desactivar
                         $escenarioNegativo = $this->buscarEscenarioNegativo($escenarios[$i]);
-                        
+
                         if($escenarioNegativo != 0 && in_array($escenarioNegativo,$listadoEscenariosGuardados)) {
                             $piaProyectoDetalleDesactivar = PiaProyectoDetalle::where('ID_ESCENARIO', $escenarioNegativo)->where('PROY_ID', Session::get('nuevoProyectoCategorizado'))->first();
                             $piaProyectoDetalleDesactivar->ACTIVO = 0;
@@ -428,7 +429,7 @@ public function orquestadorView($idProyecto) {
                 }
 
 
-                //Buscamos diferencia de escenarios positivos seleccionados 
+                //Buscamos diferencia de escenarios positivos seleccionados
                     $escenariosPositivos = $this->buscarPiaPosiPorPia($idPia);
                     $diffPositivos = array_diff($escenariosPositivos, $escenarios);
                     $diffEscenariosValores = array_values($diffPositivos);
@@ -439,14 +440,14 @@ public function orquestadorView($idProyecto) {
                             $escenariosDetalleBuscar = [];
                             $escenarioNegativo = $this->buscarEscenarioNegativo($diffEscenariosValores[$i]);
                             $escenariosDetalle = PiaProyectoDetalle::where('PROY_ID', Session::get('nuevoProyectoCategorizado'))->where('ID_PIA', $idPia)->select('ID_ESCENARIO')->get();
-                            
+
                             foreach($escenariosDetalle as $detalle) {
                                 $escenariosDetalleBuscar[] = $detalle->ID_ESCENARIO;
                             }
-                            
-                           
+
+
                             //$positivosPorNegativo = $this->buscarEscenariosPorNegativo($escenarioNegativo);
-                            
+
                             if(!in_array($escenarioNegativo, $escenariosDetalleBuscar)) {
 
                                 $piaProyectoDetalleNegativos = new PiaProyectoDetalle();
@@ -456,10 +457,10 @@ public function orquestadorView($idProyecto) {
                                 $piaProyectoDetalleNegativos->VALOR = EscenariosPia::where('ID_ESCENARIO', $this->buscarEscenarioNegativo( $diffEscenariosValores[$i]))->select('PONDERACION')->first()->PONDERACION;
                                 $piaProyectoDetalleNegativos->ACTIVO = 1;
                                 $piaProyectoDetalleNegativos->save();
-                                
-                                
-                            } 
-                            
+
+
+                            }
+
                         }
 
                     } else {
@@ -473,7 +474,7 @@ public function orquestadorView($idProyecto) {
         //calculos finales//
         $ponderaciones = [];
         $escenario = PiaProyectoDetalle::where('PROY_ID', Session::get('nuevoProyectoCategorizado'))->where('ID_PIA', $idPia)->where('ACTIVO',1)->select('VALOR')->get();
-        
+
         foreach ($escenario as $detalle) {
             $ponderaciones[] = $detalle->VALOR;
         }
@@ -507,13 +508,13 @@ public function orquestadorView($idProyecto) {
         $guardarSeguimiento->valorPIAA = $sumatoria;
         $guardarSeguimiento->save();
 
-        //verificando analisis ISA 
+        //verificando analisis ISA
 
         $valorIsaVerificado = $this->verificacionAnalisisIsa();
 
         $valoresPia[] = $valorIsaVerificado;
 
-        return $valoresPia; 
+        return $valoresPia;
 
     }
 
@@ -525,7 +526,7 @@ public function orquestadorView($idProyecto) {
         $seguimiento = $this->getValoresCategorizacion(Session::get('nuevoProyectoCategorizado'));
         $datosProyecto = Proyecto::where('PROY_ID', Session::get('nuevoProyectoCategorizado'))->select('AREA')->first();
         $area = $datosProyecto->AREA;
-        
+
         foreach($ids as $id) {
             $identificadores[] = $id->ID_PIA;
         }
@@ -541,7 +542,7 @@ public function orquestadorView($idProyecto) {
                 ->whereColumn('pia_proyecto.ID_PIA', 'tabla_categoria_pia.ID_PIA')
                 ->where('pia_proyecto.PROY_ID', Session::get('nuevoProyectoCategorizado'))
                 ->limit(1)])
-        ->get();   
+        ->get();
 
         $seguimientoPia = Seguimiento::where('PROY_ID', Session::get('nuevoProyectoCategorizado'))->select('PIA')->first();
         $seguimientoPia = $seguimientoPia->PIA;
@@ -570,7 +571,7 @@ public function orquestadorView($idProyecto) {
         ->get();
 
         Log::info($escenariosPia);
-        
+
         return $escenariosPia;
     }*/
 
@@ -640,13 +641,13 @@ public function orquestadorView($idProyecto) {
         $datosCompletados = PiaProyecto::where('PROY_ID', Session::get('nuevoProyectoCategorizado'))->select('COMPLETADO')->get();
         $actividadesCompletadas = [];
         $valorBuscado = 0;
-    
+
         foreach($datosCompletados as $completado){
-    
+
             $actividadesCompletadas[] = $completado->COMPLETADO;
-    
+
         }
-    
+
         if (in_array($valorBuscado, $actividadesCompletadas)) {
             return 0;
         } else {
@@ -660,10 +661,10 @@ public function orquestadorView($idProyecto) {
 
 
     public function solicitudAnalisisEspacial($valores,$codigoAnalisis) {
- 
-            $proyNombre = $valores->NombreActividad; 
-            $email = Session::get('User')->USUA_LOGIN; 
-            $poligono = $valores->coordenadasProyectoIsa; 
+
+            $proyNombre = $valores->NombreActividad;
+            $email = Session::get('User')->USUA_LOGIN;
+            $poligono = $valores->coordenadasProyectoIsa;
 
             $url = 'https://h63cv9btz9.execute-api.us-east-1.amazonaws.com/v1?ProyId=' . $codigoAnalisis . '&ProyNombre=' . $proyNombre . '&Email=' . $email . '&Poligono=' . $poligono;
             $response = Http::get($url);
@@ -707,7 +708,7 @@ public function orquestadorView($idProyecto) {
                         $area = $resultado['AREA'];
                         $porcentajeArea = $resultado['PORCENTAJE_AREA'];
                         $dateInsertISA = $resultado['DATE_INSERT'];
-            
+
                         if($resultadoISA == "SI") {
 
                             $actividadesSeleccionadas = $this->obtenerSubactividadesSeleccionadas($idProyecto);
@@ -717,7 +718,7 @@ public function orquestadorView($idProyecto) {
                             $cantidadCoincidencias = count($interseccion);
 
                             if ($cantidadCoincidencias > 0) {
-                                
+
                                 foreach ($actividadesSeleccionadas as $actividad) {
                                     if (in_array($actividad, $actividadesConservanPaisaje)) {
 
@@ -729,8 +730,8 @@ public function orquestadorView($idProyecto) {
                                         $isaProyectoDetalle->AREA = $area;
                                         $isaProyectoDetalle->PORCENTAJE_AREA = $porcentajeArea;
                                         $isaProyectoDetalle->COD_ANALISIS = $codigoAnalisis->COD_ANALISIS;
-                                        
-                                        $isaProyectoDetalle->save(); 
+
+                                        $isaProyectoDetalle->save();
                                     }
                                 }
 
@@ -743,11 +744,11 @@ public function orquestadorView($idProyecto) {
                                 $isaProyectoDetalle->AREA = $area;
                                 $isaProyectoDetalle->PORCENTAJE_AREA = $porcentajeArea;
                                 $isaProyectoDetalle->COD_ANALISIS = $codigoAnalisis->COD_ANALISIS;
-                                $isaProyectoDetalle->save();     
+                                $isaProyectoDetalle->save();
                             }
-                            
+
                         }
-                        
+
                     }
 
 
@@ -755,15 +756,15 @@ public function orquestadorView($idProyecto) {
                     $codigosDesactivar = IsaProyectoDetalle::where('PROY_ID', $idProyecto)->whereNotIn('COD_ANALISIS', [$codigoAnalisis->COD_ANALISIS])->update(['ACTIVO' => 0]);
                     return 'ok';
 
-                    
+
                 } else {
                     return 0;
-                } 
+                }
 
        } else {
           return 0;
        }
-    
+
     }
 
     //Rutina para verificar el análisis ISA realizado, en varias etapas de la categorización para establecer su valor
@@ -775,7 +776,7 @@ public function orquestadorView($idProyecto) {
         if($valorVerificacion == 0) {
             Log::info("Estoy en if de verificación de ISA");
             return 0;
-           
+
         } else {
             $idProyecto = Session::get('nuevoProyectoCategorizado');
             $isaProyecto = $this->calcularIsaFinal($idProyecto);
@@ -819,7 +820,7 @@ public function orquestadorView($idProyecto) {
         }
 
         return $actividades;
-        
+
     }
 
     //actividades que conservan atributos del paisaje para una categoria ISA específica
@@ -850,7 +851,7 @@ public function orquestadorView($idProyecto) {
         $valorIsa = AnalisisIsa::where('ID_SUB_ACTIVIDAD', $idActividad)->where('ID_ISA_CATEGORIA', $categoria)->where('CONSERVA_ATRIBUTO',1)->select('VALOR')->first();
         return $valorIsa->VALOR;
     }
-   
+
 
     public function calcularIsaProyecto($categoria,$area) {
         $area = $area->AREA;
@@ -869,7 +870,7 @@ public function orquestadorView($idProyecto) {
                 $isaProyecto = 2;
             }
 
-            
+
             elseif (($categoria == 3) && ($area < 50000)) {
                 $isaProyecto = 2;
             }
@@ -927,11 +928,11 @@ public function orquestadorView($idProyecto) {
 
     public function consultaEspacial() {
 
-        $results = DB::connection('pgsql')->select('select fid,"CatISA" from public."ISA_MAPS_28062023" as isa 
+        $results = DB::connection('pgsql')->select('select fid,"CatISA" from public."ISA_MAPS_28062023" as isa
         where st_intersects(st_makepoint(-88.24403026542959, 13.252128962563294)::geography, isa.geom)');
 
     return response()->json($results);
-        
+
     }
 
 
@@ -954,7 +955,7 @@ public function orquestadorView($idProyecto) {
             return 0;
 
         } else {
-            
+
             $datosGenerales = Proyecto::where('PROY_ID', $idProyecto)->select('PROY_NOMBRE','PROY_MONTO','PROY_DESCRIPCION','PROY_UBICACION','PROY_DIRECCION','MUNI_ID','AREA','PROY_ID')->first();
             $municipio = Municipio::where('MUNI_ID',$datosGenerales->MUNI_ID)->select('MUNI_NOMBRE','DEPA_ID')->first();
             $departamento = Departamento::where('DEPA_ID', $municipio->DEPA_ID)->select('DEPA_NOMBRE')->first();
@@ -972,7 +973,8 @@ public function orquestadorView($idProyecto) {
             $documentosTecnicos = [];
             $seguimientoCategorizacion = Seguimiento::where('PROY_ID', $idProyecto)->select('ASIGNACION_TITULAR')->first();
             $seguimientoCategorizacion = $seguimientoCategorizacion->ASIGNACION_TITULAR;
-            
+            $sector = Sector::where('SECT_ID',$datosGenerales->SECT_ID)->select('SECT_NOMBRE')->first();
+
             if($seguimientoCategorizacion == 1) {
                 $evaluacion = Evaluacion::where('PROY_ID', $idProyecto)->where('EVAL_ACTIVO',1)->select('EVAL_ID')->first();
                 $documentosTecnicos = $this->mostrarDocumentosDesdeCategorizacion($evaluacion->EVAL_ID);
@@ -982,11 +984,11 @@ public function orquestadorView($idProyecto) {
                 $documentosTecnicos = $this->mostrarDocumentosPorProyecto($idProyecto);
             }
 
-            
-            
-    
+
+
+
             $ria = $inaProyecto + $piaProyecto + $isaProyecto;
-    
+
             $categorizacion = $this->calcularCategorizacionFinal($ria);
 
             //guardando seguimiento de proyecto en tabla de valores generales
@@ -1000,14 +1002,14 @@ public function orquestadorView($idProyecto) {
                 case 'N1' :
                     $valorCate = 1;
                     break;
-                
+
                 case 'N2' :
                     $valorCate= 7;
                     break;
 
                 case 'N3' :
                     $valorCate = 3;
-                    break;    
+                    break;
 
             }
 
@@ -1022,9 +1024,25 @@ public function orquestadorView($idProyecto) {
                 $seguimientoActualizar->PIA = 1;
                 $seguimientoActualizar->save();
              }
-             
 
-            return view('rai.index', compact('seguimientoCategorizacion','datosGenerales','inaProyecto','piaProyecto','isaProyecto','ria', 'categorizacion', 'categoriasIsa','municipio','departamento','actividadesInaSeleccionadas','subActividadesGuardadas','detalleIna','detallePia','conservanIsa','noConservanIsa','documentosTecnicos'));
+            $Coor = explode('),(', $datosGenerales->PROY_UBICACION);
+            $Coor[0] = str_replace("(",'', $Coor[0]);
+            $Coor[count($Coor) - 1] = str_replace(')','',$Coor[count($Coor) - 1]);
+
+            $Coordenadas = '';
+            try{
+
+                foreach($Coor as $Item){
+                    $Data = explode(', ', $Item);
+                    $Coordenadas .= $Data[1] . ',' . $Data[0] . ',';
+                }
+                $Coordenadas = substr($Coordenadas, 0, -1);
+            }catch(Exception $ex){
+
+            }
+
+
+           return view('rai.categorizacionInterna', compact('seguimientoCategorizacion','sector','Coordenadas','datosGenerales','inaProyecto','piaProyecto','isaProyecto','ria', 'categorizacion', 'categoriasIsa','municipio','departamento','actividadesInaSeleccionadas','subActividadesGuardadas','detalleIna','detallePia','conservanIsa','noConservanIsa','documentosTecnicos'));
 
         }
 
@@ -1199,7 +1217,7 @@ public function orquestadorView($idProyecto) {
             ->distinct()
             ->get()
             ->groupBy('ASPECTO_AMBIENTAL');
-    
+
         return $escenariosDocumentos;
     }
 
@@ -1228,8 +1246,8 @@ public function orquestadorView($idProyecto) {
         return $documentos;
     }
 
-    
-    
+
+
 
 //Indice de la Naturaleza de la Actividad(INA)
 
@@ -1251,7 +1269,7 @@ public function orquestadorView($idProyecto) {
 
         $proyecto = Proyecto::where('PROY_ID',$idProyecto)->select('RCONSTRUCCION','RPREPARACION_TERRENO')->first();
         $secciones = SeccionIna::all();
-        
+
         $seguimiento = Seguimiento::where('PROY_ID', $idProyecto)->select('ACTIVIDADES','INA')->first();
         $seguimientoActividad = $seguimiento->ACTIVIDADES;
         $seguimientoIna = $seguimiento->INA;
@@ -1272,20 +1290,20 @@ public function orquestadorView($idProyecto) {
         $resultados [] = $nombreClase->ACTIVIDAD;
         $resultados [] = $valorClase->SUBACTIVIDAD;
         $resultados [] = $valorClase->ID_SUB_ACTIVIDAD;
-        
+
         return $resultados;
     }
 
 
     public function getIdentificadorActividadesClasesIna($idSubActividad) {
- 
+
         $ina = SubActividadesClasesIna::where('ID_SUB_ACTIVIDAD', $idSubActividad)->select('ID_INA')->first();
 
         if (!$ina) {
             return ['error' => 'ID_INA no encontrado'];
         }
 
-       $identificadoresActividades = SubActividadesClasesIna::where('ID_INA', $ina->ID_INA)->pluck('ID_SUB_ACTIVIDAD')->toArray();  
+       $identificadoresActividades = SubActividadesClasesIna::where('ID_INA', $ina->ID_INA)->pluck('ID_SUB_ACTIVIDAD')->toArray();
 
        return [
             'ID_INA' => $ina->ID_INA,
@@ -1318,17 +1336,17 @@ public function orquestadorView($idProyecto) {
         ->select('ID_SUB_ACTIVIDAD')->get();
 
         foreach($subActividades as $subActividad) {
-            $actividadesPorIna[] = $subActividad->ID_SUB_ACTIVIDAD;         
+            $actividadesPorIna[] = $subActividad->ID_SUB_ACTIVIDAD;
         }
 
         return $actividadesPorIna;
- 
+
     }
 
     //verificar valor escenario
     public function getValorEscenario($idSubActividad) {
         $valor = SubActividadesClasesIna::where('ID_SUB_ACTIVIDAD', $idSubActividad)->select('ESCENARIO')->first();
-        return $valor->ESCENARIO;           
+        return $valor->ESCENARIO;
     }
 
    /*public function guardarActividadesIna(Request $request) {
@@ -1355,15 +1373,15 @@ public function orquestadorView($idProyecto) {
             $actividadesPorIna = $this->getActividadesPorIna($ids[$i]);
             $interseccion = array_intersect($actividadesInaSeleccionadas, $actividadesPorIna);
             $soloValores = array_values($interseccion);
-            
-            
+
+
             for( $j = 0; $j < count($soloValores); $j++ ) {
 
                 $valorEscenario = $this->getValorEscenario($soloValores[$j]);
                 if($valorEscenario == 1) {
                     $variableControl = true;
                 }
-                
+
             }
 
             //verificando estado de variable de control luego del recorrido
@@ -1387,14 +1405,14 @@ public function orquestadorView($idProyecto) {
 
         }
 
-        $actividadesInaSeleccionadas = TablaActividadIna::wherein('ID_INA', $ids)->select('ACTIVIDAD')->get(); 
+        $actividadesInaSeleccionadas = TablaActividadIna::wherein('ID_INA', $ids)->select('ACTIVIDAD')->get();
 
         $datosSeguimiento = Seguimiento::where('PROY_ID', $idProyecto)->select('ID_SEGUIMIENTO')->first();
         $seguimientoActualizar = Seguimiento::where('ID_SEGUIMIENTO', $datosSeguimiento->ID_SEGUIMIENTO)->first();
         $seguimientoActualizar->ACTIVIDADES = 1;
         $seguimientoActualizar->save();
 
-        return view('ina.actividades_ina_saved', compact('actividadesInaSeleccionadas'));    
+        return view('ina.actividades_ina_saved', compact('actividadesInaSeleccionadas'));
    }*/
 
 
@@ -1407,7 +1425,7 @@ public function orquestadorView($idProyecto) {
     $controlAnulacionIsa = false;
 
         if($proyecto->RCONSTRUCCION == 1 || $proyecto->RPREPARACION_TERRENO == 1) {
-            
+
         $resultado = $this->comparacionConstPrep($subactividadIds);
 
         if($resultado == 'OK') {
@@ -1662,9 +1680,9 @@ public function orquestadorView($idProyecto) {
 
                 return view('ina.actividades_ina_saved', compact('actividadesInaSeleccionadas'));
 
-            
+
         }
-         
+
     }
 
 
@@ -1699,15 +1717,15 @@ public function orquestadorView($idProyecto) {
     public function compararPreparacion($valoresActividades) {
 
         $actividadesPrepTerreno = $this->obtenerSubActividadesPreparacionTerreno();
-  
+
         foreach($valoresActividades as $prep) {
           if (in_array($prep, $actividadesPrepTerreno)) {
               return 1;
           }
         }
-  
+
         return 0;
-  
+
     }
 
     public function comparacionConstPrep($valores) {
@@ -1725,13 +1743,13 @@ public function orquestadorView($idProyecto) {
         if ($proyecto->RPREPARACION_TERRENO == 1) {
             $variableTerreno = $this->compararPreparacion($valores);
         }
-        
+
         // Validaciones
-        if ($proyecto->RCONSTRUCCION == 1 && $variableConstruccion == 0 && 
+        if ($proyecto->RCONSTRUCCION == 1 && $variableConstruccion == 0 &&
             $proyecto->RPREPARACION_TERRENO == 1 && $variableTerreno == 0) {
-            
+
                 $mensaje = 'Debe seleccionar al menos una actividad relacionada con Construcción y Preparación del Terreno.';
-        
+
         } else {
             if ($proyecto->RCONSTRUCCION == 1 && $variableConstruccion == 0) {
                 $mensaje = 'Debe seleccionar al menos una actividad relacionada con Construcción.';
@@ -1759,20 +1777,20 @@ public function orquestadorView($idProyecto) {
         $valorMaximoIna = $valoresInaSubActividad->max();
 
         return $valorMaximoIna;
-    
+
    }
 
 
 
    public function cargarEscenariosActividadesIna() {
-    
+
 
         $identificadores = [] ;
-        
+
         $ids = InaProyecto::where('PROY_ID', Session::get('nuevoProyectoCategorizado'))->where('ACTIVO',1)->select('ID_INA')->get();
 
         foreach($ids as $id){
-            $identificadores[] = $id->ID_INA;   
+            $identificadores[] = $id->ID_INA;
         }
 
         $actividadesIna = TablaActividadIna::whereIn('ID_INA', $identificadores)->select('ID_INA', 'GRUPO', 'CLASE', 'ACTIVIDAD', 'CRITERIO')
@@ -1793,9 +1811,9 @@ public function orquestadorView($idProyecto) {
                 ->limit(1)])
             ->get();
 
-  
+
          $this->calculoValorInaSeguimiento();
-         
+
         //verificar seguimiento categorización ambiental
         $seguimiento = $this->getValoresCategorizacion(Session::get('nuevoProyectoCategorizado'));
 
@@ -1823,7 +1841,7 @@ public function orquestadorView($idProyecto) {
         return $escenariosIna;
    }
 
-   
+
    public function obtenerDivisionesIna($idSeccion) {
 
         $divisiones = TablaActividadIna::where('ID_SECCION',$idSeccion)
@@ -1876,7 +1894,7 @@ public function orquestadorView($idProyecto) {
         //actualizar valor ina en tabla seguimiento categorización
         $categorizacion = CategorizacionPorProyecto::where('PROY_ID', Session::get('nuevoProyectoCategorizado'))->first();
         $categorizacion->valorINA = $valorInaProyecto;
-        $categorizacion->save(); 
+        $categorizacion->save();
 
         return $valorInaProyecto;
 
@@ -1889,7 +1907,7 @@ public function orquestadorView($idProyecto) {
 
             $idIna = $request->input('id');
 
-            //encontrando escenarios guardados en detalle 
+            //encontrando escenarios guardados en detalle
             $escenariosGuardados = InaProyectoDetalle::where('PROY_ID', Session::get('nuevoProyectoCategorizado'))->where('ID_INA', $idIna)->select('ID_INDICE')->get();
             $listadoEscenariosGuardados = [];
             $listadoEscenariosDesactivar = [];
@@ -1918,7 +1936,7 @@ public function orquestadorView($idProyecto) {
             for($i=0;$i<count($escenarios);$i++) {
 
                 if(!in_array($escenarios[$i], $listadoEscenariosGuardados)) {
-                    
+
                     $inaProyectoDetalle = new InaProyectoDetalle();
                     $ponderacion = TablaIndicesIna::where('ID_INDICE', $escenarios[$i])->select('PONDERACION')->first();
                     $inaProyectoDetalle->PROY_ID = Session::get('nuevoProyectoCategorizado');
@@ -1932,7 +1950,7 @@ public function orquestadorView($idProyecto) {
                     $inaProyectoDetalleActivar->ACTIVO = 1;
                     $inaProyectoDetalleActivar->save();
 
-                } 
+                }
             }
 
 
@@ -1949,7 +1967,7 @@ public function orquestadorView($idProyecto) {
 
             $ponderaciones = [];
             $escenario = InaProyectoDetalle::where('PROY_ID', Session::get('nuevoProyectoCategorizado'))->where('ID_INA', $idIna)->where('ACTIVO',1)->select('PONDERACION')->get();
-            
+
             foreach ($escenario as $detalle) {
                 $ponderaciones[] = $detalle->PONDERACION;
             }
@@ -1978,7 +1996,7 @@ public function orquestadorView($idProyecto) {
 
             $valorInaProyecto = $this->calculoValorInaSeguimiento();
 
-            //verificar y actualizar valor ISA 
+            //verificar y actualizar valor ISA
             $valorIsaVerificado = $this->verificacionAnalisisIsa();
 
             $valoresObtenidos = [];
@@ -1996,24 +2014,24 @@ public function orquestadorView($idProyecto) {
         $datosCompletados = InaProyecto::where('PROY_ID', Session::get('nuevoProyectoCategorizado'))->where('ACTIVO',1)->select('COMPLETADO')->get();
         $actividadesCompletadas = [];
         $valorBuscado = 0;
-    
+
         foreach($datosCompletados as $completado){
-    
+
             $actividadesCompletadas[] = $completado->COMPLETADO;
-    
+
         }
-    
+
         Log::info($actividadesCompletadas);
-    
+
         if (in_array($valorBuscado, $actividadesCompletadas)) {
             return 0;
         } else {
             return 1;
         }
-        
-    }    
 
-    
+    }
+
+
     //METODOS CALCULOS GENERALES
 
     public function calcularPiaFinal($idProyecto) {
@@ -2045,7 +2063,7 @@ public function orquestadorView($idProyecto) {
                 $seguimiento->save();
             break;
 
-        }    
+        }
     }
 
 
@@ -2053,7 +2071,7 @@ public function orquestadorView($idProyecto) {
 
         $valoresPiaCalcular = [];
         $valoresPia = PiaProyecto::where('PROY_ID', $idProyecto)->select('VALOR')->get();
-        
+
         foreach($valoresPia as $piaValor) {
 
             $valoresPiaCalcular[] = $piaValor->VALOR;
@@ -2081,13 +2099,13 @@ public function orquestadorView($idProyecto) {
             $valorIsaProyecto = max($valoresIsa);
 
         return  intval($valorIsaProyecto);
-        
+
     }*/
 
     //calculo de ISA-FINAL tomando en cuenta el porcentaje de áreas//
     public function calcularIsaFinal($idProyecto) {
 
-        $valoresIsa = IsaProyectoDetalle::where('PROY_ID', $idProyecto)->where('ACTIVO', 1)->pluck('PORCENTAJE_AREA')->toArray(); 
+        $valoresIsa = IsaProyectoDetalle::where('PROY_ID', $idProyecto)->where('ACTIVO', 1)->pluck('PORCENTAJE_AREA')->toArray();
 
         if (empty($valoresIsa)) {
             return 0.0;
@@ -2103,7 +2121,7 @@ public function orquestadorView($idProyecto) {
         $valorIsaProyecto = max($filasConPorcentajeEncontrado);
 
         return intval($valorIsaProyecto);
-        
+
 
     }
 
@@ -2123,10 +2141,10 @@ public function orquestadorView($idProyecto) {
                 }
 
                 $valorInaProyecto= max($valoresInaCalcular);
-        
+
                 return intval($valorInaProyecto);
             }
-      
+
     }
 
 
@@ -2142,7 +2160,7 @@ public function orquestadorView($idProyecto) {
         }
 
       return $categorizacion;
-        
+
     }
 
 
@@ -2155,7 +2173,7 @@ public function orquestadorView($idProyecto) {
             $idsIna[] = $actividad->ID_INA;
         }
 
-        $actividadesInaSeleccionadas = TablaActividadIna::wherein('ID_INA', $idsIna)->select('ACTIVIDAD')->get(); 
+        $actividadesInaSeleccionadas = TablaActividadIna::wherein('ID_INA', $idsIna)->select('ACTIVIDAD')->get();
 
         return $actividadesInaSeleccionadas;
     }
@@ -2169,7 +2187,7 @@ public function orquestadorView($idProyecto) {
             $idsSub[] = $actividad->ID_SUB_ACTIVIDAD;
         }
 
-        $actividadesInaSeleccionadas = SubActividadesClasesIna::wherein('ID_SUB_ACTIVIDAD', $idsSub)->select('SUBACTIVIDAD')->get(); 
+        $actividadesInaSeleccionadas = SubActividadesClasesIna::wherein('ID_SUB_ACTIVIDAD', $idsSub)->select('SUBACTIVIDAD')->get();
 
         return $actividadesInaSeleccionadas;
     }
@@ -2225,9 +2243,9 @@ public function orquestadorView($idProyecto) {
     public function ViewProyectosCategorizacion() {
 
         $Proyectos = self::getProyectos()->get();
-        
+
         return view('generalesCategorizacion.indexcategorizacion', compact('Proyectos'));
-       
+
     }
 
 
@@ -2238,7 +2256,7 @@ public function orquestadorView($idProyecto) {
             ->join('tabla_seguimiento_proyecto_categorizacion as tspc' , 'proyecto.PROY_ID', 'tspc.PROY_ID')
             ->join('titular', 'proyecto.TITU_ID', 'titular.TITU_ID')
             ->select('proyecto.*', 'municipio.*', 'tspc.*', 'titular.*');
-        
+
        return $info;
 
     }
@@ -2261,9 +2279,9 @@ public function orquestadorView($idProyecto) {
 
                 $seguimiento = new \stdClass();
                 $seguimiento->GENERALES = 0;
-                $seguimiento->ACTIVIDADES = 0; 
+                $seguimiento->ACTIVIDADES = 0;
                 $seguimiento->INA = 0;
-        
+
                 return view('generalesCategorizacion.categorizacion', compact('Departamentos', 'formulario', 'titulo', 'proceso', 'boton', 'accion', 'catalogoN3','seguimiento'));
 
         } else {
@@ -2274,16 +2292,16 @@ public function orquestadorView($idProyecto) {
                 $boton = "Editar";
                 $Departamentos = MetodosGenerales::GetDepartamentosCate();
                 $catalogoN3= CatalogoExpresoN3::all();
-                $Municipio= Municipio::where('MUNI_ID', $informacionProyecto->MUNI_ID)->select('municipio.*')->first(); 
+                $Municipio= Municipio::where('MUNI_ID', $informacionProyecto->MUNI_ID)->select('municipio.*')->first();
                 $accion = 2;
                 $seguimiento = Seguimiento::where('PROY_ID', $idProyecto)->select('tabla_seguimiento_proyecto_categorizacion.*')->first();
-                
-            
+
+
                 return view('generalesCategorizacion.categorizacion', compact('informacionProyecto','catalogoN3','seguimiento','formulario', 'proceso', 'titulo', 'Departamentos', 'boton', 'Municipio', 'accion'));
 
         }
-        
-        
+
+
     }
 
 
@@ -2296,14 +2314,14 @@ public function orquestadorView($idProyecto) {
         $Titulares = Titular::where('USUA_CREACION', Session::get('User')->USUA_ID)->where('TITE_ID', 2)->select('titular.*')->get();
 
         return view('generalesCategorizacion.modal-titular', compact('Titulares'));
-  
+
     }
 
 
     public function guardarTitularProyecto(Request $request) {
 
 
-        //ACTUALIZANDO PROYECTO 
+        //ACTUALIZANDO PROYECTO
 
         $idProyecto = Session::get('nuevoProyectoCategorizado');
         $categoria = CategorizacionPorProyecto::where('PROY_ID', $idProyecto)->select('CATE_ID')->first();
@@ -2315,15 +2333,15 @@ public function orquestadorView($idProyecto) {
         $proyectoActualizar->ACTI_ID = 48;
         $proyectoActualizar->save();
 
-        //CATEGORIZACIONPOR PROYECTO 
+        //CATEGORIZACIONPOR PROYECTO
 
-        
+
 
         //GENERAR EVALUACION  Y DOCUMENTOS
         DB::beginTransaction();
 
         try {
-            
+
             $evaluacion = DB::table('evaluacion')->insertGetId([
                 'PROY_ID' => $idProyecto,
                 'CATE_ID' => $categoriaGuardar,
@@ -2331,10 +2349,10 @@ public function orquestadorView($idProyecto) {
                 'ACTI_ID' => 48,
                 'EVAL_ACTIVO' => 1,
             ]);
-    
+
            /* $documentosAgrupados = $this->mostrarDocumentosPorProyecto($idProyecto);
-    
-            
+
+
             foreach ($documentosAgrupados as $grupo) {
                 foreach ($grupo as $doc) {
                     DocumentoCategorizacion::create([
@@ -2351,25 +2369,25 @@ public function orquestadorView($idProyecto) {
                 }
             }*/
 
-            //OBTENER NFA PARA NUEVO PROYECTO 
+            //OBTENER NFA PARA NUEVO PROYECTO
             DB::statement('CALL sea.asignar_identificador_proyecto(?)', [$idProyecto]);
-    
+
             DB::commit();
-    
+
             //return redirect()->back()->with('success', 'Evaluación y documentos creados correctamente.');
             //Modificando seguimiento proyecto
             $actualizandoSeguimiento = Seguimiento::where('PROY_ID', $idProyecto)->first();
             $actualizandoSeguimiento->ASIGNACION_TITULAR = 1;
             $actualizandoSeguimiento->save();
-    
+
             return $this->ViewProyectosCategorizacion();
-    
+
         } catch (\Exception $e) {
             DB::rollBack();
             return redirect()->back()->with('error', 'Error al guardar: ' . $e->getMessage());
         }
 
-        
+
     }
 
 
@@ -2407,7 +2425,7 @@ public function orquestadorView($idProyecto) {
 
         $ClaseMetodos = new MetodosGenerales();
         $NumeroPreguntas = 0;
-    
+
         $UrlVigeaAnalisis = $this->baseUrlVIGEA . "$Coordenadas&type=$Tipo&f=json";
 
         $data = file_get_contents($UrlVigeaAnalisis);
@@ -2419,28 +2437,28 @@ public function orquestadorView($idProyecto) {
 
     public function subirDocumento(Request $request) {
 
-     //BUSCAR USUARIO 
-     //BUSCAR PROY_ID   
-        
+     //BUSCAR USUARIO
+     //BUSCAR PROY_ID
+
   //REVISAR LOGICA
         $request->validate([
             'archivo' => 'required|mimes:pdf|max:10240',
             'doc_id' => 'required|integer',
             'doc_cat_id' => 'required|integer',
         ]);
-    
+
         $documento = DocumentoCategorizacion::findOrFail($request->doc_cat_id);
-    
+
         if ($request->hasFile('archivo')) {
             $archivo = $request->file('archivo');
             $nombreArchivo = time() . '_' . $archivo->getClientOriginalName();
             $ruta = $archivo->storeAs('documentos', $nombreArchivo, 'public');
-    
+
             $documento->RUTA_ARCHIVO = $ruta;
             $documento->ESTADO = 2; // Estado "Enviado"
             $documento->save();
         }
-    
+
         return response()->json(['success' => true]);
 
     }
@@ -2469,7 +2487,7 @@ public function orquestadorView($idProyecto) {
         $isaProyecto = $this->calcularIsaFinal($idProyecto);
 
         $ria = $inaProyecto + $piaProyecto + $isaProyecto;
-    
+
         $categorizacion = $this->calcularCategorizacionFinal($ria);
 
 
@@ -2487,7 +2505,7 @@ public function orquestadorView($idProyecto) {
 
         return $municipios;
     }
-    
+
 
 
 }
