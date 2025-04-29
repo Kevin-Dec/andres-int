@@ -209,12 +209,12 @@ class proyectoCont extends Controller
         ->join('titular','titular.TITU_ID', 'proyecto.TITU_ID')->join('categorizacion','categorizacion.CATE_ID','proyecto.CATE_ID')
         ->join('evaluacion','evaluacion.PROY_ID','proyecto.PROY_ID')
         ->leftJoin('tecnico_proyecto','tecnico_proyecto.EVAL_ID','evaluacion.EVAL_ID')->where('TECP_ID')
-        ->where('PROY_ACTIVO', 1)->where('EVAL_ACTIVO', 1)->where('CATEGORIZACION', 0)->orderBy('PROY_ANIOIDENTIFICADOR')
+        ->where('PROY_ACTIVO', 1)->where('EVAL_ACTIVO', 1)->orderBy('PROY_ANIOIDENTIFICADOR')
         ->where(function($query){
             $query->where('PREANALISIS', 0);
             $query->orwhere('PREANALISIS');
         })->distinct()->orderBy('PROY_FCREACION')
-        ->select('PROY_EVALUADORTEC','PROY_FACTIVIDAD','ESTG_NOMBRE', 'PROY_INICIALIDENTIFICADOR', 'PROY_IDENTIFICADOR', 'PROY_ANIOIDENTIFICADOR',
+        ->select('PROY_EVALUADORTEC','PROY_FACTIVIDAD','CATEGORIZACION','ESTG_NOMBRE', 'PROY_INICIALIDENTIFICADOR', 'PROY_IDENTIFICADOR', 'PROY_ANIOIDENTIFICADOR',
             'PROY_NOMBRE','TITU_NOMBRE','CATE_NOMBRE','PROY_FCREACION','ACTI_NOMBRE','proyecto.PROY_ID','proyecto.PROY_ITEM_VUC','proyecto.TRAMITE_DTC');
     }
 
@@ -229,7 +229,7 @@ class proyectoCont extends Controller
             $query->orwhere('PREANALISIS');
         })->distinct()->orderBy('PROY_FCREACION')
         ->select('PROY_EVALUADORTEC','PROY_FACTIVIDAD','ESTG_NOMBRE', 'PROY_INICIALIDENTIFICADOR', 'PROY_IDENTIFICADOR', 'PROY_ANIOIDENTIFICADOR',
-            'PROY_NOMBRE','TITU_NOMBRE','CATE_NOMBRE','PROY_FCREACION','ACTI_NOMBRE','proyecto.PROY_ID','proyecto.PROY_ITEM_VUC', 'proyecto.TRAMITE_DTC');
+            'PROY_NOMBRE','TITU_NOMBRE','CATE_NOMBRE','PROY_FCREACION','ACTI_NOMBRE','proyecto.PROY_ID','proyecto.PROY_ITEM_VUC', 'proyecto.TRAMITE_DTC','proyecto.CATEGORIZACION');
 
     }
 
@@ -282,7 +282,7 @@ class proyectoCont extends Controller
 
         }
 
-        return $Info->where('PROY_ACTIVO', 1)->orwhere('CATEGORIZACION', 1)->orderBy('PROY_ANIOIDENTIFICADOR', 'desc')->orderBy('PROY_FCREACION', 'desc')
+        return $Info->where('PROY_ACTIVO', 1)->orderBy('PROY_ANIOIDENTIFICADOR', 'desc')->orderBy('PROY_FCREACION', 'desc')
         ->select('PROY_EVALUADORTEC','PROY_FACTIVIDAD','ESTG_NOMBRE', 'PROY_INICIALIDENTIFICADOR', 'PROY_IDENTIFICADOR', 'PROY_ANIOIDENTIFICADOR','CATEGORIZACION',
             'PROY_NOMBRE','TITU_NOMBRE','CATE_NOMBRE','PROY_FCREACION','ACTI_NOMBRE','proyecto.PROY_ID','proyecto.PROY_ITEM_VUC', 'proyecto.TRAMITE_DTC')->groupBy('proyecto.PROY_ID');
     }
