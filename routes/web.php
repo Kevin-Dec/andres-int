@@ -57,6 +57,7 @@ use App\Http\Controllers\vehiculoController;
 use App\Http\Controllers\VentanillaController;
 use App\Http\Controllers\GoogleController;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\CategorizacionController;
 
 /*
 |--------------------------------------------------------------------------
@@ -189,6 +190,55 @@ route::group(['prefix'=> 'administrar','middleware' => ['auth','admin' , 'dobleF
             Route::post('google/certificada/fec/', [GoogleController::class, 'firmaElectronica'])->name('google.firma_certificada_firmar');
             Route::get('validadorFEC', [GoogleController::class, 'viewValidadorFEC'])->name('fec.validador');
     //FIRMA CERTIFICADA//
+
+
+        ////////////--------------------------------CATEGORIZACION---------------------------------------////////////
+
+        Route::get('/pia/index/', [CategorizacionController::class, 'index'])->name('pia.index');
+        Route::get('/pia/escenarios/{idCategoriaPia}/', [CategorizacionController::class, 'modalEscenariosPia'])->name('pia.escenarios');
+        Route::get('/isa/index/', [CategorizacionController::class, 'obtenerIsa'])->name('isa.index');
+        Route::get('/rai/resultado/{idProyecto?}/', [CategorizacionController::class, 'obtenerRai'])->name('rai.resultado');
+        Route::get('/isa/consultaEspacial', [CategorizacionController::class, 'consultaEspacial'])->name('isa.espacial');
+        Route::get('/pia/escenarios/tabla/{idCategoriaPia?}',[CategorizacionController::class, 'escenariosPia'])->name('escenarios-tabla');
+        Route::get('/pia/calcular/{sumatoria}',[CategorizacionController::class, 'calcularPia'])->name('pia-calculo');
+        Route::get('/pia/valores/escenarios/saved',[CategorizacionController::class, 'guardarEscenariosPia'])->name('guardarEscenarios.pia');
+
+        Route::get('/isa/analisis/generar',[CategorizacionController::class, 'obtenerAnalisisIsa'])->name('analisis.obtener');
+
+
+        Route::get('/ina/index/obtener',[CategorizacionController::class, 'indexIna'])->name('index_ina');
+        Route::post('/categorizacion/generales/guardar/{accion?}',[CategorizacionController::class, 'saveGeneralesProyecto'])->name('guardarDatosGenerales');
+        Route::get('/ina/categorias/obtener/',[CategorizacionController::class, 'guardarActividadesIna'])->name('ina-save-actividades');
+        Route::get('/ina/secciones/divisiones/{idSeccion?}',[CategorizacionController::class, 'obtenerDivisionesIna'])->name('ina-secciones-divisiones');
+        Route::get('/ina/secciones/divisiones/clases/{idDivision?}',[CategorizacionController::class, 'obtenerClasesIna'])->name('ina-secciones-divisiones-clases');
+        Route::get('/ina/secciones/divisiones/clases/actividades/{idIna?}',[CategorizacionController::class, 'obtenerSubActividadesIna'])->name('ina-secciones-divisiones-clases-actividades');
+        Route::get('/ina/secciones/divisiones/clases/actividades/busqueda/{terminoBusqueda?}',[CategorizacionController::class, 'obtenerSubActividadesInaPorNombreOClase'])->name('ina-secciones-divisiones-clases-actividades-busqueda');
+        Route::get('/ina/secciones/divisiones/clases/subActividad/{subActividad?}',[CategorizacionController::class, 'obtenerClaseIna'])->name('subActividad-obtener-clase');
+        Route::get('/ina/secciones/divisiones/clases/subActividad/identificadores/ina/{idSubActividad?}',[CategorizacionController::class, 'getIdentificadorActividadesClasesIna'])->name('identificadores-subActividad');
+        Route::get('/ina/secciones/divisiones/clases/identificadores/{ina?}',[CategorizacionController::class, 'obtenerIdsClases'])->name('identificadores-subClase');
+        Route::get('/ina/secciones/divisiones/clases/identificar/ina/{subActividad?}',[CategorizacionController::class, 'obtenerIdIna'])->name('obtener-ina');
+        Route::get('/ina/escenarios/{idActividad?}',[CategorizacionController::class, 'obtenerEscenariosIna'])->name('ina-escenarios');
+        Route::get('/ina/guardar/escenarios',[CategorizacionController::class, 'guardarEscenariosIna'])->name('guardar.escenarios');
+        Route::get('/ina/escenarios/cargar/actividades',[CategorizacionController::class, 'cargarEscenariosActividadesIna'])->name('cargar-escenarios-ina');
+        Route::get('/orquestar/vista/seguimiento/{idProyecto?}',[CategorizacionController::class, 'orquestadorView'])->name('seguimiento.orquestar');
+
+        Route::get('/municipios/{departamentoId}', [CategorizacionController::class, 'obtenerMunicipios'])->name('distritosPorDepartamento');
+
+
+        ///Subir Documento////
+        Route::post('documentos/categorizacion/documento/subir', [CategorizacionController::class, 'subirDocumento'])->name('documento.subir');
+        Route::get('/proyecto/reporte/pdf', [CategorizacionController::class, 'exportarPDF'])->name('reporte.pdf');
+
+
+
+        Route::get('/proyecto/categorizacion/index', [CategorizacionController::class, 'ViewProyectosCategorizacion'])->name('categorizacion.generales-index');
+        Route::get('/proyecto/categorizacion/index/generales/{proceso?}/{idProyecto?}', [CategorizacionController::class, 'FormDatosGeneralesCategorizacion'])->name('categorizacion.generales-form');
+
+        //gestionTitularesProyecto
+        Route::get('/proyecto/categorizacion/titularidad/{idProyecto?}',[CategorizacionController::class, 'obtenerTitularesPorUsuario'])->name('agregar.titularidad');
+        Route::get('/proyecto/categorizacion/save/titularidad',[CategorizacionController::class, 'guardarTitularProyecto'])->name('guardar.titularidad');
+
+        ////////////-------------------------------CATEGORIZACION---------------------------------------////////////
 
 });
 
