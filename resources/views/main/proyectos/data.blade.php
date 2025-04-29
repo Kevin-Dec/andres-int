@@ -31,6 +31,8 @@
         <td>
             @if($dat->PROY_ITEM_VUC !=null)
                 <h3><span class="badge bg-secondary">DTC</h3>
+            @elseif ($dat->CATEGORIZACION == 1)
+                 <h3><span class="badge heartBeat text-white" style="height:35px; background-color:#030F4F">NUEVA<br>CATEGORIZACION</h3>
             @else
                 <h3><span class="badge bg-info">SISTEMA</h3>
             @endif
