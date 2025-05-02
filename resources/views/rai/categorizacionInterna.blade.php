@@ -5,44 +5,142 @@
 </div>
 @endsection
 @section("scripts")
-<script src="{{ asset("js/index.js") }}" type="text/javascript"></script>
-<script>
-    function redirigirMapa() {
-        const coorTexto = document.getElementById('CoorProyecto').innerText.trim();
+        <script src="{{ asset("js/index.js") }}" type="text/javascript"></script>
+        <script>
+            function redirigirMapa() {
+                const coorTexto = document.getElementById('CoorProyecto').innerText.trim();
 
-        if (!coorTexto) {
-            alert('No hay coordenadas disponibles.');
-            return;
-        }
+                if (!coorTexto) {
+                    alert('No hay coordenadas disponibles.');
+                    return;
+                }
 
-        const coordenadas = coorTexto
-            .replaceAll('(', '')
-            .replaceAll(')', '')
-            .split(',')
-            .map(coord => coord.trim());
+                const coordenadas = coorTexto
+                    .replaceAll('(', '')
+                    .replaceAll(')', '')
+                    .split(',')
+                    .map(coord => coord.trim());
 
-        if (coordenadas.length % 2 !== 0) {
-            alert('Formato de coordenadas inválido.');
-            return;
-        }
+                if (coordenadas.length % 2 !== 0) {
+                    alert('Formato de coordenadas inválido.');
+                    return;
+                }
 
-        const pares = [];
-        for (let i = 0; i < coordenadas.length; i += 2) {
-            const lat = coordenadas[i];
-            const lng = coordenadas[i + 1];
-            pares.push(`${lng},${lat}`);
-        }
+                const pares = [];
+                for (let i = 0; i < coordenadas.length; i += 2) {
+                    const lat = coordenadas[i];
+                    const lng = coordenadas[i + 1];
+                    pares.push(`${lng},${lat}`);
+                }
 
-        const wherestr = pares.join(',');
-        const url = `https://visorsima.ambiente.gob.sv/map?wherestr=${wherestr}&gtype=polygon`;
+                const wherestr = pares.join(',');
+                const url = `https://visorsima.ambiente.gob.sv/map?wherestr=${wherestr}&gtype=polygon`;
 
-        window.open(url, '_blank');
-    }
-    </script>
+                window.open(url, '_blank');
+            }
+            </script>
 
+
+        <script>
+            $(document).ready(function () {
+            $('#formSubirDocumento').on('submit', function (e) {
+                e.preventDefault();
+
+                const formData = new FormData(this);
+
+                $.ajax({
+                    url: $(this).attr('action'),
+                    method: 'POST',
+                    data: formData,
+                    contentType: false,
+                    processData: false,
+                    beforeSend: function () {
+
+                        $('#formSubirDocumento button[type="submit"]').prop('disabled', true).text('Subiendo...');
+                    },
+                    success: function (response) {
+
+                        $('#modalSubirDocumento').modal('hide');
+
+                        $('#bodyContent').html(response);
+                        $('body').css('overflow', 'auto');
+                        Swal.fire({
+                                title: 'Guardado',
+                                text: '¡Documento guardado con éxito!',
+                                icon: 'success'
+                        });
+
+                    },
+                    error: function (xhr) {
+                        console.error(xhr);
+                        alert('Ocurrió un error al subir el archivo.');
+                    },
+                    complete: function () {
+                        $('#formSubirDocumento button[type="submit"]').prop('disabled', false).text('Subir');
+                    }
+                });
+            });
+
+            const modal = document.getElementById('modalSubirDocumento');
+            modal.addEventListener('show.bs.modal', function (event) {
+                const button = event.relatedTarget;
+
+                /*        // Limpiar campos del formulario
+                document.getElementById('identificador').value = '';
+                document.getElementById('tipo').value = '';
+                document.getElementById('archivo').value = ''; // input type="file"
+                document.getElementById('comentario').value = ''; // textarea u otro campo para comentarios
+                document.getElementById('codigoDocumento').textContent = '';
+                document.getElementById('nombreDocumento').textContent = '';*/
+
+                const docCatId = button.getAttribute('data-identificador') || '';
+                const tipo = button.getAttribute('data-tipo') || '';
+                const tipoDocumento = button.getAttribute('data-codigo') || '';
+                const nombreDocumento = button.getAttribute('data-nombredoc') || '';
+
+                // Llenamos campos del modal
+                document.getElementById('identificador').value = docCatId;
+                document.getElementById('tipo').value = tipo;
+                document.getElementById('codigoDocumento').textContent = tipoDocumento;
+                document.getElementById('nombreDocumento').textContent = nombreDocumento;
+
+            });
+           });
+        </script>
+        <script>
+            function confirmarPresentacion(url) {
+                Swal.fire({
+                    title: '¿Está seguro?',
+                    text: 'Al presentar la documentación, el estado de todos los documentos pasará a "Enviado" y el estado del proyecto cambiará al estado general "Documentos en verificación" , no podrás editar la documentación mientras el proceso esté en verificación.',
+                    icon: 'warning',
+                    showCancelButton: true,
+                    confirmButtonColor: '#3085d6',
+                    cancelButtonColor: '#d33',
+                    confirmButtonText: 'Sí, continuar',
+                    cancelButtonText: 'Cancelar'
+                }).then((result) => {
+                    if (result.isConfirmed) {
+                        LoadingAlert();
+                        $.ajax({
+                            url: url,
+                            method: 'GET',
+                            success: function (response) {
+                            Swal.close();
+                            $('#bodyContent').html(response);
+                            $('body').css('overflow', 'auto');
+
+                            },
+                            error: function () {
+                                Swal.fire('Error', 'Ocurrió un problema al procesar la solicitud.', 'error');
+                            }
+                        });
+                    }
+                });
+            }
+        </script>
 @endsection
-@section('content')
 
+@section('content')
 
 <div  class="card shadow" style="min-height: 150px;">
     <div class="col-12 row p-3">
@@ -123,6 +221,11 @@
                     <a href="{{ route('reporte.pdf')}}" class="btn text-white heartBeat"  target="_blank" style="padding-bottom: 10px;border-radius:20px;background-color: #030F4F">
                         <i class="fas fa-file-pdf"></i> Descargar Reporte
                     </a>
+                    @if($seguimientoCategorizacion->PRESENTAR_INFORMACION == 1 && $datosGenerales->ESTP_ID == 2)
+                        <button hidden class="btn btn-success text-white rounded-3 heartBeat" style="border-radius: 20px;"
+                            onclick="confirmarPresentacion('{{ route('presentar.info') }}')">Presentar<br>información
+                        </button>
+                    @endif
                 </div>
             </div>&nbsp;&nbsp;
             <hr class="sidebar-divider colorSea col-12 justify-content-start m-0">
@@ -138,8 +241,8 @@
                             <h6 class="card-title mt-3">Indice de la Naturaleza de la Actividad</h6>
                             <p class="card-text" style="color: #030F4F">INA</p>
                             <div class="col-md-6 mb-3">
-                                @if ($seguimientoCategorizacion == 0)
-                                    <button class="btn sidenav-dark text-white" style="border-radius: 20px"
+                                @if ($seguimientoCategorizacion->ASIGNACION_TITULAR == 0)
+                                    <button hidden class="btn sidenav-dark text-white" style="border-radius: 20px"
                                         onclick="LoadPage('{{route('cargar-escenarios-ina')}}')">Editar
                                     </button>
                                 @endif
@@ -183,8 +286,8 @@
                             <h5 class="card-title mt-3">Indice de Potencial de Impacto Ambiental</h5>
                             <p class="card-text" style="color: #030F4F">PIA</p>
                             <div class="col-md-6 mb-3">
-                                @if ($seguimientoCategorizacion == 0)
-                                    <button class="btn sidenav-dark text-white" style="border-radius:20px"
+                                @if ($seguimientoCategorizacion->ASIGNACION_TITULAR == 0)
+                                    <button hidden class="btn sidenav-dark text-white" style="border-radius:20px"
                                     onclick="LoadPage('{{route('pia.index')}}')">Editar
                                     </button>
                                 @endif
@@ -229,10 +332,16 @@
                             <h5 class="card-title mt-3">Categorización Ambiental de proyecto</h5>
                             <p class="card-text" style="color: #030F4F">Categoría</p>
                             <div class="col-md-6 mb-3">
-                                @if ($seguimientoCategorizacion == 0)
-                                    <button class="btn btn-success text-white rounded-3" style="border-radius: 20px"
+                                @if ($seguimientoCategorizacion->ASIGNACION_TITULAR == 0)
+                                    <button hidden class="btn btn-success text-white rounded-3" style="border-radius: 20px"
                                         onclick="MakeRequestData('{{route('agregar.titularidad', [0])}}', '#modal-content', true, '#BigModalInfo')">Continuar
                                         proceso
+                                    </button>
+                                @endif
+
+                                @if($seguimientoCategorizacion->PRESENTAR_INFORMACION == 1 && $datosGenerales->ESTP_ID == 2)
+                                    <button hidden class="btn btn-success text-white rounded-3 heartBeat" style="border-radius: 20px;"
+                                       onclick="confirmarPresentacion('{{ route('presentar.info') }}')">Presentar <br>información
                                     </button>
                                 @endif
                             </div>
@@ -255,28 +364,42 @@
             <div class="card-body p-3">
                 <!-- Inicio de las pestañas -->
                 <ul class="nav nav-tabs" id="myTab" role="tablist">
-                    <li hidden class="nav-item" role="presentation">
-                        <button class="nav-link active" id="detalle-tab" style="color: #030F4F" data-bs-toggle="tab"
+                    <li class="nav-item d-none" role="presentation">
+                        <button class="nav-link" id="detalle-tab" style="color: #030F4F" data-bs-toggle="tab"
                             data-bs-target="#detalle" type="button" role="tab" aria-controls="detalle"
-                            aria-selected="true"><strong>Información general del proyecto</strong>
+                            aria-selected="true"><strong>Información general <br> del proyecto</strong>
                         </button>
                     </li>
                     <li class="nav-item" role="presentation">
-                        <button class="nav-link" id="reporte-tab" style="color: #030F4F" data-bs-toggle="tab" data-bs-target="#reporte"
-                            type="button" role="tab" aria-controls="reporte" aria-selected="false"><strong>Detalle de indices</strong>
+                        <button class="nav-link active" id="reporte-tab" style="color: #030F4F" data-bs-toggle="tab" data-bs-target="#reporte"
+                            type="button" role="tab" aria-controls="reporte" aria-selected="false"><strong>Detalle <br> de indices</strong>
                         </button>
                     </li>
                     <li class="nav-item" role="presentation">
                         <button class="nav-link" id="documentos-tab" style="color: #030F4F" data-bs-toggle="tab"
                             data-bs-target="#documentos" type="button" role="tab" aria-controls="documentos"
-                            aria-selected="false"><strong>Documentacion técnica requerida</strong>
+                            aria-selected="false"><strong>Documentacion técnica <br> requerida</strong>
+                        </button>
+                    </li>
+
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="requisitos-tab" style="color: #030F4F" data-bs-toggle="tab"
+                            data-bs-target="#requisitos" type="button" role="tab" aria-controls="requisitos"
+                            aria-selected="false"><strong>Requisitos Legales <br> y Factibilidades</strong>
+                        </button>
+                    </li>
+
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="estudio-tab" style="color: #030F4F" data-bs-toggle="tab"
+                            data-bs-target="#estudio" type="button" role="tab" aria-controls="estudio"
+                            aria-selected="false"><strong>Estudio de Impacto <br> Ambiental</strong>
                         </button>
                     </li>
                 </ul>
                 <!-- Contenido de las pestañas -->
                 <div class="tab-content" id="myTabContent">
                     <!-- Pestaña: Detalle del Proyecto -->
-                    <div hidden class="tab-pane fade" id="detalle" role="tabpanel"
+                    <div class="tab-pane fade show" id="detalle" role="tabpanel"
                         aria-labelledby="detalle-tab">
                         <div class="row">
                             <div class="d-flex justify-content-between">
@@ -285,7 +408,7 @@
                                 </div>
                             </div>
                             <div class="d-flex justify-content-end me-2">
-                                @if ($seguimientoCategorizacion == 0)
+                                @if ($seguimientoCategorizacion->ASIGNACION_TITULAR == 0)
                                 <button class="btn sidenav-dark text-white" style="border-radius: 20px;margin-top:7px;margin-bottom:7px"
                                     onclick="LoadPage('{{route('categorizacion.generales-form' ,[2,$datosGenerales->PROY_ID])}}')">
                                     Editar
@@ -314,7 +437,12 @@
                                                 </div>
                                                 <div class="mb-2">
                                                     <span class="fw-bold fs-5">Identificador:</span>&nbsp;
-                                                    PROY-{{ $datosGenerales->PROY_ID }}
+                                                    @if ($seguimientoCategorizacion->ASIGNACION_TITULAR == 0)
+                                                       PROY-{{ $datosGenerales->PROY_ID }}
+                                                    @else
+                                                        {{$datosGenerales->PROY_INICIALIDENTIFICADOR}}{{$datosGenerales->PROY_IDENTIFICADOR}}-{{$datosGenerales->PROY_ANIOIDENTIFICADOR}}
+                                                    @endif
+
                                                 </div>
                                                 <div class="mb-2">
                                                     <span class="fw-bold fs-5">Monto:</span>&nbsp; $
@@ -523,6 +651,64 @@
                                         <div class="actividad">
                                             <div class="actividad-header border-bottom pb-2 mb-3">
                                                 <strong class="fs-5" style="color: #030F4F">ASPECTO: {{ $aspecto }}</strong>
+                                                @if ($seguimientoCategorizacion->ASIGNACION_TITULAR == 1)
+                                                        {{-- Acciones --}}
+                                                        <div  class="d-flex align-items-center gap-3 mt-3 mt-md-0">
+                                                            @php
+                                                              $idAsam = $items->first()->ID_ASAM ?? null;
+                                                              $estadoDoc = $items->first()->ID_ESTADO_DOC ?? null;
+                                                            @endphp
+                                                            {{-- Botón subir --}}
+                                                            @if($estadoDoc !==3 && $estadoDoc !==5)
+                                                                <button  class="btn btn-success d-none d-flex align-items-center gap-2 px-3 py-2 text-white" style="background-color: #030F4F; border-radius:20px"
+                                                                        data-bs-toggle="modal"
+                                                                        data-bs-target="#modalSubirDocumento"
+                                                                        data-identificador="{{$idAsam}}"
+                                                                        data-tipo = "1"
+                                                                        data-codigo="Documentación"
+                                                                        data-nombredoc="{{$aspecto}}">
+                                                                        <i class="fas fa-cloud-upload-alt"></i>
+                                                                    <span>Subir</span>
+                                                                </button>
+                                                            @endif
+
+                                                            {{-- Botón ver archivo --}}
+                                                            @if ($estadoDoc !=1)
+                                                                <a href="{{ route('show.document', ['identificador' => $idAsam, 'tipo' => 1]) }}"
+                                                                    target="_blank"
+                                                                    class="btn btn-dark  d-flex align-items-center gap-2 px-3 py-2"
+                                                                    title="Ver documento"
+                                                                    style="color: white;border-radius:20px">
+                                                                    <i class="fas fa-eye"></i>
+                                                                    <span>Ver</span>
+                                                                </a>
+                                                            @endif
+
+
+
+                                                            {{-- Estado --}}
+                                                            @php
+                                                                $estado = match((int) ($estadoDoc ?? 1)) {
+                                                                    4 => 'Rechazado',
+                                                                    5 => 'Aprobado',
+                                                                    3 => 'Enviado',
+                                                                    2 => 'Cargado',
+                                                                    default => 'Pendiente',
+                                                                };
+                                                                $badgeClass = match($estado) {
+                                                                    'Aprobado' => 'success',
+                                                                    'Enviado' => 'primary',
+                                                                    'Rechazado' => 'danger',
+                                                                    'Cargado' => 'info',
+                                                                    default => 'warning',
+                                                                };
+                                                            @endphp
+                                                            <span class="badge bg-{{ $badgeClass }} fw-normal px-3 py-2">
+                                                                {{ $estado }}
+                                                            </span>
+
+                                                        </div>
+                                                        @endif
                                             </div>
 
                                             <div class="actividad-body d-flex flex-column gap-3">
@@ -538,45 +724,81 @@
                                                                 {{ $item->NOMBRE_DOCUMENTO }}
                                                             </span>
                                                         </div>
+                                                    </div>
+                                                @endforeach
+                                            </div>
+                                        </div>
+                                    </div>
+                                @empty
+                                    @if ($seguimientoCategorizacion->ASIGNACION_TITULAR == 0)
+                                       <div class="alert alert-warning">La documentación técnica se calculará al asignar la titularidad al proyecto</div>
+                                    @else
+                                        <div class="alert alert-warning">No hay documentos técnicos requeridos para este proyecto.</div>
+                                    @endif
+                                @endforelse
 
-                                                        @if ($seguimientoCategorizacion == 1)
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Pestaña: Requisitos legales y factibilidades -->
+                    <div class="tab-pane fade" id="requisitos" role="tabpanel" aria-labelledby="requisitos-tab">
+                        <div class="row">
+                            <div class="col-12">
+                                    @forelse ($requisitosLegalesFactibilidades as $tipoDocumento => $items)
+                                    <div class="mb-5 p-3 bg-white rounded-4 shadow-sm">
+                                        <div class="actividad">
+                                            <div class="actividad-header border-bottom pb-2 mb-3">
+                                                <strong class="fs-5" style="color: #030F4F">REQUISITO: {{ $tipoDocumento }}</strong>
+                                                @if ($seguimientoCategorizacion->ASIGNACION_TITULAR == 1)
                                                         {{-- Acciones --}}
-                                                        <div  class="d-flex align-items-center gap-3 mt-3 mt-md-0 d-none">
-
+                                                        <div  class="d-flex align-items-center gap-3 mt-3 mt-md-0">
+                                                            @php
+                                                              $idTipoDocCate = $items->first()->ID_TIPO_DOC_CATE ?? null;
+                                                              $estadoDocumento = $items->first()->ID_ESTADO_DOC ?? null;
+                                                            @endphp
                                                             {{-- Botón subir --}}
-                                                            <button class="btn btn-success rounded-pill d-flex align-items-center gap-2 px-3 py-2"
+                                                            @if ($estadoDocumento !=3 && $estadoDocumento !=5)
+                                                                <button class="btn btn-success d-none d-flex align-items-center gap-2 px-3 py-2 text-white" style="background-color: #030F4F;border-radius:20px"
                                                                     data-bs-toggle="modal"
                                                                     data-bs-target="#modalSubirDocumento"
-                                                                    data-doc-cat-id="{{ $item->DOC_CAT_ID ?? '' }}"
-                                                                    data-doc-id="{{ $item->ID_DOCAT ?? '' }}"
-                                                                    data-codigo="{{ $item->CODIGO }}"
-                                                                    data-nombredoc="{{$item->NOMBRE_DOCUMENTO}}">
-                                                                <i class="bi bi-cloud-arrow-up-fill"></i>
-                                                                <span>Subir</span>
-                                                            </button>
+                                                                    data-identificador="{{$idTipoDocCate}}"
+                                                                    data-tipo = "2"
+                                                                    data-codigo="Documentación"
+                                                                    data-nombredoc="{{$tipoDocumento}}">
+                                                                    <i class="fas fa-cloud-upload-alt"></i>
+                                                                    <span>Subir</span>
+                                                                </button>
+                                                            @endif
+
 
                                                             {{-- Botón ver archivo --}}
-                                                            <a href="{{ $item->RUTA_ARCHIVO ?? '#' }}"
-                                                            target="_blank"
-                                                            class="btn btn-outline-secondary rounded-pill d-flex align-items-center gap-2 px-3 py-2 @if(empty($item->RUTA_ARCHIVO)) disabled @endif"
-                                                            title="Ver documento">
-                                                                <i class="bi bi-file-earmark-pdf-fill text-danger"></i>
-                                                                <span>Ver</span>
-                                                            </a>
+                                                            @if ($estadoDocumento !=1)
+                                                                <a href="{{ route('show.document', ['identificador' => $idTipoDocCate , 'tipo' => 2]) }}"
+                                                                    target="_blank"
+                                                                    class="btn btn-dark  d-flex align-items-center gap-2 px-3 py-2"
+                                                                    title="Ver documento"
+                                                                    style="color: white; border-radius:20px">
+                                                                    <i class="fas fa-eye"></i>
+                                                                    <span>Ver</span>
+                                                                </a>
+                                                            @endif
 
                                                             {{-- Estado --}}
                                                             @php
-                                                                $estado = match((int) ($item->ESTADO ?? 1)) {
-                                                                    4 => 'Aprobado',
-                                                                    3 => 'Rechazado',
-                                                                    2 => 'Enviado',
+                                                                $estado = match((int) ($estadoDocumento ?? 1)) {
+                                                                    4 => 'Rechazado',
+                                                                    5 => 'Aprobado',
+                                                                    3 => 'Enviado',
+                                                                    2 => 'Cargado',
                                                                     default => 'Pendiente',
                                                                 };
                                                                 $badgeClass = match($estado) {
                                                                     'Aprobado' => 'success',
                                                                     'Enviado' => 'primary',
                                                                     'Rechazado' => 'danger',
-                                                                    default => 'warning'
+                                                                    'Cargado' => 'info',
+                                                                    default => 'warning',
                                                                 };
                                                             @endphp
                                                             <span class="badge bg-{{ $badgeClass }} fw-normal px-3 py-2">
@@ -584,52 +806,98 @@
                                                             </span>
                                                         </div>
                                                         @endif
-
-                                                    </div>
-                                                @endforeach
                                             </div>
                                         </div>
                                     </div>
                                 @empty
-                                    <div class="alert alert-warning">No se encontraron documentos para este proyecto.</div>
+                                    @if ($seguimientoCategorizacion->ASIGNACION_TITULAR == 0)
+                                       <div class="alert alert-warning">La documentación legal se calculará al asignar la titularidad al proyecto</div>
+                                    @else
+                                        <div class="alert alert-warning">Las factibilidades e información Legal no son requisitos para este proyecto.</div>
+                                    @endif
                                 @endforelse
 
-                                    <!-- Modal Subir Documento -->
-                                    <div class="modal fade" id="modalSubirDocumento" tabindex="-1" aria-labelledby="modalSubirDocumentoLabel" aria-hidden="true" data-bs-backdrop="false">
-                                        <div class="modal-dialog modal-dialog-centered modal-lg">
-                                            <form id="formSubirDocumento" method="POST" action="{{ route('documento.subir') }}" enctype="multipart/form-data" class="modal-content border-0 shadow-lg rounded-4">
-                                                @csrf
-                                                <div class="modal-header bg-white border-bottom rounded-top-4 py-3 px-4">
-                                                    <div class="w-100">
-                                                        <h5 class="text-primary fw-bold mb-1" id="modalSubirDocumentoLabel">
-                                                            <span id="codigoDocumento" class="badge bg-primary fs-6 px-3 py-2">CODIGO</span> &rarr; <span id="nombreDocumento">NOMBRE_DOCUMENTO</span>
-                                                        </h5>
-                                                    </div>
-                                                    <button type="button" class="btn-close ms-3" data-bs-dismiss="modal" aria-label="Cerrar"></button>
-                                                </div>
+                            </div>
+                        </div>
+                    </div>
 
-                                                <div class="modal-body bg-light rounded-bottom-4 px-4 py-4">
-                                                    <input type="hidden" name="doc_cat_id" id="doc_cat_id">
-                                                    <input type="hidden" name="doc_id" id="docId">
+                    <!-- Pestaña: Estudio de impacto ambiental -->
+                    <div class="tab-pane fade" id="estudio" role="tabpanel" aria-labelledby="estudio-tab">
+                        <div class="row">
+                            <div class="col-12">
+                                    @forelse ($estudioImpactoAmbiental as $estudio => $items)
+                                    <div class="mb-5 p-3 bg-white rounded-4 shadow-sm">
+                                        <div class="actividad">
+                                            <div class="actividad-header border-bottom pb-2 mb-3">
+                                                <strong class="fs-5" style="color: #030F4F">REQUISITO: {{ $estudio }}</strong>
+                                                @if ($seguimientoCategorizacion->ASIGNACION_TITULAR == 1)
+                                                        {{-- Acciones --}}
+                                                        <div  class="d-flex align-items-center gap-3 mt-3 mt-md-0">
 
-                                                    <div class="mb-3">
-                                                        <label for="archivo" class="form-label fw-semibold" style="color: #030F4F">Seleccionar archivo (PDF)</label>
-                                                        <input type="file" class="form-control border-1 shadow-sm" name="archivo" accept="application/pdf" required>
-                                                    </div>
+                                                            @php
+                                                              $idTipoDocCate = $items->first()->ID_TIPO_DOC_CATE ?? null;
+                                                              $estadoImpacto = $items->first()->ID_ESTADO_DOC ?? null;
+                                                            @endphp
+                                                            {{-- Botón subir --}}
+                                                            @if ($estadoImpacto !=3 && $estadoImpacto !=5)
+                                                                <button  class="btn btn-success d-flex align-items-center gap-2 px-3 py-2 text-white d-none" style="background-color: #030F4F;border-radius:20pboe"
+                                                                        data-bs-toggle="modal"
+                                                                        data-bs-target="#modalSubirDocumento"
+                                                                        data-identificador="{{$idTipoDocCate}}"
+                                                                        data-tipo = "3"
+                                                                        data-codigo="Documentación"
+                                                                        data-nombredoc="{{$tipoDocumento}}">
+                                                                        <i class="fas fa-cloud-upload-alt"></i>
+                                                                    <span>Subir</span>
+                                                                </button>
+                                                            @endif
 
-                                                    <div class="mb-3">
-                                                        <label for="comentario" class="form-label fw-semibold" style="color: #030F4F">Comentarios :</label>
-                                                        <textarea type="text" class="form-control border-1 shadow-sm" name="comentario" id="comentario" cols="30" rows="6"></textarea>
-                                                    </div>
-                                                </div>
 
-                                                <div class="modal-footer bg-white border-0 rounded-bottom-4 justify-content-end px-4 pb-4">
-                                                    <button type="button" class="btn btn-outline-secondary rounded-pill px-4" data-bs-dismiss="modal">Cancelar</button>
-                                                    <button type="submit" class="btn btn-primary rounded-pill px-4">Subir</button>
-                                                </div>
-                                            </form>
+                                                            {{-- Botón ver archivo --}}
+                                                            @if ($estadoImpacto !=1)
+                                                                <a href="{{ route('show.document', ['identificador' => $idTipoDocCate , 'tipo' => 2]) }}"
+                                                                    target="_blank"
+                                                                    class="btn btn-dark d-flex align-items-center gap-2 px-3 py-2"
+                                                                    title="Ver documento"
+                                                                    style="color: white;border-radius:20px">
+                                                                    <i class="fas fa-eye"></i>
+                                                                    <span>Ver</span>
+                                                                </a>
+                                                            @endif
+
+                                                            {{-- Estado --}}
+                                                            @php
+                                                                $estado = match((int) ($estadoImpacto ?? 1)) {
+                                                                    4 => 'Rechazado',
+                                                                    5 => 'Aprobado',
+                                                                    3 => 'Enviado',
+                                                                    2 => 'Cargado',
+                                                                    default => 'Pendiente',
+                                                                };
+                                                                $badgeClass = match($estado) {
+                                                                    'Aprobado' => 'success',
+                                                                    'Enviado' => 'primary',
+                                                                    'Rechazado' => 'danger',
+                                                                    'Cargado' => 'info',
+                                                                    default => 'warning',
+                                                                };
+                                                            @endphp
+                                                            <span class="badge bg-{{ $badgeClass }} fw-normal px-3 py-2">
+                                                                {{ $estado }}
+                                                            </span>
+                                                        </div>
+                                                        @endif
+                                            </div>
+
                                         </div>
                                     </div>
+                                @empty
+                                    @if ($seguimientoCategorizacion->ASIGNACION_TITULAR == 0)
+                                       <div class="alert alert-warning">El requisito de estudio de Impacto ambiental se calculará al agregar la titularidad al proyecto </div>
+                                    @else
+                                        <div class="alert alert-warning">El estudio de impacto ambiental no es requisito para este proyecto.</div>
+                                    @endif
+                                @endforelse
 
                             </div>
                         </div>
@@ -648,9 +916,9 @@
             <div class="col">
                 <h4 style="color: #030F4F">Actividades seleccionadas</h4>
             </div>
-            <div class="col-auto">
-                @if ($seguimientoCategorizacion == 0)
-                    <button class="btn sidenav-dark text-white" style="border-radius: 20px;margin-top:5px"
+            <div class="col-auto d-none">
+                @if ($seguimientoCategorizacion->ASIGNACION_TITULAR == 0)
+                    <button hidden class="btn sidenav-dark text-white" style="border-radius: 20px;margin-top:5px"
                         onclick="LoadPage('{{route('index_ina')}}')">Editar
                     </button>
                 @endif
@@ -729,7 +997,44 @@
     <p hidden class="text-center" id="CoorProyecto">
         {{ $datosGenerales->PROY_UBICACION}}
     </p>
-</div>
+
+
+    <!-- Modal Subir Documento -->
+    <div class="modal fade" id="modalSubirDocumento" tabindex="-1" aria-labelledby="modalSubirDocumentoLabel" aria-hidden="true" data-bs-backdrop="false">
+        <div class="modal-dialog modal-dialog-centered modal-lg">
+            <form id="formSubirDocumento" method="POST" action="{{ route('documento.subir') }}" enctype="multipart/form-data" class="modal-content border-0 shadow-lg rounded-4">
+                @csrf
+                <div class="modal-header bg-white border-bottom rounded-top-4 py-3 px-4">
+                    <div class="w-100">
+                        <h5 class="text-primary fw-bold mb-1" id="modalSubirDocumentoLabel">
+                            <span id="codigoDocumento" class="badge bg-primary fs-6 px-3 py-2">CODIGO</span> &rarr; <span id="nombreDocumento">NOMBRE_DOCUMENTO</span>
+                        </h5>
+                    </div>
+                    <button type="button" class="btn-close ms-3" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                </div>
+
+                <div class="modal-body bg-light rounded-bottom-4 px-4 py-4">
+                    <input class="d-none" name="tipo" id="tipo">
+                    <input class="d-none" name="identificador" id="identificador">
+
+                    <div class="mb-3">
+                        <label for="archivo" class="form-label fw-semibold" style="color: #030F4F">Seleccionar archivo (PDF,.ZIP,)</label>
+                        <input type="file" class="form-control border-1 shadow-sm" name="archivo" accept="application/pdf" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="comentario" class="form-label fw-semibold" style="color: #030F4F">Comentarios :</label>
+                        <textarea type="text" class="form-control border-1 shadow-sm" name="comentario" id="comentario" cols="30" rows="6"></textarea>
+                    </div>
+                </div>
+
+                <div class="modal-footer bg-white border-0 rounded-bottom-4 justify-content-end px-4 pb-4">
+                    <button type="button" class="btn btn-outline-secondary rounded-pill px-4" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary rounded-pill px-4">Subir</button>
+                </div>
+            </form>
+        </div>
+    </div>
 
 
 <style>
