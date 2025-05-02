@@ -229,6 +229,13 @@ route::group(['prefix'=> 'administrar','middleware' => ['auth','admin' , 'dobleF
         Route::post('documentos/categorizacion/documento/subir', [CategorizacionController::class, 'subirDocumento'])->name('documento.subir');
         Route::get('/proyecto/reporte/pdf', [CategorizacionController::class, 'exportarPDF'])->name('reporte.pdf');
 
+        Route::get('documentos/categorizacion/documento/verDocumento/{identificador?}/{tipo?}', [CategorizacionController::class, 'showDocument'])->name('show.document');
+
+        Route::get('generadorDocumentos/{idProyecto?}/{categoria?}/{evaluacion?}', [CategorizacionController::class, 'generarDocumentacionTecnica'])->name('generar_documentos');
+
+        //presentar informacion ambiental
+        Route::get('/proyecto/categorizacion/presentar/informacion/ambiental', [CategorizacionController::class, 'presentarDocumentacion'])->name('presentar.info');
+
 
 
         Route::get('/proyecto/categorizacion/index', [CategorizacionController::class, 'ViewProyectosCategorizacion'])->name('categorizacion.generales-index');
