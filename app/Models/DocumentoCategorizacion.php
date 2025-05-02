@@ -15,12 +15,8 @@ class DocumentoCategorizacion extends Model {
     protected $fillable = [
         'PROY_ID',
         'EVAL_ID',
-        'ID_ESCENARIO',
         'ID_ASAM',
-        'LETRA',
-        'ID_DOCAT',
-        'CODIGO',
         'RUTA_ARCHIVO',
-        'ESTADO'
+        'ID_ESTADO_DOC'
     ];
 }
