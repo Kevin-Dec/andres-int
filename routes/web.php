@@ -245,6 +245,15 @@ route::group(['prefix'=> 'administrar','middleware' => ['auth','admin' , 'dobleF
         Route::get('/proyecto/categorizacion/titularidad/{idProyecto?}',[CategorizacionController::class, 'obtenerTitularesPorUsuario'])->name('agregar.titularidad');
         Route::get('/proyecto/categorizacion/save/titularidad',[CategorizacionController::class, 'guardarTitularProyecto'])->name('guardar.titularidad');
 
+
+        //Ventanilla verificación documentos
+        Route::get('/proyecto/ventanilla/verificacion/documentos', [VentanillaController::class, 'indexVentanillaCategorizacion'])->name('ventanilla_verificacion.index');
+        Route::get('/proyecto/ventanilla/buscar-en-ventanilla-categorizacion/{palabra?}', [VentanillaController::class, 'BuscarCategorizacion'])->name('buscar-ventanilla-categorizacion');
+        Route::get('/proyecto/ventanilla/documentos/verificacion/{idProyecto?}', [VentanillaController::class, 'getVistaDocumentosCategorizacion'])->name('documentos.proyecto');
+        Route::post('documentos/categorizacion/documento/observar', [VentanillaController::class, 'observarDocumento'])->name('documento.observar');
+
+        Route::post('documentos/categorizacion/documento/notificar/observaciones', [VentanillaController::class, 'notificarObservacionesUsuario'])->name('notificar.observaciones-documentacion');
+        Route::post('documentos/categorizacion/documento/notificar/aprobacion/documentos', [VentanillaController::class, 'notificarProcesoEvaluacionUsuario'])->name('notificar.aprobacion-documentacion');
         ////////////-------------------------------CATEGORIZACION---------------------------------------////////////
 
 });

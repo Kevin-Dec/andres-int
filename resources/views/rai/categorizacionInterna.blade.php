@@ -107,6 +107,66 @@
             });
            });
         </script>
+
+        <script>
+            $(document).ready(function () {
+            $('#modalObservarDocumento').on('submit', function (e) {
+                e.preventDefault();
+
+                const formData = new FormData(this);
+
+                $.ajax({
+                    url: $(this).attr('action'),
+                    method: 'POST',
+                    data: formData,
+                    contentType: false,
+                    processData: false,
+                    beforeSend: function () {
+
+                        $('#modalObservarDocumento button[type="submit"]').prop('disabled', true).text('Guardando...');
+                    },
+                    success: function (response) {
+
+                        $('#modalObservarDocumento').modal('hide');
+
+                        $('#bodyContent').html(response);
+                        $('body').css('overflow', 'auto');
+                        Swal.fire({
+                                title: 'Guardado',
+                                text: '¡Documento guardado con éxito!',
+                                icon: 'success'
+                        });
+
+                    },
+                    error: function (xhr) {
+                        console.error(xhr);
+                        alert('Ocurrió un error al subir el archivo.');
+                    },
+                    complete: function () {
+                        $('#modalObservarDocumento button[type="submit"]').prop('disabled', false).text('Guardar');
+                    }
+                });
+            });
+
+            const modal = document.getElementById('modalObservarDocumento');
+            modal.addEventListener('show.bs.modal', function (event) {
+                const button = event.relatedTarget;
+
+                const docCatId = button.getAttribute('data-identificador') || '';
+                const tipo = button.getAttribute('data-tipo') || '';
+                const tipoDocumento = button.getAttribute('data-codigo') || '';
+                const nombreDocumento = button.getAttribute('data-nombredoc') || '';
+
+                // Llenamos campos del modal
+                document.getElementById('identificador').value = docCatId;
+                document.getElementById('tipo').value = tipo;
+                document.getElementById('codigoDocumentoObservar').textContent = tipoDocumento;
+                document.getElementById('nombreDocumentoObservar').textContent = nombreDocumento;
+
+            });
+        });
+        </script>
+
         <script>
             function confirmarPresentacion(url) {
                 Swal.fire({
@@ -128,6 +188,80 @@
                             Swal.close();
                             $('#bodyContent').html(response);
                             $('body').css('overflow', 'auto');
+
+                            },
+                            error: function () {
+                                Swal.fire('Error', 'Ocurrió un problema al procesar la solicitud.', 'error');
+                            }
+                        });
+                    }
+                });
+            }
+
+
+            function Aprobar(url) {
+                Swal.fire({
+                    title: '¿Está seguro?',
+                    text: 'Al aprobar la documentación, el proyecto pasará al proceso de evaluación ambiental y se le enviará un correo de confirmación al titular',
+                    icon: 'warning',
+                    showCancelButton: true,
+                    confirmButtonColor: '#3085d6',
+                    cancelButtonColor: '#d33',
+                    confirmButtonText: 'Sí, continuar',
+                    cancelButtonText: 'Cancelar'
+                }).then((result) => {
+                    if (result.isConfirmed) {
+                        LoadingAlert();
+                        $.ajax({
+                            url: url,
+                            method: 'GET',
+                            success: function (response) {
+                            Swal.close();
+                            $('#bodyContent').html(response);
+                            $('body').css('overflow', 'auto');
+
+                            Swal.fire({
+                                title: 'Éxito',
+                                text: '¡Proceso realizado correctamente!',
+                                icon: 'success'
+                             });
+
+                            },
+                            error: function () {
+                                Swal.fire('Error', 'Ocurrió un problema al procesar la solicitud.', 'error');
+                            }
+                        });
+                    }
+                });
+            }
+
+
+            function Rechazar(url) {
+                Swal.fire({
+                    title: '¿Está seguro?',
+                    text: 'Al rechazar la documentación, se le enviará un correo al usuario con las observaciones y se le habilitará el espacio de documentos rechazados para volver a cargarlos.',
+                    icon: 'warning',
+                    showCancelButton: true,
+                    confirmButtonColor: '#3085d6',
+                    cancelButtonColor: '#d33',
+                    confirmButtonText: 'Sí, continuar',
+                    cancelButtonText: 'Cancelar'
+                }).then((result) => {
+                    if (result.isConfirmed) {
+                        LoadingAlert();
+                        $.ajax({
+                            url: url,
+                            method: 'GET',
+                            success: function (response) {
+                            Swal.close();
+                            $('#bodyContent').html(response);
+                            $('body').css('overflow', 'auto');
+
+                            Swal.fire({
+                                title: 'Éxito',
+                                text: '¡Proceso realizado correctamente!',
+                                icon: 'success'
+                             });
 
                             },
                             error: function () {
@@ -218,7 +352,20 @@
                 </div>
 
                 <div class="font-weight-bold justify-content-end">
-                    <a href="{{ route('reporte.pdf')}}" class="btn text-white heartBeat"  target="_blank" style="padding-bottom: 10px;border-radius:20px;background-color: #030F4F">
+
+                    @if( $datosGenerales->ESTP_ID == 3)
+
+                        <button  class="btn btn-success text-white rounded-3" style="border-radius: 20px;"
+                            onclick="Aprobar('{{ route('notificar.aprobacion-documentacion') }}')">Aprobar
+                        </button>&nbsp;
+
+                        <button class="btn btn-danger text-white rounded-3" style="border-radius: 20px;"
+                            onclick="Rechazar('{{ route('notificar.observaciones-documentacion') }}')">Rechazar
+                        </button>
+
+                    @endif
+
+                    <a href="{{ route('reporte.pdf')}}" class="btn text-white"  target="_blank" style="padding-bottom: 10px;border-radius:20px;background-color: #030F4F">
                         <i class="fas fa-file-pdf"></i> Descargar Reporte
                     </a>
                     @if($seguimientoCategorizacion->PRESENTAR_INFORMACION == 1 && $datosGenerales->ESTP_ID == 2)
@@ -672,6 +819,20 @@
                                                                 </button>
                                                             @endif
 
+                                                            @if ($estadoDoc ==3)
+                                                                <button  class="btn btn-warning d-flex align-items-center gap-2 px-3 py-2 text-white" style="border-radius:20px"
+                                                                        data-bs-toggle="modal"
+                                                                        data-bs-target="#modalObservarDocumento"
+                                                                        data-identificador="{{$idAsam}}"
+                                                                        data-tipo = "1"
+                                                                        data-codigo="Documentación"
+                                                                        data-nombredoc="{{$aspecto}}">
+                                                                        <i class="fas fa-clipboard-check"></i>
+
+                                                                    <span>Observar</span>
+                                                                </button>
+                                                            @endif
+
                                                             {{-- Botón ver archivo --}}
                                                             @if ($estadoDoc !=1)
                                                                 <a href="{{ route('show.document', ['identificador' => $idAsam, 'tipo' => 1]) }}"
@@ -771,6 +932,19 @@
                                                                 </button>
                                                             @endif
 
+                                                            @if ($estadoDocumento ==3)
+                                                                <button class="btn btn-warning d-flex align-items-center gap-2 px-3 py-2 text-white" style="border-radius:20px"
+                                                                    data-bs-toggle="modal"
+                                                                    data-bs-target="#modalObservarDocumento"
+                                                                    data-identificador="{{$idTipoDocCate}}"
+                                                                    data-tipo = "2"
+                                                                    data-codigo="Documentación"
+                                                                    data-nombredoc="{{$tipoDocumento}}">
+                                                                    <i class="fas fa-clipboard-check"></i>
+                                                                    <span>Observar</span>
+                                                                </button>
+                                                            @endif
+
 
                                                             {{-- Botón ver archivo --}}
                                                             @if ($estadoDocumento !=1)
@@ -852,6 +1026,18 @@
                                                                 </button>
                                                             @endif
 
+                                                            @if($estadoImpacto ==3)
+                                                                <button  class="btn btn-warning d-flex align-items-center gap-2 px-3 py-2 text-white " style="border-radius:20pboe"
+                                                                        data-bs-toggle="modal"
+                                                                        data-bs-target="#modalObservarDocumento"
+                                                                        data-identificador="{{$idTipoDocCate}}"
+                                                                        data-tipo = "3"
+                                                                        data-codigo="Documentación"
+                                                                        data-nombredoc="{{$tipoDocumento}}">
+                                                                        <i class="fas fa-clipboard-check"></i>
+                                                                    <span>Observar</span>
+                                                                </button
+                                                            @endif
 
                                                             {{-- Botón ver archivo --}}
                                                             @if ($estadoImpacto !=1)
@@ -1036,6 +1222,36 @@
         </div>
     </div>
 
+    <div class="modal fade" id="modalObservarDocumento" tabindex="-1" aria-labelledby="modalObservarDocumentoLabel" aria-hidden="true" data-bs-backdrop="false">
+        <div class="modal-dialog modal-dialog-centered modal-lg">
+            <form id="formObservarDocumento" method="POST" action="{{ route('documento.observar') }}" enctype="multipart/form-data" class="modal-content border-0 shadow-lg rounded-4">
+                @csrf
+                <div class="modal-header bg-white border-bottom rounded-top-4 py-3 px-4">
+                    <div class="w-100">
+                        <h5 class="text-primary fw-bold mb-1" id="modalObservarDocumentoLabel">
+                            <span id="codigoDocumentoObservar" class="badge bg-primary fs-6 px-3 py-2">CODIGO</span> &rarr; <span id="nombreDocumentoObservar">NOMBRE_DOCUMENTO</span>
+                        </h5>
+                    </div>
+                    <button type="button" class="btn-close ms-3" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                </div>
+
+                <div class="modal-body bg-light rounded-bottom-4 px-4 py-4">
+                    <input class="d-none" name="tipo" id="tipo">
+                    <input class="d-none" name="identificador" id="identificador">
+
+                    <div class="mb-3">
+                        <label for="comentario" class="form-label fw-semibold" style="color: #030F4F">Observaciones :</label>
+                        <textarea type="text" class="form-control border-1 shadow-sm" name="observaciones" id="observaciones" cols="30" rows="6" required></textarea>
+                    </div>
+                </div>
+
+                <div class="modal-footer bg-white border-0 rounded-bottom-4 justify-content-end px-4 pb-4">
+                    <button type="button" class="btn btn-outline-secondary  px-4" data-bs-dismiss="modal" style="border-radius: 20px">Cancelar</button>
+                    <button type="submit" class="btn btn-primary  px-4" style="border-radius:20px">Guardar</button>
+                </div>
+            </form>
+        </div>
+    </div>
 
 <style>
 .documento-row {

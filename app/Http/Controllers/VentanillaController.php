@@ -2,20 +2,31 @@
 
 namespace App\Http\Controllers;
 
+use Illuminate\Http\Request;
+
 use App\Models\Documento;
+use App\Models\Proyecto;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Session;
+use App\Models\DocumentoCategorizacion;
+use App\Models\RequisitosDocumentosCategorizacion;
+use App\ClasesExternas\MetodosGenerales;
+use App\Http\Controllers\CategorizacionController;
+use App\Models\Evaluacion;
+use App\Models\Usuario;
+use App\Models\Seguimiento;
 
 class VentanillaController extends Controller
 {
-    public function index(){
+    public function index() {
         $Notificaciones = $this->GetInfo();
         $baseUrl = Session::get('url_docs'). '/PROYECTOS';
         return view('main.ventanilla.index', compact('Notificaciones','baseUrl'));
     }
 
-    private function GetInfo($palabra = ""){
+
+    private function GetInfo($palabra = "") {
         $Info = Documento::join('tipo_documento as td', 'td.TIPD_ID', 'documento.TIPD_ID')
         ->join('evaluacion as e', 'e.eval_id', 'documento.eval_id')->join('categorizacion as c', 'c.CATE_ID', 'e.CATE_ID')
         ->join('proyecto as p', 'p.proy_id', 'e.proy_id')->join('actividad as a' , 'a.ACTI_ID' , 'e.ACTI_ID')
@@ -36,10 +47,228 @@ class VentanillaController extends Controller
         return $Info->paginate(25)->withPath(route('buscar-ventanilla', [$palabra]));
     }
 
-    public function Buscar($palabra = ""){
+    public function Buscar($palabra = "") {
         $Notificaciones = $this->GetInfo($palabra);
         $baseUrl = Session::get('url_docs'). '/PROYECTOS';
         return view('main.ventanilla.viewlist2', compact('Notificaciones', 'baseUrl'));
     }
 
+
+
+//ventanilla nueva categorizacion ambiental
+    public function indexVentanillaCategorizacion() {
+        $proyectos = $this->GetInfoVentanillaCategorizacion();
+        return view('main.ventanilla.ventanilla-categorizacion-index', compact('proyectos'));
+    }
+
+
+    private function GetInfoVentanillaCategorizacion($palabra = "") {
+
+        $Info = Proyecto::join('titular as t', 't.TITU_ID', '=', 'proyecto.TITU_ID')
+            ->where('ESTP_ID', 3)->where('CATEGORIZACION',1)
+            ->select('proyecto.*', 't.*')
+            ->orderBy('PROY_FCREACION', 'asc');
+
+        if ($palabra) {
+            $Info->where(function($query) use ($palabra) {
+                $query->where('PROY_NOMBRE', 'like', "%$palabra%")
+                    ->orWhere(DB::raw("concat(PROY_INICIALIDENTIFICADOR, PROY_IDENTIFICADOR, '-', PROY_ANIOIDENTIFICADOR)"), 'like', "%$palabra%");
+            });
+        }
+
+        return $Info->paginate(25)->withPath(route('buscar-ventanilla-categorizacion', [$palabra]));
+    }
+
+
+    public function BuscarCategorizacion($palabra = "") {
+
+        $proyectos = $this->GetInfoVentanillaCategorizacion($palabra);
+
+        return view('main.ventanilla.ventanilla-categorizacion-index', compact('proyectos'));
+
+
+    }
+
+    public function getVistaDocumentosCategorizacion($idProyecto) {
+        Session::put('nuevoProyectoCategorizado', $idProyecto);
+        $categorizacion = new CategorizacionController();
+        return  $categorizacion->obtenerRai($idProyecto);
+
+    }
+
+
+    public function observarDocumento(Request $request) {
+
+        $idProyecto = Session::get('nuevoProyectoCategorizado');
+
+        switch ($request->tipo) {
+
+            case 1:
+                $documentoGuardar = DocumentoCategorizacion::where('ID_ASAM',$request->identificador)->where('PROY_ID',$idProyecto)->select('tabla_documentos_categorizacion.*')->first();
+                $documentoGuardar->ID_ESTADO_DOC = 4;
+                $documentoGuardar->FECHA_VERIFICACION = now()->toDateTimeString();
+                $documentoGuardar->COMENTARIOS_REVISION = $request->observaciones;
+                $documentoGuardar->USUARIO_VERIFICO = Session::get('User')->USUA_ID;
+                $documentoGuardar->save();
+
+                $categorizacion = new CategorizacionController();
+                return  $categorizacion->obtenerRai($idProyecto);
+
+            break;
+            case 2:
+                $documentoGuardar = RequisitosDocumentosCategorizacion::where('ID_TIPO_DOC_CATE',$request->identificador)->where('PROY_ID',$idProyecto)->select('tabla_requisitos_documentos_categorizacion.*')->first();
+                $documentoGuardar->ID_ESTADO_DOC = 4;
+                $documentoGuardar->FECHA_VERIFICACION = now()->toDateTimeString();
+                $documentoGuardar->COMENTARIOS_REVISION = $request->observaciones;
+                $documentoGuardar->USUARIO_VERIFICO = Session::get('User')->USUA_ID;
+                $documentoGuardar->save();
+
+                $categorizacion = new CategorizacionController();
+                return  $categorizacion->obtenerRai($idProyecto);
+
+                break;
+            case 3:
+                $documentoGuardar = RequisitosDocumentosCategorizacion::where('ID_TIPO_DOC_CATE',$request->identificador)->where('PROY_ID',$idProyecto)->select('tabla_requisitos_documentos_categorizacion.*')->first();
+                $documentoGuardar->ID_ESTADO_DOC = 4;
+                $documentoGuardar->FECHA_VERIFICACION = now()->toDateTimeString();
+                $documentoGuardar->COMENTARIOS_REVISION = $request->observaciones;
+                $documentoGuardar->USUARIO_VERIFICO = Session::get('User')->USUA_ID;
+                $documentoGuardar->save();
+
+                $categorizacion = new CategorizacionController();
+                return  $categorizacion->obtenerRai($idProyecto);
+                break;
+            }
+
+    }
+
+
+    public function notificarObservacionesUsuario() {
+
+        $idProyecto = Session::get('nuevoProyectoCategorizado');
+        $datos = Proyecto::where('PROY_ID', $idProyecto)->select('proyecto.*')->first();
+        //modificar procesos
+        $evaluacionModificar= Evaluacion::where('PROY_ID',$idProyecto)->select('evaluacion.*')->first();
+
+        $datos->ACTI_ID = 97;
+        $datos->ESTP_ID = 2;
+        $datos->save();
+
+        $evaluacionModificar->ACTI_ID = 97;
+        $evaluacionModificar->save();
+
+        //modificar seguimiento
+
+        $seguimiento = Seguimiento::where('PROY_ID', $idProyecto)->select('tabla_seguimiento_proyecto_categorizacion.*')->first();
+        $seguimiento->PRESENTAR_INFORMACION = 0;
+        $seguimiento->save();
+
+        //cambiar estado de documentos
+        $this->changeStateDocuments($idProyecto);
+
+
+        //enviar correo electrónico//
+
+        $Template = histoActividadController::GetTemplateEmail(61);
+        $TemplateCuerpo = $Template->FORC_FORMATO;
+        $Asunto = $Template->FORC_ASUNTO;
+
+        //obtener nota confidencial
+
+        $TemplateNote = histoActividadController::GetTemplateEmail(2);
+        $templateConfidencialNote = $TemplateNote->FORC_FORMATO;
+
+
+        $usuario = Usuario::where('USUA_ID', $datos->USUA_ID)->select('usuario.*')->first();
+        $usuarioVerifico = Usuario::where('USUA_ID', Session::get('User')->USUA_ID)->select('usuario.*')->first();
+
+
+
+        $TemplateCuerpo = str_replace(["#INICIALIDENTIFICADOR","#IDENTIFICADOR","#ANIO ","#PROYECTO"],[$datos->PROY_INICIALIDENTIFICADOR,$datos->PROY_IDENTIFICADOR,$datos->PROY_ANIOIDENTIFICADOR,$datos->PROY_NOMBRE], $TemplateCuerpo);
+        $TemplateHtml = histoActividadController::GetTemplateEmail(3)->FORC_FORMATO;
+        $TemplateHtml = str_replace(["#CUERPO_EMAIL","#NOTA_CONFIDENCIAL"],[$TemplateCuerpo, $templateConfidencialNote], $TemplateHtml);
+        EnviarCorreo($usuario->USUA_LOGIN,$Asunto, $TemplateHtml);
+        EnviarCorreo($usuarioVerifico->USUA_LOGIN,$Asunto, $TemplateHtml);
+
+        return $this->indexVentanillaCategorizacion();
+
+    }
+
+
+    public function notificarProcesoEvaluacionUsuario() {
+
+        $idProyecto = Session::get('nuevoProyectoCategorizado');
+        $datos = Proyecto::where('PROY_ID', $idProyecto)->select('proyecto.*')->first();
+        //modificar procesos
+        $evaluacionModificar= Evaluacion::where('PROY_ID',$idProyecto)->select('evaluacion.*')->first();
+
+        $datos->ACTI_ID = 48;
+        $datos->ESTP_ID = 1;
+        $datos->save();
+
+        $evaluacionModificar->ACTI_ID = 48;
+        $evaluacionModificar->save();
+
+        //cambiar estado de documentos
+        $this->changeStateDocuments($idProyecto);
+
+        //enviarCorreo
+
+
+        $Template = histoActividadController::GetTemplateEmail(62);
+        $TemplateCuerpo = $Template->FORC_FORMATO;
+        $Asunto = $Template->FORC_ASUNTO;
+
+        //obtener nota confidencial
+
+        $TemplateNote = histoActividadController::GetTemplateEmail(2);
+        $templateConfidencialNote = $TemplateNote->FORC_FORMATO;
+
+
+        $usuario = Usuario::where('USUA_ID', $datos->USUA_ID)->select('usuario.*')->first();
+        $usuarioVerifico = Usuario::where('USUA_ID', Session::get('User')->USUA_ID)->select('usuario.*')->first();
+
+        $TemplateCuerpo = str_replace(["#INICIALIDENTIFICADOR","#IDENTIFICADOR","#ANIO ","#PROYECTO"],[$datos->PROY_INICIALIDENTIFICADOR,$datos->PROY_IDENTIFICADOR,$datos->PROY_ANIOIDENTIFICADOR,$datos->PROY_NOMBRE], $TemplateCuerpo);
+        $TemplateHtml = histoActividadController::GetTemplateEmail(3)->FORC_FORMATO;
+        $TemplateHtml = str_replace(["#CUERPO_EMAIL","#NOTA_CONFIDENCIAL"],[$TemplateCuerpo, $templateConfidencialNote], $TemplateHtml);
+        EnviarCorreo($usuario->USUA_LOGIN,$Asunto, $TemplateHtml);
+        EnviarCorreo($usuarioVerifico->USUA_LOGIN,$Asunto, $TemplateHtml);
+
+        return $this->indexVentanillaCategorizacion();
+
+    }
+
+
+    public function changeStateDocuments($idProyecto) {
+
+        // Documentos categorización
+           $documentos = DB::table('tabla_documentos_categorizacion')
+                ->where('PROY_ID', $idProyecto)
+                ->where('ID_ESTADO_DOC', 2)
+                ->pluck('DOC_CAT_ID');
+
+            if ($documentos->isNotEmpty()) {
+                DB::table('tabla_documentos_categorizacion')
+                    ->whereIn('DOC_CAT_ID', $documentos)
+                    ->update(['ID_ESTADO_DOC' => 5]);
+            }
+
+            // Requisitos documentos categorización
+            $requisitos = DB::table('tabla_requisitos_documentos_categorizacion')
+                ->where('PROY_ID', $idProyecto)
+                ->where('ID_ESTADO_DOC', 2)
+                ->pluck('ID_REQ_DOC_CATE');
+
+            if ($requisitos->isNotEmpty()) {
+                DB::table('tabla_requisitos_documentos_categorizacion')
+                    ->whereIn('ID_REQ_DOC_CATE', $requisitos)
+                    ->update(['ID_ESTADO_DOC' => 5]);
+            }
+
+    }
+
+
 }
+
+
+
