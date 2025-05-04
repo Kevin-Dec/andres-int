@@ -16,6 +16,7 @@ use App\Http\Controllers\CategorizacionController;
 use App\Models\Evaluacion;
 use App\Models\Usuario;
 use App\Models\Seguimiento;
+use App\Models\CategorizacionPorProyecto;
 
 
 class VentanillaController extends Controller
@@ -270,6 +271,155 @@ class VentanillaController extends Controller
                     ->update(['ID_ESTADO_DOC' => 5]);
             }
 
+    }
+
+
+    ///VENTANILLA DE VERIFICACION DE PROYECTOS//
+
+    public function indexVentanillaCategorizacionProyectos() {
+
+        $proyectos = $this->getProyectosVerificar();
+        return view('main.ventanilla.ventanilla-categorizacion-proyectos-index', compact('proyectos'));
+
+    }
+
+
+    public function getProyectosVerificar($palabra = "") {
+
+        $info = Proyecto::where('proyecto.ESTP_ID',7)->where('CATEGORIZACION', 1)
+            ->join('municipio', 'proyecto.MUNI_ID', 'municipio.MUNI_ID')
+            ->join('tabla_seguimiento_proyecto_categorizacion as tspc' , 'proyecto.PROY_ID', 'tspc.PROY_ID')
+            ->join('titular', 'proyecto.TITU_ID', 'titular.TITU_ID')
+            ->join('estado_proyecto', 'proyecto.ESTP_ID', 'estado_proyecto.ESTP_ID')
+            ->join('actividad', 'proyecto.ACTI_ID', 'actividad.ACTI_ID')
+            ->select('proyecto.*', 'municipio.*', 'tspc.*', 'titular.*','actividad.*','estado_proyecto.*');
+
+
+            if ($palabra) {
+                $info->where(function($query) use ($palabra) {
+                    $query->where('PROY_NOMBRE', 'like', "%$palabra%");
+                });
+            }
+
+        return $info->paginate(25)->withPath(route('buscar-ventanilla-categorizacion-proyectos', [$palabra]));
+
+    }
+
+
+    public function buscarCategorizacionProyectos($palabra = "") {
+
+        $proyectos = $this->getProyectosVerificar($palabra);
+
+        return view('main.ventanilla.ventanilla-categorizacion-proyectos-index', compact('proyectos'));
+
+
+    }
+
+
+    public function notificarAprobacionIngresoDocumentos() {
+
+        $idProyecto = Session::get('nuevoProyectoCategorizado');
+        $categorizacion = new CategorizacionController();
+        $categoria = CategorizacionPorProyecto::where('PROY_ID', $idProyecto)->select('CATE_ID')->first();
+        $categoriaGuardar = $categoria->CATE_ID;
+        $datos = Proyecto::where('PROY_ID', $idProyecto)->select('proyecto.*')->first();
+
+        //modificar proyecto
+
+        if($categoriaGuardar == 1) {
+
+            $datos->ESTP_ID = 6;
+            $datos->ACTI_ID = 100;
+
+        } else {
+
+            $datos->ESTP_ID = 2;
+            $datos->ACTI_ID = 97;
+
+        }
+
+        $datos->CATE_ID = $categoriaGuardar;
+        $datos->PROY_ACTIVO = 1;
+
+
+        if($datos->PROY_IDMODF != null) {
+
+            $proyectoAnterior = Proyecto::where('PROY_ID', $datos->PROY_IDMODF)->select('proyecto.*')->first();
+            $datos->PROY_INICIALIDENTIFICADOR = $proyectoAnterior->PROY_INICIALIDENTIFICADOR;
+            $datos->PROY_IDENTIFICADOR = $proyectoAnterior->PROY_IDENTIFICADOR;
+            $datos->PROY_ANIOIDENTIFICADOR = $proyectoAnterior->PROY_ANIOIDENTIFICADOR;
+            $datos->CATE_ID = 5;
+            //generar documentacion
+            $categorizacion->generarDocumentacion($idProyecto,$categoriaGuardar,5);
+
+        } else {
+            //Generar NFA para el proyecto aprobado
+            DB::beginTransaction();
+            DB::statement('CALL sea.asignar_identificador_proyecto(?)', [$idProyecto]);
+            DB::commit();
+            //generar documentacion
+            $categorizacion->generarDocumentacion($idProyecto,$categoriaGuardar);
+        }
+
+        $datos->save();
+
+        //generar documentacion
+
+
+        //enviarCorreo
+        $Template = histoActividadController::GetTemplateEmail(63);
+        $TemplateCuerpo = $Template->FORC_FORMATO;
+        $Asunto = $Template->FORC_ASUNTO;
+
+        //obtener nota confidencial
+        $TemplateNote = histoActividadController::GetTemplateEmail(2);
+        $templateConfidencialNote = $TemplateNote->FORC_FORMATO;
+
+        $usuario = Usuario::where('USUA_ID', $datos->USUA_ID)->select('usuario.*')->first();
+        $usuarioVerifico = Usuario::where('USUA_ID', Session::get("id_usuario"))->select('usuario.*')->first();
+
+        $TemplateCuerpo = str_replace(["#INICIALIDENTIFICADOR","#IDENTIFICADOR","#ANIO","#PROYECTO"],[$datos->PROY_INICIALIDENTIFICADOR,$datos->PROY_IDENTIFICADOR,$datos->PROY_ANIOIDENTIFICADOR,$datos->PROY_NOMBRE], $TemplateCuerpo);
+        $TemplateHtml = histoActividadController::GetTemplateEmail(3)->FORC_FORMATO;
+        $TemplateHtml = str_replace(["#CUERPO_EMAIL","#NOTA_CONFIDENCIAL"],[$TemplateCuerpo, $templateConfidencialNote], $TemplateHtml);
+        EnviarCorreo($usuario->USUA_LOGIN,$Asunto, $TemplateHtml);
+        EnviarCorreo($usuarioVerifico->USUA_LOGIN,$Asunto, $TemplateHtml);
+
+    }
+
+
+    public function notificarRechazoProyecto(Request $request) {
+
+        $idProyecto = Session::get('nuevoProyectoCategorizado');
+        $datos = Proyecto::where('PROY_ID', $idProyecto)->select('proyecto.*')->first();
+        $datos->ESTP_ID = 4;
+        $datos->save();
+
+        //modificar seguimiento
+        $seguimiento = Seguimiento::where('PROY_ID', $idProyecto)->select('tabla_seguimiento_proyecto_categorizacion.*')->first();
+        $seguimiento->ASIGNACION_TITULAR = 0;
+        $seguimiento->save();
+
+        //enviar correo electrónico//
+
+        $Template = histoActividadController::GetTemplateEmail(64);
+        $TemplateCuerpo = $Template->FORC_FORMATO;
+        $Asunto = $Template->FORC_ASUNTO;
+
+        //obtener nota confidencial
+
+        $TemplateNote = histoActividadController::GetTemplateEmail(2);
+        $templateConfidencialNote = $TemplateNote->FORC_FORMATO;
+
+
+        $usuario = Usuario::where('USUA_ID', $datos->USUA_ID)->select('usuario.*')->first();
+        $usuarioVerifico = Usuario::where('USUA_ID', Session::get("id_usuario"))->select('usuario.*')->first();
+
+
+        $TemplateCuerpo = str_replace(["#COMENTARIO","#PROYECTO"],[$request->observacion,$datos->PROY_NOMBRE], $TemplateCuerpo);
+        $TemplateHtml = histoActividadController::GetTemplateEmail(3)->FORC_FORMATO;
+        $TemplateHtml = str_replace(["#CUERPO_EMAIL","#NOTA_CONFIDENCIAL"],[$TemplateCuerpo, $templateConfidencialNote], $TemplateHtml);
+        EnviarCorreo($usuario->USUA_LOGIN,$Asunto, $TemplateHtml);
+        EnviarCorreo($usuarioVerifico->USUA_LOGIN,$Asunto, $TemplateHtml);
     }
 
 
