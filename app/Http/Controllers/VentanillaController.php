@@ -363,7 +363,7 @@ class VentanillaController extends Controller
 
         $datos->save();
 
-        //generar documentacion
+        $datosEnviar = Proyecto::where('PROY_ID', $idProyecto)->select('proyecto.*')->first();
 
 
         //enviarCorreo
@@ -378,7 +378,7 @@ class VentanillaController extends Controller
         $usuario = Usuario::where('USUA_ID', $datos->USUA_ID)->select('usuario.*')->first();
         $usuarioVerifico = Usuario::where('USUA_ID', Session::get("id_usuario"))->select('usuario.*')->first();
 
-        $TemplateCuerpo = str_replace(["#INICIALIDENTIFICADOR","#IDENTIFICADOR","#ANIO","#PROYECTO"],[$datos->PROY_INICIALIDENTIFICADOR,$datos->PROY_IDENTIFICADOR,$datos->PROY_ANIOIDENTIFICADOR,$datos->PROY_NOMBRE], $TemplateCuerpo);
+        $TemplateCuerpo = str_replace(["#INICIALIDENTIFICADOR","#IDENTIFICADOR","#ANIO","#PROYECTO"],[$datosEnviar->PROY_INICIALIDENTIFICADOR,$datosEnviar->PROY_IDENTIFICADOR,$datosEnviar->PROY_ANIOIDENTIFICADOR,$datosEnviar->PROY_NOMBRE], $TemplateCuerpo);
         $TemplateHtml = histoActividadController::GetTemplateEmail(3)->FORC_FORMATO;
         $TemplateHtml = str_replace(["#CUERPO_EMAIL","#NOTA_CONFIDENCIAL"],[$TemplateCuerpo, $templateConfidencialNote], $TemplateHtml);
         EnviarCorreo($usuario->USUA_LOGIN,$Asunto, $TemplateHtml);
