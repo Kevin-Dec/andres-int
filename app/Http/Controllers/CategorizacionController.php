@@ -1102,6 +1102,94 @@ public function orquestadorView($idProyecto) {
     }
 
 
+    //Relevancia Ambiental de Impactos (RAI)
+
+    public function obtenerRaiVerificar($idProyecto = 0) {
+
+        if($idProyecto == 0) {
+            $idProyecto = Session::get('nuevoProyectoCategorizado');
+
+        } else {
+            Session::put('nuevoProyectoCategorizado', $idProyecto);
+        }
+
+        $valoresCompletados = $this->validarCategoriasPia();
+
+        if($valoresCompletados == 0) {
+
+            return 0;
+
+        } else {
+
+            $datosGenerales = Proyecto::where('PROY_ID', $idProyecto)->select('PROY_NOMBRE','PROY_MONTO','PROY_DESCRIPCION','PROY_UBICACION','PROY_DIRECCION','MUNI_ID','AREA','PROY_ID','ESTP_ID','PROY_INICIALIDENTIFICADOR','PROY_IDENTIFICADOR','PROY_ANIOIDENTIFICADOR')->first();
+            $municipio = Municipio::where('MUNI_ID',$datosGenerales->MUNI_ID)->select('MUNI_NOMBRE','DEPA_ID')->first();
+            $departamento = Departamento::where('DEPA_ID', $municipio->DEPA_ID)->select('DEPA_NOMBRE')->first();
+            $actividadesInaSeleccionadas = $this->obtenerActividadesInaSeleccionadas($idProyecto);
+            $subActividadesGuardadas = $this->obtenerSubActividadesSeleccinadas($idProyecto);
+            $categoriasIsa = $this->obtenerActividadesIsa($idProyecto);
+            $inaProyecto = $this->calcularInaFinal($idProyecto);
+            $piaProyecto = $this->calcularPiaFinal($idProyecto);
+            $isaProyecto = $this->calcularIsaFinal($idProyecto);
+            $detalleIna = $this->obtenerIndicesPorInaDetalle($idProyecto);
+            $detallePia = $this->obtenerIndicesPorPiaDetalle($idProyecto);
+            $detalleIsa = $this->obtenerIndicesPorIsaDetalle($idProyecto);
+            $conservanIsa = $detalleIsa['conservan'];
+            $noConservanIsa = $detalleIsa['noConservan'];
+            $documentosTecnicos = [];
+            $documentosTecnicos = $this->mostrarDocumentosPorProyecto($idProyecto);
+            $requisitosLegalesFactibilidades = $this->obtenerRequisitosDocumentos($idProyecto, 0);
+            $estudioImpactoAmbiental = $this->obtenerRequisitosDocumentos($idProyecto, 1);
+
+            $ria = $inaProyecto + $piaProyecto + $isaProyecto;
+
+            $categorizacion = $this->calcularCategorizacionFinal($ria);
+
+            //guardando seguimiento de proyecto en tabla de valores generales
+            $valorCate = 0;
+            $datosGeneral = CategorizacionPorProyecto::where('PROY_ID',$idProyecto)->select('categorizacion_por_proyecto.*')->first();
+            $datosGeneral->valorISA = $isaProyecto;
+            $datosGeneral->valorRAI = $ria;
+
+            switch($categorizacion) {
+
+                case 'N1' :
+                    $valorCate = 1;
+                    break;
+
+                case 'N2' :
+                    $valorCate= 7;
+                    break;
+
+                case 'N3' :
+                    $valorCate = 3;
+                    break;
+
+            }
+
+            $datosGeneral->CATE_ID = $valorCate;
+            $datosGeneral->save();
+
+            //Generando Seguimiento de proceso
+             $datosSeguimiento = Seguimiento::where('PROY_ID', Session::get('nuevoProyectoCategorizado'))->select('ID_SEGUIMIENTO')->first();
+             $seguimientoActualizar = Seguimiento::where('ID_SEGUIMIENTO', $datosSeguimiento->ID_SEGUIMIENTO)->first();
+
+             if($seguimientoActualizar->PIA != 1) {
+                $seguimientoActualizar->PIA = 1;
+                $seguimientoActualizar->save();
+             }
+
+            $seguimientoCategorizacion = Seguimiento::where('PROY_ID', $idProyecto)->select('tabla_seguimiento_proyecto_categorizacion.*')->first();
+
+
+            return view('rai.index', compact('seguimientoCategorizacion','datosGenerales','inaProyecto','piaProyecto','isaProyecto','ria',
+             'categorizacion', 'categoriasIsa','municipio','departamento','actividadesInaSeleccionadas','subActividadesGuardadas',
+             'detalleIna','detallePia','conservanIsa','noConservanIsa','documentosTecnicos','requisitosLegalesFactibilidades','estudioImpactoAmbiental'));
+
+        }
+
+    }
+
+
     public function obtenerRequisitosDocumentos($idProyecto, $tipo) {
         // Filtrar tipos según el valor recibido
         $tiposFiltrados = $tipo == 0 ? [1, 2] : [3];
@@ -2942,8 +3030,47 @@ public function orquestadorView($idProyecto) {
 }
 
 
+        //Método que genera la evaluación y documentación al aprobar proyecto internamente
+        public function generarDocumentacion($idProyecto, $categoria,$categoriaMod = 0) {
 
+            if($categoria == 1) {
+                $acti_id =100;
+            }else {
+                $acti_id = 97 ;
+            }
 
+            if($categoriaMod !=0){
+                $categoriaGuardar = $categoriaMod;
+            } else {
+                $categoriaGuardar = $categoria;
+            }
+
+            $evaluacion = DB::table('evaluacion')->insertGetId([
+                'PROY_ID' => $idProyecto,
+                'CATE_ID' => $categoriaGuardar,
+                'EVAL_FECHACATEGORIZACION' => now()->toDateTimeString(),
+                'ACTI_ID' => $acti_id,
+                'EVAL_ACTIVO' => 1,
+            ]);
+
+            // Agregar Documentación Técnica
+            $aspectosDocumentos = $this->obtenerAspectosPorProyecto($idProyecto);
+
+            foreach ($aspectosDocumentos as $aspecto) {
+                DocumentoCategorizacion::create([
+                    'PROY_ID' => $idProyecto,
+                    'EVAL_ID' => $evaluacion,
+                    'ID_ASAM' => $aspecto->ID_ASAM,
+                    'ID_ESTADO_DOC' => 1,
+                    'URL_DOCUMENTO' => null
+                ]);
+            }
+
+            // Generar requisitos técnicos si aplica
+            $this->requisitosDocumentosCategorizacion($categoria, $evaluacion, $idProyecto);
+
+            return response()->json(['message' => 'Documentación técnica generada correctamente.']);
+        }
 
 
 }

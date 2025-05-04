@@ -197,7 +197,7 @@ route::group(['prefix'=> 'administrar','middleware' => ['auth','admin' , 'dobleF
         Route::get('/pia/index/', [CategorizacionController::class, 'index'])->name('pia.index');
         Route::get('/pia/escenarios/{idCategoriaPia}/', [CategorizacionController::class, 'modalEscenariosPia'])->name('pia.escenarios');
         Route::get('/isa/index/', [CategorizacionController::class, 'obtenerIsa'])->name('isa.index');
-        Route::get('/rai/resultado/{idProyecto?}/', [CategorizacionController::class, 'obtenerRai'])->name('rai.resultado');
+        Route::get('/rai/resultado/{idProyecto?}/', [CategorizacionController::class, 'obtenerRaiVerificar'])->name('rai.resultado');
         Route::get('/isa/consultaEspacial', [CategorizacionController::class, 'consultaEspacial'])->name('isa.espacial');
         Route::get('/pia/escenarios/tabla/{idCategoriaPia?}',[CategorizacionController::class, 'escenariosPia'])->name('escenarios-tabla');
         Route::get('/pia/calcular/{sumatoria}',[CategorizacionController::class, 'calcularPia'])->name('pia-calculo');
@@ -254,6 +254,14 @@ route::group(['prefix'=> 'administrar','middleware' => ['auth','admin' , 'dobleF
 
         Route::get('documentos/categorizacion/documento/notificar/observaciones', [VentanillaController::class, 'notificarObservacionesUsuario'])->name('notificar.observaciones-documentacion');
         Route::get('documentos/categorizacion/documento/notificar/aprobacion/documentos', [VentanillaController::class, 'notificarProcesoEvaluacionUsuario'])->name('notificar.aprobacion-documentacion');
+
+
+       //Ventanilla verificación de proyectos///
+       Route::get('/proyecto/ventanilla/verificacion/proyectos', [VentanillaController::class, 'indexVentanillaCategorizacionProyectos'])->name('ventanilla_verificacion_proyectos.index');
+       Route::get('/proyecto/ventanilla/buscar-en-ventanilla-categorizacion/proyectos/{palabra?}', [VentanillaController::class, 'buscarCategorizacionProyectos'])->name('buscar-ventanilla-categorizacion-proyectos');
+       Route::get('documentos/categorizacion/proyecto/aprobar/ingreso/documentacion', [VentanillaController::class, 'notificarAprobacionIngresoDocumentos'])->name('notificar.aprobacion-proyecto');
+       Route::post('documentos/categorizacion/proyecto/rechazar', [VentanillaController::class, 'notificarRechazoProyecto'])->name('notificar.rechazo-proyecto');
+
         ////////////-------------------------------CATEGORIZACION---------------------------------------////////////
 
 });
