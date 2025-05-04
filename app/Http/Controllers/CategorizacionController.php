@@ -1115,7 +1115,8 @@ public function orquestadorView($idProyecto) {
                 'rdc.PROY_ID',
                 'rdc.ID_ESTADO_DOC',
                 'tdc.TIPO_DOCUMENTO',
-                'tdc.ID_TIPO_DOC_CATE'
+                'tdc.ID_TIPO_DOC_CATE',
+                'rdc.COMENTARIOS_USUARIO'
             )
             ->get()
             ->groupBy('TIPO_DOCUMENTO'); // Agrupa para la vista
@@ -1315,7 +1316,8 @@ public function orquestadorView($idProyecto) {
                 'tdtc.NOMBRE_DOCUMENTO',
                 'taap.ASPECTO_AMBIENTAL',
                 'tdep.ID_DOCAT',
-                'tdc.ID_ESTADO_DOC', // Nuevo campo
+                'tdc.ID_ESTADO_DOC',
+                'tdc.COMENTARIOS_USUARIO', // Nuevo campo
                 DB::raw("CONCAT(taep.ID_ASAM, '-', taep.LETRA, '-',ppd.ID_ESCENARIO, '-', tdep.ID_DOCAT) as CODIGO")
             )
             ->distinct()
@@ -2938,6 +2940,8 @@ public function orquestadorView($idProyecto) {
 
         return response()->json(['message' => 'Documentación técnica generada correctamente.']);
 }
+
+
 
 
 
