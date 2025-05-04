@@ -24,10 +24,6 @@
             <a class="btn btn-primary" href="{{ route('documentos.proyecto', $proyecto->PROY_ID) }}" title="Ver Detalles">
                 <i class="fas fa-eye"></i>
             </a>
-
-            <a class="btn btn-success" href="" title="Editar">
-                <i class="fas fa-edit"></i>
-            </a>
         </td>
     </tr>
 @endforeach
