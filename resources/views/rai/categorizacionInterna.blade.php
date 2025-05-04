@@ -62,7 +62,7 @@
 
                         $('#modalSubirDocumento').modal('hide');
 
-                        $('#bodyContent').html(response);
+                        $('#content').html(response);
                         $('body').css('overflow', 'auto');
                         Swal.fire({
                                 title: 'Guardado',
@@ -85,14 +85,6 @@
             modal.addEventListener('show.bs.modal', function (event) {
                 const button = event.relatedTarget;
 
-                /*        // Limpiar campos del formulario
-                document.getElementById('identificador').value = '';
-                document.getElementById('tipo').value = '';
-                document.getElementById('archivo').value = ''; // input type="file"
-                document.getElementById('comentario').value = ''; // textarea u otro campo para comentarios
-                document.getElementById('codigoDocumento').textContent = '';
-                document.getElementById('nombreDocumento').textContent = '';*/
-
                 const docCatId = button.getAttribute('data-identificador') || '';
                 const tipo = button.getAttribute('data-tipo') || '';
                 const tipoDocumento = button.getAttribute('data-codigo') || '';
@@ -110,7 +102,7 @@
 
         <script>
             $(document).ready(function () {
-            $('#modalObservarDocumento').on('submit', function (e) {
+            $('#formObservarDocumento').on('submit', function (e) {
                 e.preventDefault();
 
                 const formData = new FormData(this);
@@ -123,14 +115,17 @@
                     processData: false,
                     beforeSend: function () {
 
-                        $('#modalObservarDocumento button[type="submit"]').prop('disabled', true).text('Guardando...');
+                        $('#formObservarDocumento button[type="submit"]').prop('disabled', true).text('Guardando...');
                     },
                     success: function (response) {
 
                         $('#modalObservarDocumento').modal('hide');
 
-                        $('#bodyContent').html(response);
-                        $('body').css('overflow', 'auto');
+
+                        //$('body').css('overflow', 'auto');
+                        location.reload();
+
+
                         Swal.fire({
                                 title: 'Guardado',
                                 text: '¡Documento guardado con éxito!',
@@ -143,7 +138,7 @@
                         alert('Ocurrió un error al subir el archivo.');
                     },
                     complete: function () {
-                        $('#modalObservarDocumento button[type="submit"]').prop('disabled', false).text('Guardar');
+                        $('#formObservarDocumento button[type="submit"]').prop('disabled', false).text('Guardar');
                     }
                 });
             });
@@ -158,8 +153,8 @@
                 const nombreDocumento = button.getAttribute('data-nombredoc') || '';
 
                 // Llenamos campos del modal
-                document.getElementById('identificador').value = docCatId;
-                document.getElementById('tipo').value = tipo;
+                document.getElementById('identificadorDoc').value = docCatId;
+                document.getElementById('tipoDoc').value = tipo;
                 document.getElementById('codigoDocumentoObservar').textContent = tipoDocumento;
                 document.getElementById('nombreDocumentoObservar').textContent = nombreDocumento;
 
@@ -168,6 +163,20 @@
         </script>
 
         <script>
+
+            const modal = document.getElementById('modalVerComentario');
+            modal.addEventListener('show.bs.modal', function (event) {
+            const button = event.relatedTarget;
+            const comentario = button.getAttribute('data-comentario') || '';
+            document.getElementById('comentarioUsuario').textContent = comentario;
+
+            });
+
+        </script>
+
+        <script>
+            const redireccion = '{{ route('ventanilla_verificacion.index') }}';
+
             function confirmarPresentacion(url) {
                 Swal.fire({
                     title: '¿Está seguro?',
@@ -217,9 +226,9 @@
                             method: 'GET',
                             success: function (response) {
                             Swal.close();
-                            $('#bodyContent').html(response);
-                            $('body').css('overflow', 'auto');
-
+                            //$('#bodyContent').html(response);
+                            //$('body').css('overflow', 'auto');
+                            window.location.href = redireccion;
                             Swal.fire({
                                 title: 'Éxito',
                                 text: '¡Proceso realizado correctamente!',
@@ -254,8 +263,10 @@
                             method: 'GET',
                             success: function (response) {
                             Swal.close();
-                            $('#bodyContent').html(response);
-                            $('body').css('overflow', 'auto');
+                            //$('#bodyContent').html(response);
+                            //$('body').css('overflow', 'auto');
+
+                            window.location.href = redireccion;
 
                             Swal.fire({
                                 title: 'Éxito',
@@ -804,10 +815,22 @@
                                                             @php
                                                               $idAsam = $items->first()->ID_ASAM ?? null;
                                                               $estadoDoc = $items->first()->ID_ESTADO_DOC ?? null;
+                                                              $comentario = $items->first()->COMENTARIOS_USUARIO ?? null;
                                                             @endphp
-                                                            {{-- Botón subir --}}
+                                                            {{-- Botón ver comentario --}}
+                                                            <button  class="btn btn-info d-flex align-items-center gap-2 px-3 py-2 text-white" style="border-radius:20px"
+                                                                        data-bs-toggle="modal"
+                                                                        data-bs-target="#modalVerComentario"
+                                                                        data-identificador="{{$idAsam}}"
+                                                                        data-tipo = "1"
+                                                                        data-codigo="Documentación"
+                                                                        data-comentario="{{$comentario}}">
+                                                                        <i class="fas fa-comment-dots"></i>
+                                                                    <span>Ver comentario</span>
+                                                            </button>
+
                                                             @if($estadoDoc !==3 && $estadoDoc !==5)
-                                                                <button  class="btn btn-success d-none d-flex align-items-center gap-2 px-3 py-2 text-white" style="background-color: #030F4F; border-radius:20px"
+                                                                <button  class="btn btn-info d-none d-flex align-items-center gap-2 px-3 py-2 text-white" style="background-color: #030F4F; border-radius:20px"
                                                                         data-bs-toggle="modal"
                                                                         data-bs-target="#modalSubirDocumento"
                                                                         data-identificador="{{$idAsam}}"
@@ -819,20 +842,6 @@
                                                                 </button>
                                                             @endif
 
-                                                            @if ($estadoDoc ==3)
-                                                                <button  class="btn btn-warning d-flex align-items-center gap-2 px-3 py-2 text-white" style="border-radius:20px"
-                                                                        data-bs-toggle="modal"
-                                                                        data-bs-target="#modalObservarDocumento"
-                                                                        data-identificador="{{$idAsam}}"
-                                                                        data-tipo = "1"
-                                                                        data-codigo="Documentación"
-                                                                        data-nombredoc="{{$aspecto}}">
-                                                                        <i class="fas fa-clipboard-check"></i>
-
-                                                                    <span>Observar</span>
-                                                                </button>
-                                                            @endif
-
                                                             {{-- Botón ver archivo --}}
                                                             @if ($estadoDoc !=1)
                                                                 <a href="{{ route('show.document', ['identificador' => $idAsam, 'tipo' => 1]) }}"
@@ -841,8 +850,21 @@
                                                                     title="Ver documento"
                                                                     style="color: white;border-radius:20px">
                                                                     <i class="fas fa-eye"></i>
-                                                                    <span>Ver</span>
+                                                                    <span>Ver documento</span>
                                                                 </a>
+                                                            @endif
+
+                                                            @if ($estadoDoc ==3)
+                                                                <button  class="btn btn-warning d-flex align-items-center gap-2 px-3 py-2 text-white" style="border-radius:20px"
+                                                                        data-bs-toggle="modal"
+                                                                        data-bs-target="#modalObservarDocumento"
+                                                                        data-identificador="{{$idAsam}}"
+                                                                        data-tipo = "1"
+                                                                        data-codigo="Documentación"
+                                                                        data-nombredoc="{{$aspecto}}">
+                                                                        <i class="fas fa-pencil-alt"></i>
+                                                                    <span>Observar</span>
+                                                                </button>
                                                             @endif
 
 
@@ -917,6 +939,7 @@
                                                             @php
                                                               $idTipoDocCate = $items->first()->ID_TIPO_DOC_CATE ?? null;
                                                               $estadoDocumento = $items->first()->ID_ESTADO_DOC ?? null;
+                                                              $comentario = $items->first()->COMENTARIOS_USUARIO ?? null;
                                                             @endphp
                                                             {{-- Botón subir --}}
                                                             @if ($estadoDocumento !=3 && $estadoDocumento !=5)
@@ -932,19 +955,17 @@
                                                                 </button>
                                                             @endif
 
-                                                            @if ($estadoDocumento ==3)
-                                                                <button class="btn btn-warning d-flex align-items-center gap-2 px-3 py-2 text-white" style="border-radius:20px"
-                                                                    data-bs-toggle="modal"
-                                                                    data-bs-target="#modalObservarDocumento"
-                                                                    data-identificador="{{$idTipoDocCate}}"
-                                                                    data-tipo = "2"
-                                                                    data-codigo="Documentación"
-                                                                    data-nombredoc="{{$tipoDocumento}}">
-                                                                    <i class="fas fa-clipboard-check"></i>
-                                                                    <span>Observar</span>
-                                                                </button>
-                                                            @endif
-
+                                                            {{-- Botón ver comentario --}}
+                                                            <button  class="btn btn-info d-flex align-items-center gap-2 px-3 py-2 text-white" style="border-radius:20px"
+                                                                        data-bs-toggle="modal"
+                                                                        data-bs-target="#modalVerComentario"
+                                                                        data-identificador="{{$idTipoDocCate}}"
+                                                                        data-tipo = "1"
+                                                                        data-codigo="Documentación"
+                                                                        data-comentario="{{$comentario}}">
+                                                                        <i class="fas fa-comment-dots"></i>
+                                                                    <span>Ver comentario</span>
+                                                            </button>
 
                                                             {{-- Botón ver archivo --}}
                                                             @if ($estadoDocumento !=1)
@@ -954,8 +975,21 @@
                                                                     title="Ver documento"
                                                                     style="color: white; border-radius:20px">
                                                                     <i class="fas fa-eye"></i>
-                                                                    <span>Ver</span>
+                                                                    <span>Ver documento</span>
                                                                 </a>
+                                                            @endif
+
+                                                            @if ($estadoDocumento ==3)
+                                                                <button class="btn btn-warning d-flex align-items-center gap-2 px-3 py-2 text-white" style="border-radius:20px"
+                                                                    data-bs-toggle="modal"
+                                                                    data-bs-target="#modalObservarDocumento"
+                                                                    data-identificador="{{$idTipoDocCate}}"
+                                                                    data-tipo = "2"
+                                                                    data-codigo="Documentación"
+                                                                    data-nombredoc="{{$tipoDocumento}}">
+                                                                    <i class="fas fa-pencil-alt"></i>
+                                                                    <span>Observar</span>
+                                                                </button>
                                                             @endif
 
                                                             {{-- Estado --}}
@@ -1011,6 +1045,7 @@
                                                             @php
                                                               $idTipoDocCate = $items->first()->ID_TIPO_DOC_CATE ?? null;
                                                               $estadoImpacto = $items->first()->ID_ESTADO_DOC ?? null;
+                                                              $comentario = $items->first()->COMENTARIOS_USUARIO ?? null;
                                                             @endphp
                                                             {{-- Botón subir --}}
                                                             @if ($estadoImpacto !=3 && $estadoImpacto !=5)
@@ -1026,18 +1061,17 @@
                                                                 </button>
                                                             @endif
 
-                                                            @if($estadoImpacto ==3)
-                                                                <button  class="btn btn-warning d-flex align-items-center gap-2 px-3 py-2 text-white " style="border-radius:20pboe"
+                                                            {{-- Botón ver comentario --}}
+                                                            <button  class="btn btn-info d-flex align-items-center gap-2 px-3 py-2 text-white" style="border-radius:20px"
                                                                         data-bs-toggle="modal"
-                                                                        data-bs-target="#modalObservarDocumento"
+                                                                        data-bs-target="#modalVerComentario"
                                                                         data-identificador="{{$idTipoDocCate}}"
-                                                                        data-tipo = "3"
+                                                                        data-tipo = "1"
                                                                         data-codigo="Documentación"
-                                                                        data-nombredoc="{{$tipoDocumento}}">
-                                                                        <i class="fas fa-clipboard-check"></i>
-                                                                    <span>Observar</span>
-                                                                </button
-                                                            @endif
+                                                                        data-comentario="{{$comentario}}">
+                                                                        <i class="fas fa-comment-dots"></i>
+                                                                    <span>Ver comentario</span>
+                                                            </button>
 
                                                             {{-- Botón ver archivo --}}
                                                             @if ($estadoImpacto !=1)
@@ -1047,8 +1081,21 @@
                                                                     title="Ver documento"
                                                                     style="color: white;border-radius:20px">
                                                                     <i class="fas fa-eye"></i>
-                                                                    <span>Ver</span>
+                                                                    <span>Ver Documento</span>
                                                                 </a>
+                                                            @endif
+
+                                                            @if($estadoImpacto ==3)
+                                                                <button  class="btn btn-warning d-flex align-items-center gap-2 px-3 py-2 text-white " style="border-radius:20pboe"
+                                                                        data-bs-toggle="modal"
+                                                                        data-bs-target="#modalObservarDocumento"
+                                                                        data-identificador="{{$idTipoDocCate}}"
+                                                                        data-tipo = "3"
+                                                                        data-codigo="Documentación"
+                                                                        data-nombredoc="{{$tipoDocumento}}">
+                                                                        <i class="fas fa-pencil-alt"></i>
+                                                                    <span>Observar</span>
+                                                                </button
                                                             @endif
 
                                                             {{-- Estado --}}
@@ -1068,6 +1115,7 @@
                                                                     default => 'warning',
                                                                 };
                                                             @endphp
+
                                                             <span class="badge bg-{{ $badgeClass }} fw-normal px-3 py-2">
                                                                 {{ $estado }}
                                                             </span>
@@ -1236,11 +1284,11 @@
                 </div>
 
                 <div class="modal-body bg-light rounded-bottom-4 px-4 py-4">
-                    <input class="d-none" name="tipo" id="tipo">
-                    <input class="d-none" name="identificador" id="identificador">
+                    <input class="d-none" name="tipoDoc" id="tipoDoc">
+                    <input class="d-none" name="identificadorDoc" id="identificadorDoc">
 
                     <div class="mb-3">
-                        <label for="comentario" class="form-label fw-semibold" style="color: #030F4F">Observaciones :</label>
+                        <label for="observaciones" class="form-label fw-semibold" style="color: #030F4F">Observaciones :</label>
                         <textarea type="text" class="form-control border-1 shadow-sm" name="observaciones" id="observaciones" cols="30" rows="6" required></textarea>
                     </div>
                 </div>
@@ -1252,6 +1300,34 @@
             </form>
         </div>
     </div>
+
+
+    <div class="modal fade" id="modalVerComentario" tabindex="-1" aria-labelledby="modalVerComentarioLabel" aria-hidden="true" data-bs-backdrop="false">
+        <div class="modal-dialog modal-dialog-centered modal-lg">
+            <div class="modal-content border-0 shadow-lg rounded-4">
+                <div class="modal-header bg-white border-bottom rounded-top-4 py-3 px-4">
+                    <div class="w-100">
+                        <h5 class="text-primary fw-bold mb-1" id="modalVerComentarioLabel">
+                            <span id="nombreDocumentoVer">Comentario del documento</span>
+                        </h5>
+                    </div>
+                    <button type="button" class="btn-close ms-3" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                </div>
+
+                <div class="modal-body bg-light rounded-bottom-4 px-4 py-4">
+                    <label class="form-label fw-semibold" style="color: #030F4F">Comentarios del usuario:</label>
+                    <div class="border rounded-3 p-3 bg-white shadow-sm" style="min-height: 150px;">
+                        <p id="comentarioUsuario" class="mb-0 text-dark" style="white-space: pre-line;">Aquí va el comentario del usuario...</p>
+                    </div>
+                </div>
+
+                <div class="modal-footer bg-white border-0 rounded-bottom-4 justify-content-end px-4 pb-4">
+                    <button type="button" class="btn btn-outline-secondary px-4" data-bs-dismiss="modal" style="border-radius: 20px">Cerrar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
 
 <style>
 .documento-row {

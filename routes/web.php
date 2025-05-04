@@ -252,8 +252,8 @@ route::group(['prefix'=> 'administrar','middleware' => ['auth','admin' , 'dobleF
         Route::get('/proyecto/ventanilla/documentos/verificacion/{idProyecto?}', [VentanillaController::class, 'getVistaDocumentosCategorizacion'])->name('documentos.proyecto');
         Route::post('documentos/categorizacion/documento/observar', [VentanillaController::class, 'observarDocumento'])->name('documento.observar');
 
-        Route::post('documentos/categorizacion/documento/notificar/observaciones', [VentanillaController::class, 'notificarObservacionesUsuario'])->name('notificar.observaciones-documentacion');
-        Route::post('documentos/categorizacion/documento/notificar/aprobacion/documentos', [VentanillaController::class, 'notificarProcesoEvaluacionUsuario'])->name('notificar.aprobacion-documentacion');
+        Route::get('documentos/categorizacion/documento/notificar/observaciones', [VentanillaController::class, 'notificarObservacionesUsuario'])->name('notificar.observaciones-documentacion');
+        Route::get('documentos/categorizacion/documento/notificar/aprobacion/documentos', [VentanillaController::class, 'notificarProcesoEvaluacionUsuario'])->name('notificar.aprobacion-documentacion');
         ////////////-------------------------------CATEGORIZACION---------------------------------------////////////
 
 });

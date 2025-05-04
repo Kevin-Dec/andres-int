@@ -17,6 +17,7 @@ use App\Models\Evaluacion;
 use App\Models\Usuario;
 use App\Models\Seguimiento;
 
+
 class VentanillaController extends Controller
 {
     public function index() {
@@ -98,17 +99,18 @@ class VentanillaController extends Controller
 
 
     public function observarDocumento(Request $request) {
-
+        log::info($request);
         $idProyecto = Session::get('nuevoProyectoCategorizado');
 
-        switch ($request->tipo) {
+        switch ($request->tipoDoc) {
 
             case 1:
-                $documentoGuardar = DocumentoCategorizacion::where('ID_ASAM',$request->identificador)->where('PROY_ID',$idProyecto)->select('tabla_documentos_categorizacion.*')->first();
+
+                $documentoGuardar = DocumentoCategorizacion::where('ID_ASAM',$request->identificadorDoc)->where('PROY_ID',$idProyecto)->select('tabla_documentos_categorizacion.*')->first();
                 $documentoGuardar->ID_ESTADO_DOC = 4;
                 $documentoGuardar->FECHA_VERIFICACION = now()->toDateTimeString();
                 $documentoGuardar->COMENTARIOS_REVISION = $request->observaciones;
-                $documentoGuardar->USUARIO_VERIFICO = Session::get('User')->USUA_ID;
+                $documentoGuardar->USUARIO_VERIFICO = Session::get("id_usuario");;
                 $documentoGuardar->save();
 
                 $categorizacion = new CategorizacionController();
@@ -116,11 +118,11 @@ class VentanillaController extends Controller
 
             break;
             case 2:
-                $documentoGuardar = RequisitosDocumentosCategorizacion::where('ID_TIPO_DOC_CATE',$request->identificador)->where('PROY_ID',$idProyecto)->select('tabla_requisitos_documentos_categorizacion.*')->first();
+                $documentoGuardar = RequisitosDocumentosCategorizacion::where('ID_TIPO_DOC_CATE',$request->identificadorDoc)->where('PROY_ID',$idProyecto)->select('tabla_requisitos_documentos_categorizacion.*')->first();
                 $documentoGuardar->ID_ESTADO_DOC = 4;
                 $documentoGuardar->FECHA_VERIFICACION = now()->toDateTimeString();
                 $documentoGuardar->COMENTARIOS_REVISION = $request->observaciones;
-                $documentoGuardar->USUARIO_VERIFICO = Session::get('User')->USUA_ID;
+                $documentoGuardar->USUARIO_VERIFICO = Session::get("id_usuario");
                 $documentoGuardar->save();
 
                 $categorizacion = new CategorizacionController();
@@ -128,11 +130,11 @@ class VentanillaController extends Controller
 
                 break;
             case 3:
-                $documentoGuardar = RequisitosDocumentosCategorizacion::where('ID_TIPO_DOC_CATE',$request->identificador)->where('PROY_ID',$idProyecto)->select('tabla_requisitos_documentos_categorizacion.*')->first();
+                $documentoGuardar = RequisitosDocumentosCategorizacion::where('ID_TIPO_DOC_CATE',$request->identificadorDoc)->where('PROY_ID',$idProyecto)->select('tabla_requisitos_documentos_categorizacion.*')->first();
                 $documentoGuardar->ID_ESTADO_DOC = 4;
                 $documentoGuardar->FECHA_VERIFICACION = now()->toDateTimeString();
                 $documentoGuardar->COMENTARIOS_REVISION = $request->observaciones;
-                $documentoGuardar->USUARIO_VERIFICO = Session::get('User')->USUA_ID;
+                $documentoGuardar->USUARIO_VERIFICO = Session::get("id_usuario");
                 $documentoGuardar->save();
 
                 $categorizacion = new CategorizacionController();
@@ -180,17 +182,18 @@ class VentanillaController extends Controller
 
 
         $usuario = Usuario::where('USUA_ID', $datos->USUA_ID)->select('usuario.*')->first();
-        $usuarioVerifico = Usuario::where('USUA_ID', Session::get('User')->USUA_ID)->select('usuario.*')->first();
+        $usuarioVerifico = Usuario::where('USUA_ID', Session::get("id_usuario"))->select('usuario.*')->first();
 
 
 
-        $TemplateCuerpo = str_replace(["#INICIALIDENTIFICADOR","#IDENTIFICADOR","#ANIO ","#PROYECTO"],[$datos->PROY_INICIALIDENTIFICADOR,$datos->PROY_IDENTIFICADOR,$datos->PROY_ANIOIDENTIFICADOR,$datos->PROY_NOMBRE], $TemplateCuerpo);
+        $TemplateCuerpo = str_replace(["#INICIALIDENTIFICADOR","#IDENTIFICADOR","#ANIO","#PROYECTO"],[$datos->PROY_INICIALIDENTIFICADOR,$datos->PROY_IDENTIFICADOR,$datos->PROY_ANIOIDENTIFICADOR,$datos->PROY_NOMBRE], $TemplateCuerpo);
         $TemplateHtml = histoActividadController::GetTemplateEmail(3)->FORC_FORMATO;
         $TemplateHtml = str_replace(["#CUERPO_EMAIL","#NOTA_CONFIDENCIAL"],[$TemplateCuerpo, $templateConfidencialNote], $TemplateHtml);
         EnviarCorreo($usuario->USUA_LOGIN,$Asunto, $TemplateHtml);
         EnviarCorreo($usuarioVerifico->USUA_LOGIN,$Asunto, $TemplateHtml);
 
-        return $this->indexVentanillaCategorizacion();
+        //return $this->indexVentanillaCategorizacion();
+        //return redirect()->route('ventanilla_verificacion.index');
 
     }
 
@@ -226,15 +229,17 @@ class VentanillaController extends Controller
 
 
         $usuario = Usuario::where('USUA_ID', $datos->USUA_ID)->select('usuario.*')->first();
-        $usuarioVerifico = Usuario::where('USUA_ID', Session::get('User')->USUA_ID)->select('usuario.*')->first();
+        $usuarioVerifico = Usuario::where('USUA_ID', Session::get("id_usuario"))->select('usuario.*')->first();
 
-        $TemplateCuerpo = str_replace(["#INICIALIDENTIFICADOR","#IDENTIFICADOR","#ANIO ","#PROYECTO"],[$datos->PROY_INICIALIDENTIFICADOR,$datos->PROY_IDENTIFICADOR,$datos->PROY_ANIOIDENTIFICADOR,$datos->PROY_NOMBRE], $TemplateCuerpo);
+        $TemplateCuerpo = str_replace(["#INICIALIDENTIFICADOR","#IDENTIFICADOR","#ANIO","#PROYECTO"],[$datos->PROY_INICIALIDENTIFICADOR,$datos->PROY_IDENTIFICADOR,$datos->PROY_ANIOIDENTIFICADOR,$datos->PROY_NOMBRE], $TemplateCuerpo);
         $TemplateHtml = histoActividadController::GetTemplateEmail(3)->FORC_FORMATO;
         $TemplateHtml = str_replace(["#CUERPO_EMAIL","#NOTA_CONFIDENCIAL"],[$TemplateCuerpo, $templateConfidencialNote], $TemplateHtml);
         EnviarCorreo($usuario->USUA_LOGIN,$Asunto, $TemplateHtml);
         EnviarCorreo($usuarioVerifico->USUA_LOGIN,$Asunto, $TemplateHtml);
 
-        return $this->indexVentanillaCategorizacion();
+       // return $this->indexVentanillaCategorizacion();
+       //return redirect()->route('ventanilla_verificacion.index');
+
 
     }
 
@@ -244,7 +249,7 @@ class VentanillaController extends Controller
         // Documentos categorización
            $documentos = DB::table('tabla_documentos_categorizacion')
                 ->where('PROY_ID', $idProyecto)
-                ->where('ID_ESTADO_DOC', 2)
+                ->where('ID_ESTADO_DOC', 3)
                 ->pluck('DOC_CAT_ID');
 
             if ($documentos->isNotEmpty()) {
@@ -256,7 +261,7 @@ class VentanillaController extends Controller
             // Requisitos documentos categorización
             $requisitos = DB::table('tabla_requisitos_documentos_categorizacion')
                 ->where('PROY_ID', $idProyecto)
-                ->where('ID_ESTADO_DOC', 2)
+                ->where('ID_ESTADO_DOC', 3)
                 ->pluck('ID_REQ_DOC_CATE');
 
             if ($requisitos->isNotEmpty()) {
