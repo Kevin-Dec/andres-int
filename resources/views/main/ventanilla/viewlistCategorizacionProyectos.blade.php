@@ -4,7 +4,7 @@
     <tr id="Proyecto-Item{{$Proyecto->PROY_ID}}">
 
             <td class="text-wrap" style="width: 500px;">
-                @if ($Proyecto->TITU_ID == 93)
+                @if ($Proyecto->TITU_ID == 93 || $Proyecto->ESTP_ID == 7)
                     PROY-{{$Proyecto->PROY_ID}}
                 @else
                     <span class="badge heartBeat" style="background-color: #030F4F; font-size:15px"><strong>{{$Proyecto->PROY_INICIALIDENTIFICADOR}}{{$Proyecto->PROY_IDENTIFICADOR}}-{{$Proyecto->PROY_ANIOIDENTIFICADOR}}</strong></span>
