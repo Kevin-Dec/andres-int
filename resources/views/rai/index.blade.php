@@ -671,7 +671,7 @@
                                         <div class="actividad">
                                             <div class="actividad-header border-bottom pb-2 mb-3">
                                                 <strong class="fs-5" style="color: #030F4F">ASPECTO: {{ $aspecto }}</strong>
-                                                @if ($seguimientoCategorizacion->ASIGNACION_TITULAR == 1)
+                                                @if ($seguimientoCategorizacion->ASIGNACION_TITULAR == 1 && $datosGenerales->ESTP_ID !=7)
                                                         {{-- Acciones --}}
                                                         <div  class="d-flex align-items-center gap-3 mt-3 mt-md-0">
                                                             @php
@@ -767,7 +767,7 @@
                                     </div>
                                 @empty
                                     @if ($seguimientoCategorizacion->ASIGNACION_TITULAR == 0)
-                                       <div class="alert alert-warning">La documentación técnica se calculará al asignar la titularidad al proyecto</div>
+                                       <div class="alert alert-warning">La documentación técnica se calculará al aprobar el proyecto</div>
                                     @else
                                         <div class="alert alert-warning">No hay documentos técnicos requeridos para este proyecto.</div>
                                     @endif
@@ -786,7 +786,7 @@
                                         <div class="actividad">
                                             <div class="actividad-header border-bottom pb-2 mb-3">
                                                 <strong class="fs-5" style="color: #030F4F">REQUISITO: {{ $tipoDocumento }}</strong>
-                                                @if ($seguimientoCategorizacion->ASIGNACION_TITULAR == 1)
+                                                @if ($seguimientoCategorizacion->ASIGNACION_TITULAR == 1 && $datosGenerales->ESTP_ID !=7)
                                                         {{-- Acciones --}}
                                                         <div  class="d-flex align-items-center gap-3 mt-3 mt-md-0">
                                                             @php
@@ -864,7 +864,7 @@
                                     </div>
                                 @empty
                                     @if ($seguimientoCategorizacion->ASIGNACION_TITULAR == 0)
-                                       <div class="alert alert-warning">La documentación legal se calculará al asignar la titularidad al proyecto</div>
+                                       <div class="alert alert-warning">La documentación legal y factibilidades se calculará al aprobar el proyecto</div>
                                     @else
                                         <div class="alert alert-warning">Las factibilidades e información Legal no son requisitos para este proyecto.</div>
                                     @endif
@@ -883,7 +883,7 @@
                                         <div class="actividad">
                                             <div class="actividad-header border-bottom pb-2 mb-3">
                                                 <strong class="fs-5" style="color: #030F4F">REQUISITO: {{ $estudio }}</strong>
-                                                @if ($seguimientoCategorizacion->ASIGNACION_TITULAR == 1)
+                                                @if ($seguimientoCategorizacion->ASIGNACION_TITULAR == 1 && $datosGenerales->ESTP_ID !=7)
                                                         {{-- Acciones --}}
                                                         <div  class="d-flex align-items-center gap-3 mt-3 mt-md-0">
 
@@ -962,7 +962,7 @@
                                     </div>
                                 @empty
                                     @if ($seguimientoCategorizacion->ASIGNACION_TITULAR == 0)
-                                       <div class="alert alert-warning">El requisito de estudio de Impacto ambiental se calculará al agregar la titularidad al proyecto </div>
+                                       <div class="alert alert-warning">El requisito de estudio de Impacto ambiental se calculará al aprobar el proyecto </div>
                                     @else
                                         <div class="alert alert-warning">El estudio de impacto ambiental no es requisito para este proyecto.</div>
                                     @endif
