@@ -665,115 +665,124 @@
                     <!-- Pestaña: Documentos Requeridos -->
                     <div class="tab-pane fade" id="documentos" role="tabpanel" aria-labelledby="documentos-tab">
                         <div class="row">
-                            <div class="col-12">
-                                    @forelse ($documentosTecnicos as $aspecto => $items)
-                                    <div class="mb-5 p-3 bg-white rounded-4 shadow-sm">
-                                        <div class="actividad">
-                                            <div class="actividad-header border-bottom pb-2 mb-3">
-                                                <strong class="fs-5" style="color: #030F4F">ASPECTO: {{ $aspecto }}</strong>
-                                                @if ($seguimientoCategorizacion->ASIGNACION_TITULAR == 1 && $datosGenerales->ESTP_ID !=7)
-                                                        {{-- Acciones --}}
-                                                        <div  class="d-flex align-items-center gap-3 mt-3 mt-md-0">
-                                                            @php
-                                                              $idAsam = $items->first()->ID_ASAM ?? null;
-                                                              $estadoDoc = $items->first()->ID_ESTADO_DOC ?? null;
-                                                              $comentario = $items->first()->COMENTARIOS_REVISION ?? null;
-                                                            @endphp
+                            @if($datosGenerales->CATE_ID !=1)
+                                <div class="col-12">
+                                        @forelse ($documentosTecnicos as $aspecto => $items)
+                                        <div class="mb-5 p-3 bg-white rounded-4 shadow-sm">
+                                            <div class="actividad">
+                                                <div class="actividad-header border-bottom pb-2 mb-3">
+                                                    <strong class="fs-5" style="color: #030F4F">ASPECTO: {{ $aspecto }}</strong>
+                                                    @if ($seguimientoCategorizacion->ASIGNACION_TITULAR == 1 && $datosGenerales->ESTP_ID !=7)
+                                                            {{-- Acciones --}}
+                                                            <div  class="d-flex align-items-center gap-3 mt-3 mt-md-0">
+                                                                @php
+                                                                $idAsam = $items->first()->ID_ASAM ?? null;
+                                                                $estadoDoc = $items->first()->ID_ESTADO_DOC ?? null;
+                                                                $comentario = $items->first()->COMENTARIOS_REVISION ?? null;
+                                                                @endphp
 
-                                                            @if ($estadoDoc == 4)
-                                                                {{-- Botón ver comentario --}}
-                                                                <button  class="btn btn-info d-flex align-items-center gap-2 px-3 py-2 text-white" style="border-radius:20px"
-                                                                        data-bs-toggle="modal"
-                                                                        data-bs-target="#modalVerComentario"
-                                                                        data-identificador="{{$idAsam}}"
-                                                                        data-tipo = "1"
-                                                                        data-codigo="Documentación"
-                                                                        data-comentario="{{$comentario}}">
-                                                                        <i class="fas fa-comment-dots"></i>
-                                                                    <span>Ver observacion</span>
-                                                                 </button>
+                                                                @if ($estadoDoc == 4)
+                                                                    {{-- Botón ver comentario --}}
+                                                                    <button  class="btn btn-info d-flex align-items-center gap-2 px-3 py-2 text-white" style="border-radius:20px"
+                                                                            data-bs-toggle="modal"
+                                                                            data-bs-target="#modalVerComentario"
+                                                                            data-identificador="{{$idAsam}}"
+                                                                            data-tipo = "1"
+                                                                            data-codigo="Documentación"
+                                                                            data-comentario="{{$comentario}}">
+                                                                            <i class="fas fa-comment-dots"></i>
+                                                                        <span>Ver observacion</span>
+                                                                    </button>
+                                                                @endif
+
+                                                                {{-- Botón subir --}}
+                                                                @if($estadoDoc !==3 && $estadoDoc !==5)
+                                                                    <button class="btn btn-success rounded-pill d-flex align-items-center gap-2 px-3 py-2 text-white" style="background-color: #030F4F"
+                                                                            data-bs-toggle="modal"
+                                                                            data-bs-target="#modalSubirDocumento"
+                                                                            data-identificador="{{$idAsam}}"
+                                                                            data-tipo = "1"
+                                                                            data-codigo="Documentación"
+                                                                            data-nombredoc="{{$aspecto}}">
+                                                                            <i class="fas fa-cloud-upload-alt"></i>
+                                                                        <span>Subir</span>
+                                                                    </button>
+                                                                @endif
+
+                                                                {{-- Botón ver archivo --}}
+                                                                @if ($estadoDoc !=1)
+                                                                    <a href="{{ route('show.document', ['identificador' => $idAsam, 'tipo' => 1]) }}"
+                                                                        target="_blank"
+                                                                        class="btn btn-dark rounded-pill d-flex align-items-center gap-2 px-3 py-2"
+                                                                        title="Ver documento"
+                                                                        style="color: white;">
+                                                                        <i class="fas fa-eye"></i>
+                                                                        <span>Ver</span>
+                                                                    </a>
+                                                                @endif
+
+
+
+                                                                {{-- Estado --}}
+                                                                @php
+                                                                    $estado = match((int) ($estadoDoc ?? 1)) {
+                                                                        4 => 'Rechazado',
+                                                                        5 => 'Aprobado',
+                                                                        3 => 'Enviado',
+                                                                        2 => 'Cargado',
+                                                                        default => 'Pendiente',
+                                                                    };
+                                                                    $badgeClass = match($estado) {
+                                                                        'Aprobado' => 'success',
+                                                                        'Enviado' => 'primary',
+                                                                        'Rechazado' => 'danger',
+                                                                        'Cargado' => 'info',
+                                                                        default => 'warning',
+                                                                    };
+                                                                @endphp
+                                                                <span class="badge bg-{{ $badgeClass }} fw-normal px-3 py-2">
+                                                                    {{ $estado }}
+                                                                </span>
+
+                                                            </div>
                                                             @endif
+                                                </div>
 
-                                                            {{-- Botón subir --}}
-                                                            @if($estadoDoc !==3 && $estadoDoc !==5)
-                                                                <button class="btn btn-success rounded-pill d-flex align-items-center gap-2 px-3 py-2 text-white" style="background-color: #030F4F"
-                                                                        data-bs-toggle="modal"
-                                                                        data-bs-target="#modalSubirDocumento"
-                                                                        data-identificador="{{$idAsam}}"
-                                                                        data-tipo = "1"
-                                                                        data-codigo="Documentación"
-                                                                        data-nombredoc="{{$aspecto}}">
-                                                                        <i class="fas fa-cloud-upload-alt"></i>
-                                                                    <span>Subir</span>
-                                                                </button>
-                                                            @endif
+                                                <div class="actividad-body d-flex flex-column gap-3">
+                                                    @foreach ($items->unique('NOMBRE_DOCUMENTO') as $item)
+                                                        <div class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center px-4 py-3 bg-light rounded-3 shadow-sm w-100">
 
-                                                            {{-- Botón ver archivo --}}
-                                                            @if ($estadoDoc !=1)
-                                                                <a href="{{ route('show.document', ['identificador' => $idAsam, 'tipo' => 1]) }}"
-                                                                    target="_blank"
-                                                                    class="btn btn-dark rounded-pill d-flex align-items-center gap-2 px-3 py-2"
-                                                                    title="Ver documento"
-                                                                    style="color: white;">
-                                                                    <i class="fas fa-eye"></i>
-                                                                    <span>Ver</span>
-                                                                </a>
-                                                            @endif
-
-
-
-                                                            {{-- Estado --}}
-                                                            @php
-                                                                $estado = match((int) ($estadoDoc ?? 1)) {
-                                                                    4 => 'Rechazado',
-                                                                    5 => 'Aprobado',
-                                                                    3 => 'Enviado',
-                                                                    2 => 'Cargado',
-                                                                    default => 'Pendiente',
-                                                                };
-                                                                $badgeClass = match($estado) {
-                                                                    'Aprobado' => 'success',
-                                                                    'Enviado' => 'primary',
-                                                                    'Rechazado' => 'danger',
-                                                                    'Cargado' => 'info',
-                                                                    default => 'warning',
-                                                                };
-                                                            @endphp
-                                                            <span class="badge bg-{{ $badgeClass }} fw-normal px-3 py-2">
-                                                                {{ $estado }}
-                                                            </span>
-
+                                                            {{-- Info del documento --}}
+                                                            <div class="d-flex flex-column flex-md-row align-items-md-center gap-3">
+                                                                <span class="badge bg-primary fs-6 px-3 py-2">
+                                                                    {{ $item->CODIGO }}
+                                                                </span>
+                                                                <span class="fw-semibold text-dark">
+                                                                    {{ $item->NOMBRE_DOCUMENTO }}
+                                                                </span>
+                                                            </div>
                                                         </div>
-                                                        @endif
-                                            </div>
-
-                                            <div class="actividad-body d-flex flex-column gap-3">
-                                                @foreach ($items->unique('NOMBRE_DOCUMENTO') as $item)
-                                                    <div class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center px-4 py-3 bg-light rounded-3 shadow-sm w-100">
-
-                                                        {{-- Info del documento --}}
-                                                        <div class="d-flex flex-column flex-md-row align-items-md-center gap-3">
-                                                            <span class="badge bg-primary fs-6 px-3 py-2">
-                                                                {{ $item->CODIGO }}
-                                                            </span>
-                                                            <span class="fw-semibold text-dark">
-                                                                {{ $item->NOMBRE_DOCUMENTO }}
-                                                            </span>
-                                                        </div>
-                                                    </div>
-                                                @endforeach
+                                                    @endforeach
+                                                </div>
                                             </div>
                                         </div>
-                                    </div>
-                                @empty
-                                    @if ($seguimientoCategorizacion->ASIGNACION_TITULAR == 0 || $datosGenerales->ESTP_ID ==7)
-                                       <div class="alert alert-warning">La documentación técnica se calculará al aprobar el proyecto</div>
-                                    @else
-                                        <div class="alert alert-warning">No hay documentos técnicos requeridos para este proyecto.</div>
-                                    @endif
-                                @endforelse
+                                    @empty
+                                        @if ($seguimientoCategorizacion->ASIGNACION_TITULAR == 0 || $datosGenerales->ESTP_ID ==7)
+                                        <div class="alert alert-warning">La documentación técnica se calculará al aprobar el proyecto</div>
+                                        @else
+                                            <div class="alert alert-warning">No hay documentos técnicos requeridos para este proyecto.</div>
+                                        @endif
+                                    @endforelse
 
-                            </div>
+                               </div>
+
+                            @else
+                                @if ($seguimientoCategorizacion->ASIGNACION_TITULAR == 0 || $datosGenerales->ESTP_ID ==7)
+                                    <div class="alert alert-warning">La documentación técnica se calculará al aprobar el proyecto</div>
+                                @else
+                                    <div class="alert alert-warning">No hay documentos técnicos requeridos para este proyecto.</div>
+                                @endif
+                            @endif
                         </div>
                     </div>
 
