@@ -766,7 +766,7 @@
                                         </div>
                                     </div>
                                 @empty
-                                    @if ($seguimientoCategorizacion->ASIGNACION_TITULAR == 0)
+                                    @if ($seguimientoCategorizacion->ASIGNACION_TITULAR == 0 || $datosGenerales->ESTP_ID ==7)
                                        <div class="alert alert-warning">La documentación técnica se calculará al aprobar el proyecto</div>
                                     @else
                                         <div class="alert alert-warning">No hay documentos técnicos requeridos para este proyecto.</div>
@@ -863,7 +863,7 @@
                                         </div>
                                     </div>
                                 @empty
-                                    @if ($seguimientoCategorizacion->ASIGNACION_TITULAR == 0)
+                                    @if ($seguimientoCategorizacion->ASIGNACION_TITULAR == 0 || $datosGenerales->ESTP_ID ==7)
                                        <div class="alert alert-warning">La documentación legal y factibilidades se calculará al aprobar el proyecto</div>
                                     @else
                                         <div class="alert alert-warning">Las factibilidades e información Legal no son requisitos para este proyecto.</div>
@@ -961,7 +961,7 @@
                                         </div>
                                     </div>
                                 @empty
-                                    @if ($seguimientoCategorizacion->ASIGNACION_TITULAR == 0)
+                                    @if ($seguimientoCategorizacion->ASIGNACION_TITULAR == 0 || $datosGenerales->ESTP_ID ==7)
                                        <div class="alert alert-warning">El requisito de estudio de Impacto ambiental se calculará al aprobar el proyecto </div>
                                     @else
                                         <div class="alert alert-warning">El estudio de impacto ambiental no es requisito para este proyecto.</div>
