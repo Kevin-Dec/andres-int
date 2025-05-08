@@ -88,7 +88,7 @@ class ApiController extends Controller
         $year = $info->get('year');
 
         $query = Proyecto::select('proyecto.PROY_ID', 'PROY_IDENTIFICADOR', 'PROY_NOMBRE', 'PROY_FCREACION', 'SECT_NOMBRE', 'PROY_MONTO', 'ESTG_NOMBRE',
-        'proyecto.CATE_ID', 'PROY_UBICACION', 'PROY_DIRECCION', 'PROY_INICIALIDENTIFICADOR', 'PROY_ANIOIDENTIFICADOR')
+        'proyecto.CATE_ID', 'PROY_UBICACION', 'PROY_DIRECCION', 'PROY_INICIALIDENTIFICADOR', 'PROY_ANIOIDENTIFICADOR', 'AREA')
         ->join('categorizacion as c', 'c.cate_id', 'proyecto.cate_id')->join('sector as s', 's.sect_id', 'proyecto.sect_id')
         ->where('PROY_GEOACTIVO', 1);
 
@@ -367,7 +367,7 @@ class ApiController extends Controller
             if($item->CATE_ID == 8){
                 $datop['properties']['cat'] = "AUDITORIA";
             }
-
+            $datop['properties']['area'] = $item->AREA;//agregado
             $datop['properties']['ubi'] = $item->PROY_DIRECCION;
             $datop['properties']['coordenadas'] =$coordenadas;
             $datop['properties']['lon'] =$lon;
