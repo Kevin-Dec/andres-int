@@ -86,7 +86,7 @@ class VentanillaController extends Controller
 
         $proyectos = $this->GetInfoVentanillaCategorizacion($palabra);
 
-        return view('main.ventanilla.ventanilla-categorizacion-index', compact('proyectos'));
+        return view('main.ventanilla.viewlistCategorizacionDocumentos', compact('proyectos'));
 
 
     }
@@ -310,7 +310,7 @@ class VentanillaController extends Controller
 
         $proyectos = $this->getProyectosVerificar($palabra);
 
-        return view('main.ventanilla.ventanilla-categorizacion-proyectos-index', compact('proyectos'));
+        return view('main.ventanilla.viewlistCategorizacionProyectos', compact('proyectos'));
 
 
     }
