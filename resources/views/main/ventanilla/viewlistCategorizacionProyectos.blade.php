@@ -1,7 +1,8 @@
 
 @foreach($proyectos as $Proyecto)
 
-    <tr id="Proyecto-Item{{$Proyecto->PROY_ID}}">
+
+    <tr id="ProyectoCat-Item{{$Proyecto->PROY_ID}}">
 
             <td class="text-wrap" style="width: 500px;">
                 @if ($Proyecto->TITU_ID == 93 || $Proyecto->ESTP_ID == 7)
@@ -65,4 +66,4 @@
     </style>
 @endforeach
 
-@include('helpers.paginador', ['Datos' => $proyectos, 'cols' => 3])
+@include('helpers.paginador', ['Datos' => $proyectos, 'cols' => 6])
