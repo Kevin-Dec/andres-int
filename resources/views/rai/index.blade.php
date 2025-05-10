@@ -306,7 +306,7 @@
                             <h5 class="card-title mt-3">Indice de Potencial de Impacto Ambiental</h5>
                             <p class="card-text" style="color: #030F4F">PIA</p>
                             <div class="col-md-6 mb-3">
-                                @if ($seguimientoCategorizacion->ASIGNACION_TITULAR == 0)
+                                @if ($seguimientoCategorizacion->ASIGNACION_TITULAR == 1)
                                     <button class="btn sidenav-dark text-white" style="border-radius:20px"
                                     onclick="LoadPage('{{route('pia.index')}}')">Editar
                                     </button>
@@ -727,13 +727,13 @@
                                                                 @php
                                                                     $estado = match((int) ($estadoDoc ?? 1)) {
                                                                         4 => 'Rechazado',
-                                                                        5 => 'Aprobado',
+                                                                        5 => 'Admitido',
                                                                         3 => 'Enviado',
                                                                         2 => 'Cargado',
                                                                         default => 'Pendiente',
                                                                     };
                                                                     $badgeClass = match($estado) {
-                                                                        'Aprobado' => 'success',
+                                                                        'Admitido' => 'success',
                                                                         'Enviado' => 'primary',
                                                                         'Rechazado' => 'danger',
                                                                         'Cargado' => 'info',
@@ -850,13 +850,13 @@
                                                             @php
                                                                 $estado = match((int) ($estadoDocumento ?? 1)) {
                                                                     4 => 'Rechazado',
-                                                                    5 => 'Aprobado',
+                                                                    5 => 'Admitido',
                                                                     3 => 'Enviado',
                                                                     2 => 'Cargado',
                                                                     default => 'Pendiente',
                                                                 };
                                                                 $badgeClass = match($estado) {
-                                                                    'Aprobado' => 'success',
+                                                                    'Admitido' => 'success',
                                                                     'Enviado' => 'primary',
                                                                     'Rechazado' => 'danger',
                                                                     'Cargado' => 'info',
@@ -947,13 +947,13 @@
                                                             @php
                                                                 $estado = match((int) ($estadoImpacto ?? 1)) {
                                                                     4 => 'Rechazado',
-                                                                    5 => 'Aprobado',
+                                                                    5 => 'Admitido',
                                                                     3 => 'Enviado',
                                                                     2 => 'Cargado',
                                                                     default => 'Pendiente',
                                                                 };
                                                                 $badgeClass = match($estado) {
-                                                                    'Aprobado' => 'success',
+                                                                    'Admitido' => 'success',
                                                                     'Enviado' => 'primary',
                                                                     'Rechazado' => 'danger',
                                                                     'Cargado' => 'info',

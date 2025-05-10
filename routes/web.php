@@ -248,7 +248,7 @@ route::group(['prefix'=> 'administrar','middleware' => ['auth','admin' , 'dobleF
 
         //Ventanilla verificación documentos
         Route::get('/proyecto/ventanilla/verificacion/documentos', [VentanillaController::class, 'indexVentanillaCategorizacion'])->name('ventanilla_verificacion.index');
-        Route::get('/proyecto/ventanilla/buscar-en-ventanilla-categorizacion/{palabra?}', [VentanillaController::class, 'BuscarCategorizacion'])->name('buscar-ventanilla-categorizacion');
+        Route::get('/proyecto/ventanilla/buscar-en-ventanilla-categorizacion/verificacion/documentos/{palabra?}', [VentanillaController::class, 'BuscarCategorizacion'])->name('buscar-ventanilla-categorizacion');
         Route::get('/proyecto/ventanilla/documentos/verificacion/{idProyecto?}', [VentanillaController::class, 'getVistaDocumentosCategorizacion'])->name('documentos.proyecto');
         Route::post('documentos/categorizacion/documento/observar', [VentanillaController::class, 'observarDocumento'])->name('documento.observar');
 
@@ -258,9 +258,10 @@ route::group(['prefix'=> 'administrar','middleware' => ['auth','admin' , 'dobleF
 
        //Ventanilla verificación de proyectos///
        Route::get('/proyecto/ventanilla/verificacion/proyectos', [VentanillaController::class, 'indexVentanillaCategorizacionProyectos'])->name('ventanilla_verificacion_proyectos.index');
-       Route::get('/proyecto/ventanilla/buscar-en-ventanilla-categorizacion/proyectos/{palabra?}', [VentanillaController::class, 'buscarCategorizacionProyectos'])->name('buscar-ventanilla-categorizacion-proyectos');
+       Route::get('/proyecto/ventanilla/buscar/categorizacion/verificacion/proyectos/{palabra?}', [VentanillaController::class, 'buscarCategorizacionProyectos'])->name('buscar-ventanilla-categorizacion-proyectos');
        Route::get('documentos/categorizacion/proyecto/aprobar/ingreso/documentacion', [VentanillaController::class, 'notificarAprobacionIngresoDocumentos'])->name('notificar.aprobacion-proyecto');
        Route::post('documentos/categorizacion/proyecto/rechazar', [VentanillaController::class, 'notificarRechazoProyecto'])->name('notificar.rechazo-proyecto');
+
 
         ////////////-------------------------------CATEGORIZACION---------------------------------------////////////
 
@@ -268,7 +269,8 @@ route::group(['prefix'=> 'administrar','middleware' => ['auth','admin' , 'dobleF
 
 
 
-
+            //VISUALIZADOR CATEGORIZACION
+            Route::get('/visualizador/categorizacion/{idProyecto?}', [CategorizacionController::class, 'visualizadorProyectosCategorizacion'])->name('visualizador.categorizacion-proyecto');
 
 
             //VISUALIZADOR DE DOCUMENTOS FIRMA RESOLUCIONES

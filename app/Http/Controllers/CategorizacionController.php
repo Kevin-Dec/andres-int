@@ -19,6 +19,7 @@ use PDF;
 
 
 use App\Models\InaProyecto;
+use App\Models\Titulares;
 use App\Models\InaProyectoDetalle;
 use App\Models\IsaCategoria;
 use App\Models\SubActividadesClasesIna;
@@ -3071,6 +3072,17 @@ public function orquestadorView($idProyecto) {
 
             return response()->json(['message' => 'Documentación técnica generada correctamente.']);
         }
+
+
+
+    public function visualizadorProyectosCategorizacion($idProyecto) {
+
+        $datosProyecto = Proyecto::where('PROY_ID' , $idProyecto)->select('PROY_NOMBRE','PROY_INICIALIDENTIFICADOR','PROY_IDENTIFICADOR','PROY_ANIOIDENTIFICADOR','TITU_ID')->first();
+        $datosTitular = Titulares::where('TITU_ID', $datosProyecto->TITU_ID)->select('TITU_NOMBRE')->first();
+
+        return view('rai.visualizadorQrDocumentos',compact('datosProyecto','datosTitular'));
+
+    }
 
 
 }
