@@ -2971,7 +2971,7 @@ public function orquestadorView($idProyecto) {
 
         $idProyecto = Session::get('nuevoProyectoCategorizado');
 
-        $datosGenerales = Proyecto::where('PROY_ID', $idProyecto)->select('PROY_NOMBRE','PROY_MONTO','PROY_DESCRIPCION','PROY_UBICACION','PROY_DIRECCION','MUNI_ID','AREA','PROY_ID','TITU_ID')->first();
+        $datosGenerales = Proyecto::where('PROY_ID', $idProyecto)->select('proyecto.*')->first();
         $municipio = Municipio::where('MUNI_ID',$datosGenerales->MUNI_ID)->select('MUNI_NOMBRE','DEPA_ID')->first();
         $departamento = Departamento::where('DEPA_ID', $municipio->DEPA_ID)->select('DEPA_NOMBRE')->first();
 
@@ -2984,6 +2984,8 @@ public function orquestadorView($idProyecto) {
         $categoriasIsa = $this->obtenerActividadesIsa($idProyecto);
         $conservanIsa = $detalleIsa['conservan'];
         $noConservanIsa = $detalleIsa['noConservan'];
+        $requisitosLegalesFactibilidades = $this->obtenerRequisitosDocumentos($idProyecto, 0);
+        $estudioImpactoAmbiental = $this->obtenerRequisitosDocumentos($idProyecto, 1);
 
         $inaProyecto = $this->calcularInaFinal($idProyecto);
         $piaProyecto = $this->calcularPiaFinal($idProyecto);
@@ -2992,10 +2994,49 @@ public function orquestadorView($idProyecto) {
         $ria = $inaProyecto + $piaProyecto + $isaProyecto;
 
         $categorizacion = $this->calcularCategorizacionFinal($ria);
+        $titular = Titular::where('TITU_ID', $datosGenerales->TITU_ID)->select('titular.*')->first();
 
+        $seguimientoProyecto = CategorizacionPorProyecto::where('PROY_ID', $idProyecto)->select('CATE_ID')->first();
 
+        //desarrollo de desición
 
-        $pdf = PDF::loadView('rai.reporte', compact('datosGenerales','inaProyecto','ria','piaProyecto','isaProyecto','categorizacion','municipio','departamento', 'actividadesInaSeleccionadas', 'subActividadesGuardadas', 'documentosTecnicos', 'detalleIna', 'detallePia', 'conservanIsa', 'noConservanIsa','categoriasIsa'))->setPaper('letter', 'portrait');
+        $reporte = "";
+        switch($datosGenerales->CATE_ID) {
+
+            case 1:
+                $reporte = "rai.reporteN1";
+            break;
+            case 7:
+                $reporte = "rai.reporteN2";
+            break;
+            case 3:
+                $reporte = "rai.reportenN3";
+            break;
+
+        }
+
+        $pdf = PDF::loadView($reporte, compact('datosGenerales','titular','requisitosLegalesFactibilidades','estudioImpactoAmbiental','inaProyecto','ria','piaProyecto','isaProyecto','categorizacion','municipio','departamento', 'actividadesInaSeleccionadas', 'subActividadesGuardadas', 'documentosTecnicos', 'detalleIna', 'detallePia', 'conservanIsa', 'noConservanIsa','categoriasIsa'))->setPaper('letter', 'portrait');
+
+        // Obtener instancia DomPDF y renderizar
+            $dompdf = $pdf->getDomPDF();
+            $dompdf->render();
+            $canvas = $dompdf->getCanvas();
+            $totalPaginas = $canvas->get_page_count();
+
+            $canvas->page_script(function ($pageNumber, $pageCount, $canvas, $fontMetrics) {
+                $text = "Página $pageNumber / $pageCount";
+                $font = $fontMetrics->getFont('Helvetica', 'normal');
+                $size = 10;
+                $width = $fontMetrics->getTextWidth($text, $font, $size);
+
+                $canvas->text(
+                    $canvas->get_width() - $width - 40,
+                    $canvas->get_height() - 30,
+                    $text,
+                    $font,
+                    $size
+                );
+            });
 
 
         return $pdf->download('reporte_proyecto_' . now()->toDateTimeString() . '.pdf');
