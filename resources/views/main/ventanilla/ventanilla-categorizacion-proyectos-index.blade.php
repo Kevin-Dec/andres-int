@@ -42,6 +42,7 @@
                         <th>MONTO</th>
                         <th>DISTRITO</th>
                         <th>ESTADO</th>
+                        <th>FECHA INGRESO</th>
                         <th>ACCIONES</th>
                     </tr>
                 </thead>
