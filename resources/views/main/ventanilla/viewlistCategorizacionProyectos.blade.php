@@ -48,6 +48,10 @@
             </td>
 
             <td>
+                {{ $Proyecto->PROY_FCREACION }}
+            </td>
+
+            <td>
                 <div class="justify-content-end m-2">
                     <a class="btn btn-primary" href="{{route('rai.resultado', [$Proyecto->PROY_ID])}}" title="Ver Detalle">
                         <i class="fas fa-eye"></i>
