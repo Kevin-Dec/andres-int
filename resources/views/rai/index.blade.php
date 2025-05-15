@@ -219,6 +219,12 @@
 
 @section('content')
 
+<div class="col-sm-12 col-md-2">
+    <a href="#" onclick="window.history.back()" class="btn btn-light" data-toggle='tooltip' title="Regresar"> <i
+         class="fas fa-chevron-left"></i> &nbsp; Regresar
+    </a>
+</div>
+
 <div class="ml-5 mt-3 mb-5 mr-5 card-body bg-white shadow-lg container-fluid" style="heigth:100%">
     <div class="col-12 row">
         <div class="col-12 m-0 p-0 row mt-3 mb-3">
@@ -242,7 +248,7 @@
 
                     @endif
 
-                    <a href="{{ route('reporte.pdf')}}" class="btn text-white"  target="_blank" style="padding-bottom: 10px;border-radius:20px;background-color: #030F4F">
+                    <a hidden href="{{ route('reporte.pdf')}}" class="btn text-white"  target="_blank" style="padding-bottom: 10px;border-radius:20px;background-color: #030F4F">
                         <i class="fas fa-file-pdf"></i> Descargar Reporte
                     </a>
 
@@ -307,7 +313,7 @@
                             <p class="card-text" style="color: #030F4F">PIA</p>
                             <div class="col-md-6 mb-3">
                                 @if ($seguimientoCategorizacion->ASIGNACION_TITULAR == 1)
-                                    <button class="btn sidenav-dark text-white" style="border-radius:20px"
+                                    <button hidden class="btn sidenav-dark text-white" style="border-radius:20px"
                                     onclick="LoadPage('{{route('pia.index')}}')">Editar
                                     </button>
                                 @endif
