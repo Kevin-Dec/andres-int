@@ -352,11 +352,11 @@
             <div class="plus-sign">=</div>
 
             <div class="card-container">
-                <div class="card h-100">
+                <div class="card h-100 text-white" style="background-color: #030F4F">
                     <div class="container">
                         <div class="row">
                             <h5 class="card-title mt-3">Categorización Ambiental de proyecto</h5>
-                            <p class="card-text" style="color: #030F4F">Categoría</p>
+                            <p class="card-text">Categoría</p>
                             <div class="col-md-6 mb-3">
                                 @if ($seguimientoCategorizacion->ASIGNACION_TITULAR == 0)
                                     <button class="btn btn-success text-white rounded-3" style="border-radius: 20px"
@@ -374,7 +374,7 @@
                             <div class="col-md-6">
                                 Resultado
                                 <h1><strong class="index-value"
-                                        style="color: #030F4F">{{$categorizacion}}</strong></h1>
+                                        >{{$categorizacion}}</strong></h1>
                             </div>
                         </div>
                     </div>
