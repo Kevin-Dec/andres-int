@@ -208,6 +208,7 @@ class VentanillaController extends Controller
 
         $datos->ACTI_ID = 48;
         $datos->ESTP_ID = 1;
+        $datos->PROY_ACTIVO = 1;
         $datos->save();
 
         $evaluacionModificar->ACTI_ID = 48;
@@ -339,7 +340,7 @@ class VentanillaController extends Controller
         }
 
         $datos->CATE_ID = $categoriaGuardar;
-        $datos->PROY_ACTIVO = 1;
+        //$datos->PROY_ACTIVO = 1;
 
 
         if($datos->PROY_IDMODF != null) {

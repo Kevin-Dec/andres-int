@@ -591,10 +591,17 @@
 
                                                       <div class="actividad-body">
                                                           @foreach ($escenarios as $escenario)
-                                                              <div class="indice-row">
-                                                                  <span>{{ $escenario['ESCENARIO'] }}</span>
-                                                                  <span class="badge-info">Ponderación: {{ $escenario['VALOR'] }}</span>
-                                                              </div>
+                                                                    @if( $escenario['VALOR'] > 1)
+                                                                        <div class="indice-row-marcar">
+                                                                            <span><strong>{{ $escenario['ESCENARIO'] }}</strong></span>
+                                                                            <span class="badge-info text-white" style="background-color: #030F4F">Ponderación: {{ $escenario['VALOR'] }}</span>
+                                                                        </div>
+                                                                    @else
+                                                                        <div class="indice-row" >
+                                                                            <span>{{ $escenario['ESCENARIO'] }}</span>
+                                                                            <span class="badge-info">Ponderación: {{ $escenario['VALOR'] }}</span>
+                                                                        </div>
+                                                                    @endif
                                                           @endforeach
                                                       </div>
                                                   </div>
@@ -1191,6 +1198,14 @@
             justify-content: space-between;
             border-bottom: 1px dashed #ddd;
             padding: 4px 0;
+        }
+
+        .indice-row-marcar {
+            display: flex;
+            justify-content: space-between;
+            border-bottom: 1px dashed #ddd;
+            padding: 4px 0;
+            color: #030F4F;
         }
 
         .badge-info {
