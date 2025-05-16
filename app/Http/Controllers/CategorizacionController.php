@@ -1397,7 +1397,7 @@ public function orquestadorView($idProyecto) {
             ->leftJoin('tabla_documentos_categorizacion as tdc', 'taep.ID_ASAM', '=', 'tdc.ID_ASAM')
             ->where('ppd.ACTIVO', 1)
             ->where('tdep.ACTIVO', 1)
-            ->where('tdc.PROY_ID', $idProyecto)
+            ->where('ppd.PROY_ID', $idProyecto)
             ->select(
                 'ppd.ID_ESCENARIO',
                 'taep.ID_ASAM',
