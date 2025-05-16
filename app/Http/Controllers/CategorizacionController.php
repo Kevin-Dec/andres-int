@@ -1394,10 +1394,10 @@ public function orquestadorView($idProyecto) {
             ->join('tabla_documentos_tecnicos_categorizacion as tdtc', 'tdep.ID_DOCAT', '=', 'tdtc.ID_DOCAT')
             ->join('tabla_aspecto_ambiental_escenario_pia as taep', 'ppd.ID_ESCENARIO', '=', 'taep.ID_ESCENARIO')
             ->join('tabla_aspecto_ambiental_pia as taap', 'taep.ID_ASAM', '=', 'taap.ID_ASAM')
-            ->leftJoin('tabla_documentos_categorizacion as tdc', 'taep.ID_ASAM', '=', 'tdc.ID_ASAM') // Nuevo join
+            ->leftJoin('tabla_documentos_categorizacion as tdc', 'taep.ID_ASAM', '=', 'tdc.ID_ASAM')
             ->where('ppd.ACTIVO', 1)
             ->where('tdep.ACTIVO', 1)
-            ->where('ppd.PROY_ID', $idProyecto)
+            ->where('tdc.PROY_ID', $idProyecto)
             ->select(
                 'ppd.ID_ESCENARIO',
                 'taep.ID_ASAM',
@@ -1406,7 +1406,7 @@ public function orquestadorView($idProyecto) {
                 'taap.ASPECTO_AMBIENTAL',
                 'tdep.ID_DOCAT',
                 'tdc.ID_ESTADO_DOC',
-                'tdc.COMENTARIOS_USUARIO', // Nuevo campo
+                'tdc.COMENTARIOS_USUARIO',
                 DB::raw("CONCAT(taep.ID_ASAM, '-', taep.LETRA, '-',ppd.ID_ESCENARIO, '-', tdep.ID_DOCAT) as CODIGO")
             )
             ->distinct()
