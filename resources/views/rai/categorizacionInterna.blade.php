@@ -861,7 +861,7 @@
                                                                 </a>
                                                             @endif
 
-                                                            @if ($estadoDoc ==3)
+                                                            @if ($estadoDoc == 3)
                                                                 <button  class="btn btn-warning d-flex align-items-center gap-2 px-3 py-2 text-white" style="border-radius:20px"
                                                                         data-bs-toggle="modal"
                                                                         data-bs-target="#modalObservarDocumento"
