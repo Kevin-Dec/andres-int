@@ -100,7 +100,7 @@ class VentanillaController extends Controller
 
 
     public function observarDocumento(Request $request) {
-        log::info($request);
+
         $idProyecto = Session::get('nuevoProyectoCategorizado');
 
         switch ($request->tipoDoc) {

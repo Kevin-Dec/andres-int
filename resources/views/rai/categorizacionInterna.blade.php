@@ -880,13 +880,13 @@
                                                             @php
                                                                 $estado = match((int) ($estadoDoc ?? 1)) {
                                                                     4 => 'Rechazado',
-                                                                    5 => 'Aprobado',
+                                                                    5 => 'Admitido',
                                                                     3 => 'Enviado',
                                                                     2 => 'Cargado',
                                                                     default => 'Pendiente',
                                                                 };
                                                                 $badgeClass = match($estado) {
-                                                                    'Aprobado' => 'success',
+                                                                    'Admitido' => 'success',
                                                                     'Enviado' => 'primary',
                                                                     'Rechazado' => 'danger',
                                                                     'Cargado' => 'info',
@@ -1003,13 +1003,13 @@
                                                             @php
                                                                 $estado = match((int) ($estadoDocumento ?? 1)) {
                                                                     4 => 'Rechazado',
-                                                                    5 => 'Aprobado',
+                                                                    5 => 'Admitido',
                                                                     3 => 'Enviado',
                                                                     2 => 'Cargado',
                                                                     default => 'Pendiente',
                                                                 };
                                                                 $badgeClass = match($estado) {
-                                                                    'Aprobado' => 'success',
+                                                                    'Admitido' => 'success',
                                                                     'Enviado' => 'primary',
                                                                     'Rechazado' => 'danger',
                                                                     'Cargado' => 'info',
@@ -1109,13 +1109,13 @@
                                                             @php
                                                                 $estado = match((int) ($estadoImpacto ?? 1)) {
                                                                     4 => 'Rechazado',
-                                                                    5 => 'Aprobado',
+                                                                    5 => 'Admitido',
                                                                     3 => 'Enviado',
                                                                     2 => 'Cargado',
                                                                     default => 'Pendiente',
                                                                 };
                                                                 $badgeClass = match($estado) {
-                                                                    'Aprobado' => 'success',
+                                                                    'Admitido' => 'success',
                                                                     'Enviado' => 'primary',
                                                                     'Rechazado' => 'danger',
                                                                     'Cargado' => 'info',
