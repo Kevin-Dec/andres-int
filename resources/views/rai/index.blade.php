@@ -423,6 +423,16 @@
                             aria-selected="false"><strong>Estudio de Impacto <br> Ambiental</strong>
                         </button>
                     </li>
+
+                    @if(in_array(46, Session::get('privilegios')))
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="calculadora-tab" style="color: #030F4F" data-bs-toggle="tab"
+                                data-bs-target="#calculadora" type="button" role="tab" aria-controls="calculadora"
+                                aria-selected="false"><strong>Calculadora <br>compensación ambiental</strong>
+                            </button>
+                        </li>
+                    @endif
+
                 </ul>
                 <!-- Contenido de las pestañas -->
                 <div class="tab-content" id="myTabContent">
@@ -995,6 +1005,18 @@
                             </div>
                         </div>
                     </div>
+
+                    <!-- Pestaña : Calculadora de compensación ambiental -->
+                    <div class="tab-pane fade" id="calculadora" role="tabpanel" aria-labelledby="calculadora-tab">
+                        <div class="row">
+                            <div class="col-12">
+                                <div class="card shadow mt-3">
+                                    <iframe src="https://usea.ambiente.gob.sv/calculadora/?cod={{$datosGenerales->COD_ANALISIS}}"  marginwidth="0" frameborder="0" scrolling="auto" marginheight="0" style="width: 100%; height:500px;align-items:left" name="I1" vspace="0" hspace="0"></iframe>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
                 </div>
                 <!-- Fin de las pestañas -->
             </div>
