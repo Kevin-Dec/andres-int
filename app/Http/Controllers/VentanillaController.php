@@ -382,7 +382,7 @@ class VentanillaController extends Controller
         $TemplateCuerpo = str_replace(["#INICIALIDENTIFICADOR","#IDENTIFICADOR","#ANIO","#PROYECTO"],[$datosEnviar->PROY_INICIALIDENTIFICADOR,$datosEnviar->PROY_IDENTIFICADOR,$datosEnviar->PROY_ANIOIDENTIFICADOR,$datosEnviar->PROY_NOMBRE], $TemplateCuerpo);
         $TemplateHtml = histoActividadController::GetTemplateEmail(3)->FORC_FORMATO;
         $TemplateHtml = str_replace(["#CUERPO_EMAIL","#NOTA_CONFIDENCIAL"],[$TemplateCuerpo, $templateConfidencialNote], $TemplateHtml);
-        EnviarCorreo($usuario->USUA_LOGIN,$Asunto, $TemplateHtml);
+        //EnviarCorreo($usuario->USUA_LOGIN,$Asunto, $TemplateHtml); //temporalmente se deja de enviar correo de confirmación al aprobar proyecto al usuario final
         EnviarCorreo($usuarioVerifico->USUA_LOGIN,$Asunto, $TemplateHtml);
 
     }
