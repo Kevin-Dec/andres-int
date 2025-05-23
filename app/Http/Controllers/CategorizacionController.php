@@ -1122,7 +1122,7 @@ public function orquestadorView($idProyecto) {
 
         } else {
 
-            $datosGenerales = Proyecto::where('PROY_ID', $idProyecto)->select('PROY_NOMBRE','PROY_MONTO','PROY_DESCRIPCION','PROY_UBICACION','PROY_DIRECCION','MUNI_ID','AREA','PROY_ID','ESTP_ID','PROY_INICIALIDENTIFICADOR','PROY_IDENTIFICADOR','PROY_ANIOIDENTIFICADOR','COD_ANALISIS')->first();
+            $datosGenerales = Proyecto::where('PROY_ID', $idProyecto)->select('PROY_NOMBRE','PROY_MONTO','PROY_DESCRIPCION','PROY_UBICACION','PROY_DIRECCION','MUNI_ID','AREA','PROY_ID','ESTP_ID','PROY_INICIALIDENTIFICADOR','PROY_IDENTIFICADOR','PROY_ANIOIDENTIFICADOR','COD_ANALISIS','PROY_IDMODF')->first();
             $municipio = Municipio::where('MUNI_ID',$datosGenerales->MUNI_ID)->select('MUNI_NOMBRE','DEPA_ID')->first();
             $departamento = Departamento::where('DEPA_ID', $municipio->DEPA_ID)->select('DEPA_NOMBRE')->first();
             $actividadesInaSeleccionadas = $this->obtenerActividadesInaSeleccionadas($idProyecto);
@@ -1181,8 +1181,25 @@ public function orquestadorView($idProyecto) {
 
             $seguimientoCategorizacion = Seguimiento::where('PROY_ID', $idProyecto)->select('tabla_seguimiento_proyecto_categorizacion.*')->first();
 
+            //obteniendo datos si el proyecto es una modificación
 
-            return view('rai.index', compact('seguimientoCategorizacion','datosGenerales','inaProyecto','piaProyecto','isaProyecto','ria',
+            if($datosGenerales->PROY_IDMODF != null) {
+
+                $proyectoModificacion = Proyecto::where('PROY_ID', $datosGenerales->PROY_IDMODF)->select('PROY_INICIALIDENTIFICADOR','PROY_IDENTIFICADOR','PROY_ANIOIDENTIFICADOR','PROY_ID','PROY_IDMODF')->first();;
+
+            } else {
+
+                $proyectoModificacion = (object) [
+                    'PROY_INICIALIDENTIFICADOR' => null,
+                    'PROY_IDENTIFICADOR' => null,
+                    'PROY_ANIOIDENTIFICADOR' => null,
+                    'PROY_ID' => 0,
+                    'PROY_IDMODF' => 0,
+                ];
+
+            }
+
+            return view('rai.index', compact('seguimientoCategorizacion','proyectoModificacion','datosGenerales','inaProyecto','piaProyecto','isaProyecto','ria',
              'categorizacion', 'categoriasIsa','municipio','departamento','actividadesInaSeleccionadas','subActividadesGuardadas',
              'detalleIna','detallePia','conservanIsa','noConservanIsa','documentosTecnicos','requisitosLegalesFactibilidades','estudioImpactoAmbiental'));
 
