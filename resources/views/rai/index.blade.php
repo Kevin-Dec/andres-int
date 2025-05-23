@@ -229,7 +229,28 @@
     <div class="col-12 row">
         <div class="col-12 m-0 p-0 row mt-3 mb-3">
             <div class=" d-flex justify-content-between col-12">
-                <h2 class="font-weight-bold justify-content-start">Resultados Obtenidos</h2>
+                <h2 class="font-weight-bold justify-content-start">Resultados Obtenidos</h2>&nbsp;
+
+
+                @if($datosGenerales->PROY_IDMODF != null)
+                    <div class="alert alert-info d-flex align-items-center justify-content-between rounded shadow-sm p-3">
+                        <div>
+                            <h5 class="font-weight-bold mb-2">Este proyecto es una modificación de:</h5>
+                        </div>&nbsp;&nbsp;&nbsp;&nbsp;
+                        <div>
+                            <p class="mb-0">
+                                <strong>{{ $proyectoModificacion->PROY_INICIALIDENTIFICADOR }}{{ $proyectoModificacion->PROY_IDENTIFICADOR }}-{{ $proyectoModificacion->PROY_ANIOIDENTIFICADOR }}</strong>
+                            </p>
+                        </div>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+                        <div>
+                            <a href="{{ route('proyectos.detalle', [$proyectoModificacion->PROY_ID]) }}" class="btn btn-warning text-white" data-toggle="tooltip" title="Verificar">
+                                Verificar proyecto
+                            </a>
+                        </div>
+                    </div>
+                @endif
+
+
                 <div hidden class="font-weight-bold justify-content-end">
                     <h1>Valor ISA<span class="badge bg-warning rounded-pill heartBeat"><strong
                                 id="sumatoriaTotalISA">4</strong></span></h1>
