@@ -84,7 +84,7 @@
             border-radius: 8px;
             box-shadow: 0px 2px 4px rgba(0, 0, 0, 0.1);
             width: 100%;
-            padding-top: 112px
+            padding-top: 135px
         }
 
         .section p {
@@ -205,17 +205,38 @@
 </head>
 <body>
 
-    <div class="header visible">
-        <table  width="100%">
+        <div class="header visible">
+        <table width="100%">
             <tr>
                 <td style="width: 40%">
                     <img src="https://storage.googleapis.com/documentos-varios/LOGOS/logo_marn.png" class="logo" alt="Logo Institucional">
                 </td>
-                <td style="width: 60%">
-                    <h4 style="color: #030F4F">CATEGORIZACIÓN AMBIENTAL DEL PROYECTO</h4>Fecha Emisión: {{ \Carbon\Carbon::create(2025, 5, 9)->format('d/m/Y') }}
+                <td style="width: 65%">
+                    <h4 style="color: #030F4F">CATEGORIZACIÓN AMBIENTAL DEL PROYECTO</h4>
+
+                    <div style="
+                        border: 1px solid #030F4F;
+                        border-radius: 10px;
+                        padding: 10px 15px;
+                        display: inline-block;
+                        font-weight: bold;
+                        font-size: 16px;
+                        background-image: repeating-linear-gradient(
+                            45deg,
+                            #f2f2f2,
+                            #f2f2f2 10px,
+                            #ffffff 10px,
+                            #ffffff 20px
+                        );
+                        color: #000;
+                    ">
+                        EN TRÁMITE-REQUERIMIENTO DE DOCUMENTACIÓN
+                    </div>
+
+                    <div>Fecha Emisión: {{ \Carbon\Carbon::create(2025, 5, 9)->format('d/m/Y') }}</div>
                 </td>
-                <td style="width: 20%">
-                    <h4 id="qr" style="color: #030F4F">QR</h4>
+                <td style="width: 25%">
+                    <h4 id="qr">QR</h4>
                 </td>
             </tr>
         </table>
