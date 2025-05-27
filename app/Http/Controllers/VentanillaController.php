@@ -293,7 +293,8 @@ class VentanillaController extends Controller
             ->join('titular', 'proyecto.TITU_ID', 'titular.TITU_ID')
             ->join('estado_proyecto', 'proyecto.ESTP_ID', 'estado_proyecto.ESTP_ID')
             ->join('actividad', 'proyecto.ACTI_ID', 'actividad.ACTI_ID')
-            ->select('proyecto.*', 'municipio.*', 'tspc.*', 'titular.*','actividad.*','estado_proyecto.*');
+            ->join('categorizacion_por_proyecto', 'proyecto.PROY_ID', 'categorizacion_por_proyecto.PROY_ID')
+            ->select('proyecto.*', 'municipio.*', 'tspc.*', 'titular.*','actividad.*','estado_proyecto.*','categorizacion_por_proyecto.CATE_ID as NIVEL');
 
 
             if ($palabra) {
