@@ -3,7 +3,7 @@
 {{-- @section('tittle', 'PREGUNTAS') --}}
 @section('scripts')
     <script src="{{ asset('js/index.js') }}" type="text/javascript"></script>
-    <script src="https://documentos-varios.s3.amazonaws.com/sea/jquery.qrcode.min.js" type="text/javascript"></script>
+    <script src="https://storage.googleapis.com/documentos-varios/LIBRERIAS/jquery.qrcode.min.js" type="text/javascript"></script>
     <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" >
     <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
 
