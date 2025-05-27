@@ -46,6 +46,27 @@
                     {{ $Proyecto->ESTP_NOMBRE }}
                 @endif
             </td>
+            <td>
+                @if ($Proyecto->DOT == 1)
+                    <span class="badge bg-dark">
+                        DOT
+                    </span>
+                @else
+                    <span class="badge bg-info">
+                        SEA
+                    </span>
+                @endif
+            </td>
+
+            <td>
+                @if ($Proyecto->NIVEL == 1)
+                    <strong>N1</strong>
+                @elseif ($Proyecto->NIVEL == 7)
+                    <strong>N2</strong>
+                @elseif ($Proyecto->NIVEL == 3)
+                    <strong>N3</strong>
+                @endif
+            </td>
 
             <td>
                 {{ $Proyecto->PROY_FCREACION }}
