@@ -42,6 +42,8 @@
                         <th>MONTO</th>
                         <th>DISTRITO</th>
                         <th>ESTADO</th>
+                        <th>ORIGEN</th>
+                        <th>CATEGORIA</th>
                         <th>FECHA INGRESO</th>
                         <th>ACCIONES</th>
                     </tr>
