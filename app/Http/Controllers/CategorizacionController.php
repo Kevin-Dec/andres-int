@@ -3027,7 +3027,7 @@ public function orquestadorView($idProyecto) {
                 $reporte = "rai.reporteN2";
             break;
             case 3:
-                $reporte = "rai.reportenN3";
+                $reporte = "rai.reporteN3";
             break;
 
         }
