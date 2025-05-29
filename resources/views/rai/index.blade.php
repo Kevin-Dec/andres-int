@@ -850,7 +850,7 @@
                                                               $comentario = $items->first()->COMENTARIOS_REVISION ?? null;
                                                             @endphp
 
-                                                             @if ($estadoDoc == 4)
+                                                             @if ($estadoDocumento == 4)
                                                                 {{-- Botón ver comentario --}}
                                                                 <button  class="btn btn-info d-flex align-items-center gap-2 px-3 py-2 text-white" style="border-radius:20px"
                                                                         data-bs-toggle="modal"
@@ -943,7 +943,7 @@
                                                         <div  class="d-flex align-items-center gap-3 mt-3 mt-md-0">
 
                                                             @php
-                                                              $idTipoDocCate = $items->first()->ID_TIPO_DOC_CATE ?? null;
+                                                              $idTipoDocCateImpacto = $items->first()->ID_TIPO_DOC_CATE ?? null;
                                                               $estadoImpacto = $items->first()->ID_ESTADO_DOC ?? null;
                                                               $comentario = $items->first()->COMENTARIOS_REVISION ?? null;
                                                             @endphp
@@ -953,7 +953,7 @@
                                                                 <button  class="btn btn-info d-flex align-items-center gap-2 px-3 py-2 text-white" style="border-radius:20px"
                                                                         data-bs-toggle="modal"
                                                                         data-bs-target="#modalVerComentario"
-                                                                        data-identificador="{{$idTipoDocCate}}"
+                                                                        data-identificador="{{$idTipoDocCateImpacto}}"
                                                                         data-tipo = "3"
                                                                         data-codigo="Documentación"
                                                                         data-comentario="{{$comentario}}">
@@ -967,10 +967,10 @@
                                                                 <button class="btn btn-success rounded-pill d-flex align-items-center gap-2 px-3 py-2 text-white" style="background-color: #030F4F"
                                                                         data-bs-toggle="modal"
                                                                         data-bs-target="#modalSubirDocumento"
-                                                                        data-identificador="{{$idTipoDocCate}}"
+                                                                        data-identificador="{{$idTipoDocCateImpacto}}"
                                                                         data-tipo = "3"
                                                                         data-codigo="Documentación"
-                                                                        data-nombredoc="{{$tipoDocumento}}">
+                                                                        data-nombredoc="{{$estudio}}">
                                                                         <i class="fas fa-cloud-upload-alt"></i>
                                                                     <span>Subir</span>
                                                                 </button>
@@ -979,7 +979,7 @@
 
                                                             {{-- Botón ver archivo --}}
                                                             @if ($estadoImpacto !=1)
-                                                                <a href="{{ route('show.document', ['identificador' => $idTipoDocCate , 'tipo' => 2]) }}"
+                                                                <a href="{{ route('show.document', ['identificador' => $idTipoDocCateImpacto , 'tipo' => 2]) }}"
                                                                     target="_blank"
                                                                     class="btn btn-dark rounded-pill d-flex align-items-center gap-2 px-3 py-2"
                                                                     title="Ver documento"
