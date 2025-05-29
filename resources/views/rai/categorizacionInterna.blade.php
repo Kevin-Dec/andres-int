@@ -1059,7 +1059,7 @@
                                                         <div  class="d-flex align-items-center gap-3 mt-3 mt-md-0">
 
                                                             @php
-                                                              $idTipoDocCate = $items->first()->ID_TIPO_DOC_CATE ?? null;
+                                                              $idTipoDocCateImpacto = $items->first()->ID_TIPO_DOC_CATE ?? null;
                                                               $estadoImpacto = $items->first()->ID_ESTADO_DOC ?? null;
                                                               $comentario = $items->first()->COMENTARIOS_USUARIO ?? null;
                                                             @endphp
@@ -1068,7 +1068,7 @@
                                                                 <button  class="btn btn-success d-flex align-items-center gap-2 px-3 py-2 text-white d-none" style="background-color: #030F4F;border-radius:20pboe"
                                                                         data-bs-toggle="modal"
                                                                         data-bs-target="#modalSubirDocumento"
-                                                                        data-identificador="{{$idTipoDocCate}}"
+                                                                        data-identificador="{{$idTipoDocCateImpacto}}"
                                                                         data-tipo = "3"
                                                                         data-codigo="Documentación"
                                                                         data-nombredoc="{{$tipoDocumento}}">
@@ -1081,7 +1081,7 @@
                                                             <button  class="btn btn-info d-flex align-items-center gap-2 px-3 py-2 text-white" style="border-radius:20px"
                                                                         data-bs-toggle="modal"
                                                                         data-bs-target="#modalVerComentario"
-                                                                        data-identificador="{{$idTipoDocCate}}"
+                                                                        data-identificador="{{$idTipoDocCateImpacto}}"
                                                                         data-tipo = "1"
                                                                         data-codigo="Documentación"
                                                                         data-comentario="{{$comentario}}">
@@ -1091,7 +1091,7 @@
 
                                                             {{-- Botón ver archivo --}}
                                                             @if ($estadoImpacto !=1)
-                                                                <a href="{{ route('show.document', ['identificador' => $idTipoDocCate , 'tipo' => 2]) }}"
+                                                                <a href="{{ route('show.document', ['identificador' => $idTipoDocCateImpacto , 'tipo' => 2]) }}"
                                                                     target="_blank"
                                                                     class="btn btn-dark d-flex align-items-center gap-2 px-3 py-2"
                                                                     title="Ver documento"
@@ -1105,10 +1105,10 @@
                                                                 <button  class="btn btn-warning d-flex align-items-center gap-2 px-3 py-2 text-white " style="border-radius:20pboe"
                                                                         data-bs-toggle="modal"
                                                                         data-bs-target="#modalObservarDocumento"
-                                                                        data-identificador="{{$idTipoDocCate}}"
+                                                                        data-identificador="{{$idTipoDocCateImpacto}}"
                                                                         data-tipo = "3"
                                                                         data-codigo="Documentación"
-                                                                        data-nombredoc="{{$tipoDocumento}}">
+                                                                        data-nombredoc="{{$estudio}}">
                                                                         <i class="fas fa-pencil-alt"></i>
                                                                     <span>Observar</span>
                                                                 </button
@@ -1132,7 +1132,7 @@
                                                                 };
                                                             @endphp
 
-                                                            <span class="badge bg-{{ $badgeClass }} fw-normal px-3 py-2">
+                                                            <span class="badge bg-{{ $badgeClass }} fw-normal px-3 py-2" >
                                                                 {{ $estado }}
                                                             </span>
                                                         </div>
