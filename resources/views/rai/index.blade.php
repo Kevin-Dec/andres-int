@@ -215,6 +215,27 @@
             }
         </script>
 
+        <script>
+            const modal = document.getElementById('modalVerComentario');
+            modal.addEventListener('show.bs.modal', function (event) {
+            const button = event.relatedTarget;
+            const comentario = button.getAttribute('data-comentario') || '';
+            document.getElementById('comentarioUsuario').textContent = comentario;
+
+            });
+        </script>
+
+        <script>
+            const modalObservacion = document.getElementById('modalUltimaObservacion');
+            modalObservacion.addEventListener('show.bs.modal', function (event) {
+            const buttonObservacion = event.relatedTarget;
+            const obs = buttonObservacion.getAttribute('data-observacion') || '';
+            document.getElementById('observacion').textContent = obs;
+
+            });
+        </script>
+
+
 @endsection
 
 @section('content')
@@ -724,8 +745,23 @@
                                                                 @php
                                                                 $idAsam = $items->first()->ID_ASAM ?? null;
                                                                 $estadoDoc = $items->first()->ID_ESTADO_DOC ?? null;
-                                                                $comentario = $items->first()->COMENTARIOS_REVISION ?? null;
+                                                                $comentario = $items->first()->COMENTARIOS_USUARIO ?? null;
+                                                                $observacion = $items->first()->COMENTARIOS_REVISION ?? null;
                                                                 @endphp
+
+                                                                @if ($observacion != null)
+                                                                    {{-- Botón ver comentario --}}
+                                                                    <button  class="btn btn-info d-flex align-items-center gap-2 px-3 py-2 text-white" style="border-radius:20px"
+                                                                            data-bs-toggle="modal"
+                                                                            data-bs-target="#modalUltimaObservacion"
+                                                                            data-identificador="{{$idAsam}}"
+                                                                            data-tipo = "1"
+                                                                            data-codigo="Documentación"
+                                                                            data-observacion="{{$observacion}}">
+                                                                            <i class="fas fa-comment-dots"></i>
+                                                                        <span>Última observación</span>
+                                                                    </button>
+                                                                @endif
 
                                                                 @if ($estadoDoc == 4)
                                                                     {{-- Botón ver comentario --}}
@@ -847,8 +883,23 @@
                                                             @php
                                                               $idTipoDocCate = $items->first()->ID_TIPO_DOC_CATE ?? null;
                                                               $estadoDocumento = $items->first()->ID_ESTADO_DOC ?? null;
-                                                              $comentario = $items->first()->COMENTARIOS_REVISION ?? null;
+                                                              $comentario = $items->first()->COMENTARIOS_USUARIO ?? null;
+                                                              $observacion = $items->first()->COMENTARIOS_REVISION ?? null;
                                                             @endphp
+
+                                                                @if ($observacion != null)
+                                                                    {{-- Botón ver comentario --}}
+                                                                    <button  class="btn btn-info d-flex align-items-center gap-2 px-3 py-2 text-white" style="border-radius:20px"
+                                                                            data-bs-toggle="modal"
+                                                                            data-bs-target="#modalUltimaObservacion"
+                                                                            data-identificador="{{$idAsam}}"
+                                                                            data-tipo = "1"
+                                                                            data-codigo="Documentación"
+                                                                            data-observacion="{{$observacion}}">
+                                                                            <i class="fas fa-comment-dots"></i>
+                                                                        <span>Última observación</span>
+                                                                    </button>
+                                                                @endif
 
                                                              @if ($estadoDocumento == 4)
                                                                 {{-- Botón ver comentario --}}
@@ -945,8 +996,23 @@
                                                             @php
                                                               $idTipoDocCateImpacto = $items->first()->ID_TIPO_DOC_CATE ?? null;
                                                               $estadoImpacto = $items->first()->ID_ESTADO_DOC ?? null;
-                                                              $comentario = $items->first()->COMENTARIOS_REVISION ?? null;
+                                                              $comentario = $items->first()->COMENTARIOS_USUARIO ?? null;
+                                                              $observacion = $items->first()->COMENTARIOS_REVISION ?? null;
                                                             @endphp
+
+                                                                @if ($observacion != null)
+                                                                    {{-- Botón ver comentario --}}
+                                                                    <button  class="btn btn-info d-flex align-items-center gap-2 px-3 py-2 text-white" style="border-radius:20px"
+                                                                            data-bs-toggle="modal"
+                                                                            data-bs-target="#modalUltimaObservacion"
+                                                                            data-identificador="{{$idAsam}}"
+                                                                            data-tipo = "1"
+                                                                            data-codigo="Documentación"
+                                                                            data-observacion="{{$observacion}}">
+                                                                            <i class="fas fa-comment-dots"></i>
+                                                                        <span>Última observación</span>
+                                                                    </button>
+                                                                @endif
 
                                                             @if ($estadoDoc == 4)
                                                                 {{-- Botón ver comentario --}}
@@ -1188,7 +1254,33 @@
                 <div class="modal-body bg-light rounded-bottom-4 px-4 py-4">
                     <label class="form-label fw-semibold" style="color: #030F4F">Comentarios del usuario:</label>
                     <div class="border rounded-3 p-3 bg-white shadow-sm" style="min-height: 150px;">
-                        <p id="comentarioUsuario" class="mb-0 text-dark" style="white-space: pre-line;">Aquí va el comentario del usuario...</p>
+                        <p id="comentarioUsuario" class="mb-0 text-dark" style="white-space: pre-line;"></p>
+                    </div>
+                </div>
+
+                <div class="modal-footer bg-white border-0 rounded-bottom-4 justify-content-end px-4 pb-4">
+                    <button type="button" class="btn btn-outline-secondary px-4" data-bs-dismiss="modal" style="border-radius: 20px">Cerrar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="modalUltimaObservacion" tabindex="-1" aria-labelledby="modalUltimaObservacionLabel" aria-hidden="true" data-bs-backdrop="false">
+        <div class="modal-dialog modal-dialog-centered modal-lg">
+            <div class="modal-content border-0 shadow-lg rounded-4">
+                <div class="modal-header bg-white border-bottom rounded-top-4 py-3 px-4">
+                    <div class="w-100">
+                        <h5 class="text-primary fw-bold mb-1" id="modalUltimaObservacionLabel">
+                            <span id="nombreDocumentoVer">Comentario del documento</span>
+                        </h5>
+                    </div>
+                    <button type="button" class="btn-close ms-3" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                </div>
+
+                <div class="modal-body bg-light rounded-bottom-4 px-4 py-4">
+                    <label class="form-label fw-semibold" style="color: #030F4F">Observaciones:</label>
+                    <div class="border rounded-3 p-3 bg-white shadow-sm" style="min-height: 150px;">
+                        <p id="observacion" class="mb-0 text-dark" style="white-space: pre-line;"></p>
                     </div>
                 </div>
 
