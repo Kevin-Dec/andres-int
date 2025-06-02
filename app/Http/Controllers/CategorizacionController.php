@@ -1137,7 +1137,13 @@ public function orquestadorView($idProyecto) {
             $conservanIsa = $detalleIsa['conservan'];
             $noConservanIsa = $detalleIsa['noConservan'];
             $documentosTecnicos = [];
-            $documentosTecnicos = $this->mostrarDocumentosPorProyecto($idProyecto);
+
+            if($datosGenerales->ESTP_ID == 4 || $datosGenerales->ESTP_ID == 7) {
+                $documentosTecnicos = $this->mostrarDocumentosAntesGuardar($idProyecto);
+            } else {
+                $documentosTecnicos = $this->mostrarDocumentosPorProyecto($idProyecto);
+            }
+
             $requisitosLegalesFactibilidades = $this->obtenerRequisitosDocumentos($idProyecto, 0);
             $estudioImpactoAmbiental = $this->obtenerRequisitosDocumentos($idProyecto, 1);
 
@@ -1404,14 +1410,44 @@ public function orquestadorView($idProyecto) {
     }*/
 
 
+    public function mostrarDocumentosAntesGuardar($idProyecto) {
 
-    public function mostrarDocumentosPorProyecto($idProyecto) {
         $escenariosDocumentos = DB::table('pia_proyecto_detalle as ppd')
             ->join('tabla_documentos_escenarios_pia as tdep', 'ppd.ID_ESCENARIO', '=', 'tdep.ID_ESCENARIO')
             ->join('tabla_documentos_tecnicos_categorizacion as tdtc', 'tdep.ID_DOCAT', '=', 'tdtc.ID_DOCAT')
             ->join('tabla_aspecto_ambiental_escenario_pia as taep', 'ppd.ID_ESCENARIO', '=', 'taep.ID_ESCENARIO')
             ->join('tabla_aspecto_ambiental_pia as taap', 'taep.ID_ASAM', '=', 'taap.ID_ASAM')
-            ->leftJoin('tabla_documentos_categorizacion as tdc', 'taep.ID_ASAM', '=', 'tdc.ID_ASAM')
+            ->where('ppd.ACTIVO', 1)
+            ->where('tdep.ACTIVO', 1)
+            ->where('ppd.PROY_ID', $idProyecto)
+            ->select(
+                'ppd.ID_ESCENARIO',
+                'taep.ID_ASAM',
+                'taep.LETRA',
+                'tdtc.NOMBRE_DOCUMENTO',
+                'taap.ASPECTO_AMBIENTAL',
+                'tdep.ID_DOCAT',
+                DB::raw("CONCAT(taep.ID_ASAM, '-', taep.LETRA, '-',ppd.ID_ESCENARIO, '-', tdep.ID_DOCAT) as CODIGO")
+            )
+            ->distinct()
+            ->get()
+            ->groupBy('ASPECTO_AMBIENTAL');
+
+        return $escenariosDocumentos;
+    }
+
+
+    public function mostrarDocumentosPorProyecto($idProyecto) {
+
+        $escenariosDocumentos = DB::table('pia_proyecto_detalle as ppd')
+            ->join('tabla_documentos_escenarios_pia as tdep', 'ppd.ID_ESCENARIO', '=', 'tdep.ID_ESCENARIO')
+            ->join('tabla_documentos_tecnicos_categorizacion as tdtc', 'tdep.ID_DOCAT', '=', 'tdtc.ID_DOCAT')
+            ->join('tabla_aspecto_ambiental_escenario_pia as taep', 'ppd.ID_ESCENARIO', '=', 'taep.ID_ESCENARIO')
+            ->join('tabla_aspecto_ambiental_pia as taap', 'taep.ID_ASAM', '=', 'taap.ID_ASAM')
+            ->leftJoin('tabla_documentos_categorizacion as tdc', function ($join) use ($idProyecto) {
+                $join->on('taep.ID_ASAM', '=', 'tdc.ID_ASAM')
+                    ->where('tdc.PROY_ID', '=', $idProyecto);
+            })
             ->where('ppd.ACTIVO', 1)
             ->where('tdep.ACTIVO', 1)
             ->where('ppd.PROY_ID', $idProyecto)
@@ -1423,14 +1459,15 @@ public function orquestadorView($idProyecto) {
                 'taap.ASPECTO_AMBIENTAL',
                 'tdep.ID_DOCAT',
                 'tdc.ID_ESTADO_DOC',
-                'tdc.COMENTARIOS_USUARIO',
-                DB::raw("CONCAT(taep.ID_ASAM, '-', taep.LETRA, '-',ppd.ID_ESCENARIO, '-', tdep.ID_DOCAT) as CODIGO")
+                'tdc.COMENTARIOS_REVISION',
+                DB::raw("CONCAT(taep.ID_ASAM, '-', taep.LETRA, '-', ppd.ID_ESCENARIO, '-', tdep.ID_DOCAT) as CODIGO")
             )
             ->distinct()
             ->get()
             ->groupBy('ASPECTO_AMBIENTAL');
 
-        return $escenariosDocumentos;
+            return $escenariosDocumentos;
+
     }
 
 
