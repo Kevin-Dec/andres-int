@@ -1033,7 +1033,9 @@ public function orquestadorView($idProyecto) {
             $conservanIsa = $detalleIsa['conservan'];
             $noConservanIsa = $detalleIsa['noConservan'];
             $documentosTecnicos = [];
+
             $documentosTecnicos = $this->mostrarDocumentosPorProyecto($idProyecto);
+
             $requisitosLegalesFactibilidades = $this->obtenerRequisitosDocumentos($idProyecto, 0);
             $estudioImpactoAmbiental = $this->obtenerRequisitosDocumentos($idProyecto, 1);
 
@@ -1459,6 +1461,7 @@ public function orquestadorView($idProyecto) {
                 'taap.ASPECTO_AMBIENTAL',
                 'tdep.ID_DOCAT',
                 'tdc.ID_ESTADO_DOC',
+                'tdc.COMENTARIOS_USUARIO',
                 'tdc.COMENTARIOS_REVISION',
                 DB::raw("CONCAT(taep.ID_ASAM, '-', taep.LETRA, '-', ppd.ID_ESCENARIO, '-', tdep.ID_DOCAT) as CODIGO")
             )
