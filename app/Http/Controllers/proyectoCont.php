@@ -38,6 +38,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Redirect;
 
 use Illuminate\Support\Facades\Http;
+use Google\Cloud\Storage\StorageClient;
 use GuzzleHttp\Client;
 use Illuminate\Http\Client\RequestException;
 use FPDI\PDF;
@@ -110,64 +111,70 @@ class proyectoCont extends Controller
 
     }
 
-    public function GenerarKml(){
-        $Proyecto = Proyecto::find(Session::get('EvalActual')->PROY_ID);
 
-        if($Proyecto->PROY_ARCHIVOKML == null || $Proyecto->PROY_ARCHIVOKML == ''){
 
-            $Coor = explode('),(', $Proyecto->PROY_UBICACION);
-            $Coor[0] = str_replace("(",'', $Coor[0]);
-            $Coor[count($Coor) - 1] = str_replace(')','',$Coor[count($Coor) - 1]);
-            $Coordenadas = '';
+    public function GenerarKml() {
 
-            foreach($Coor as $item){
-                $data = explode( ', ',$item);
-                $Coordenadas .= $data[1] . ',' . $data[0] . ',1 ';
-            }
+    $Proyecto = Proyecto::find(Session::get('EvalActual')->PROY_ID);
 
-            $data = explode( ', ',$Coor[0]);
+    if (empty($Proyecto->PROY_ARCHIVOKML)) {
+        // Procesar coordenadas
+        $Coor = explode('),(', $Proyecto->PROY_UBICACION);
+        $Coor[0] = str_replace('(', '', $Coor[0]);
+        $Coor[count($Coor) - 1] = str_replace(')', '', $Coor[count($Coor) - 1]);
+
+        $Coordenadas = '';
+        foreach ($Coor as $item) {
+            $data = explode(', ', $item);
             $Coordenadas .= $data[1] . ',' . $data[0] . ',1 ';
+        }
 
-            $baseUrl = "/PROYECTOS/" . $Proyecto->PROY_ID . '/CATEGORIZACION/' . $Proyecto->PROY_ID . '_'. date('Ymdhis') . '.kml';
-            $Archivo = '<?xml version="1.0" encoding="UTF-8"?>
+        // Cierra el polígono
+        $data = explode(', ', $Coor[0]);
+        $Coordenadas .= $data[1] . ',' . $data[0] . ',1 ';
+
+        // Crear contenido del archivo KML
+        $Archivo = '<?xml version="1.0" encoding="UTF-8"?>
             <kml xmlns="http://www.opengis.net/kml/2.2">
             <Document>
-            <Style id="transBluePoly">
-            <LineStyle><width>1.5</width></LineStyle>
-            <PolyStyle><color>7dff0000</color></PolyStyle>
-            </Style>
-            <Placemark>
-            <name>7562-2021</name>
-            <styleUrl>#transBluePoly</styleUrl>
-            <Polygon>
-            <extrude>1</extrude>
-            <altitudeMode>clampToGround</altitudeMode>
-            <outerBoundaryIs><LinearRing><coordinates>' . $Coordenadas .'</coordinates></LinearRing></outerBoundaryIs>
-            </Polygon>
-            </Placemark>
+                <Style id="transBluePoly">
+                    <LineStyle><width>1.5</width></LineStyle>
+                    <PolyStyle><color>7dff0000</color></PolyStyle>
+                </Style>
+                <Placemark>
+                    <name>' . $Proyecto->PROY_ID . '</name>
+                    <styleUrl>#transBluePoly</styleUrl>
+                    <Polygon>
+                        <extrude>1</extrude>
+                        <altitudeMode>clampToGround</altitudeMode>
+                        <outerBoundaryIs>
+                            <LinearRing>
+                                <coordinates>' . $Coordenadas . '</coordinates>
+                            </LinearRing>
+                        </outerBoundaryIs>
+                    </Polygon>
+                </Placemark>
             </Document>
             </kml>';
 
-            Storage::disk('s3')->put($baseUrl, $Archivo, 'public');
-            $Proyecto->PROY_ARCHIVOKML = str_replace('PROYECTOS/', '', $baseUrl) . '--';
-            $Proyecto->save();
-        }
+        // Guardar archivo en bucket
+        $ruta = saveDocumentoBucketGoogle($Archivo, $Proyecto->PROY_ID, 'CATEGORIZACION');
+        $Proyecto->PROY_ARCHIVOKML = $ruta;
+        $Proyecto->save();
 
-        if( str_contains($Proyecto->PROY_ARCHIVOKML, '.kml--')){
-            $Proyecto->PROY_ARCHIVOKML = '/PROYECTOS/' . str_replace('.kml--', '.kml', $Proyecto->PROY_ARCHIVOKML);
+        //retornamos el archivo
+        $objectPath = 'PROYECTOS'.$Proyecto->PROY_ARCHIVOKML;
+        return redirect(obtenerDocumentoBucketGoogle($objectPath));
 
-            $headers = [
-                'Content-Type'        => 'application/kml',
-                'Content-Disposition' => 'attachment; filename="archivo-' .  $Proyecto->PROY_ID .'.kml"',
-            ];
+    } else {
 
-            return \Response::make(Storage::disk('s3')->get($Proyecto->PROY_ARCHIVOKML), 200, $headers);
-        }
-
-
-        return $Proyecto->PROY_ARCHIVOKML = DocMigrado($Proyecto->PROY_ARCHIVOKML, 0);
+        $objectPath = 'PROYECTOS'.$Proyecto->PROY_ARCHIVOKML;
+        return redirect(obtenerDocumentoBucketGoogle($objectPath));
 
     }
+
+}
+
 
     public function GetBolsonGrupo(){
         Session::put('NoAsignado', false);
