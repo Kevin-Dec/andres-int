@@ -62,8 +62,12 @@ function saveDocumentoBucketGoogle($Documento, $identificador, $Carpeta) {
     ]);
 
     $bucket = $storage->bucket('documentosea2');
-    $extension = $Documento->extension();
-    $fileName = generadorNombresDocumentos().'.'.$extension;
+
+    if ($Carpeta !== 'CATEGORIZACION') {
+        $extension = $Documento->extension(); // Solo si es UploadedFile
+        $fileName = generadorNombresDocumentos().'.'.$extension;
+    }
+
 
     switch($Carpeta) {
 
@@ -144,7 +148,28 @@ function saveDocumentoBucketGoogle($Documento, $identificador, $Carpeta) {
 
               break;
 
-    }
+
+        case 'CATEGORIZACION' :
+
+            $fileName = $identificador . '_' . date('Ymdhis') . '.kml';
+            $objectName = 'PROYECTOS/' . $identificador . '/' . $Carpeta . '/' . $fileName;
+
+            $tempStream = fopen('php://temp', 'r+');
+
+            if ($tempStream === false) {
+                throw new \Exception('No se pudo abrir el stream temporal para el archivo KML.');
+            }
+
+            fwrite($tempStream, $Documento);
+            rewind($tempStream);
+
+            $bucket->upload($tempStream, ['name' => $objectName]);
+
+            return str_replace('PROYECTOS', '', $objectName);
+
+            break;
+
+        }
 
 }
 
