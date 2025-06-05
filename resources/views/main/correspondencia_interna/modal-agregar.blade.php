@@ -22,7 +22,7 @@
                                         <select class="selectBusqueda form-control"  style="width: 100%" name="de" id="de" required >
                                               <option value="588">CARLOS ANDRES SCHONENBERG LLACH</option>
                                               <option value="94">LUISA MARIA CAÑAS VILLACORTA</option>
-                                              <option value="357">JOSE ALEJANDRO MACHUCA LAINEZ</option>
+                                              <option value="454">ERICK ALEJANDRO ORTIZ RUIZ</option>
                                               <option value="114">SEBASTIAN CAMPOS MACHADO</option>
                                               <option value="507">KARLA EDITH POSADA QUINTEROS</option>
                                               <option value="463">JOSE ALFREDO PAULINO RAMOS</option>
