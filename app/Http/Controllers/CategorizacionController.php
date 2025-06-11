@@ -3058,7 +3058,7 @@ public function orquestadorView($idProyecto) {
         //desarrollo de desición
 
         $reporte = "";
-        switch($datosGenerales->CATE_ID) {
+        switch($seguimientoProyecto->CATE_ID) {
 
             case 1:
                 $reporte = "rai.reporteN1";
