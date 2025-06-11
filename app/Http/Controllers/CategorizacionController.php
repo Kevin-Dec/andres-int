@@ -1230,7 +1230,8 @@ public function orquestadorView($idProyecto) {
                 'rdc.ID_ESTADO_DOC',
                 'tdc.TIPO_DOCUMENTO',
                 'tdc.ID_TIPO_DOC_CATE',
-                'rdc.COMENTARIOS_USUARIO'
+                'rdc.COMENTARIOS_USUARIO',
+                'rdc.FECHA_CARGA'
             )
             ->get()
             ->groupBy('TIPO_DOCUMENTO'); // Agrupa para la vista
@@ -1463,6 +1464,7 @@ public function orquestadorView($idProyecto) {
                 'tdc.ID_ESTADO_DOC',
                 'tdc.COMENTARIOS_USUARIO',
                 'tdc.COMENTARIOS_REVISION',
+                'tdc.FECHA_CARGA',
                 DB::raw("CONCAT(taep.ID_ASAM, '-', taep.LETRA, '-', ppd.ID_ESCENARIO, '-', tdep.ID_DOCAT) as CODIGO")
             )
             ->distinct()
