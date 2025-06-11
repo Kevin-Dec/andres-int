@@ -834,7 +834,14 @@
                                     <div class="mb-5 p-3 bg-white rounded-4 shadow-sm">
                                         <div class="actividad">
                                             <div class="actividad-header border-bottom pb-2 mb-3">
-                                                <strong class="fs-5" style="color: #030F4F">ASPECTO: {{ $aspecto }}</strong>
+                                                <div class="d-flex flex-column">
+                                                    <strong class="fs-5" style="color: #030F4F;font-size:18px">
+                                                        ASPECTO: {{ $aspecto }}
+                                                    </strong>
+                                                    <span class="badge fw-normal px-3 py-2" style="background-color: #030F4F;border-radius: 20px;font-size:12px">
+                                                        Fecha de carga del documento: {{ $items->first()->FECHA_CARGA }}
+                                                    </span>
+                                                </div>
                                                 @if ($seguimientoCategorizacion->ASIGNACION_TITULAR == 1)
                                                         {{-- Acciones --}}
                                                         <div  class="d-flex align-items-center gap-3 mt-3 mt-md-0">
@@ -974,7 +981,15 @@
                                     <div class="mb-5 p-3 bg-white rounded-4 shadow-sm">
                                         <div class="actividad">
                                             <div class="actividad-header border-bottom pb-2 mb-3">
-                                                <strong class="fs-5" style="color: #030F4F">REQUISITO: {{ $tipoDocumento }}</strong>
+                                                <div class="d-flex flex-column">
+                                                    <strong class="fs-5" style="color: #030F4F;font-size:18px">
+                                                        <strong class="fs-5" style="color: #030F4F">REQUISITO: {{ $tipoDocumento }}</strong>
+                                                    </strong>
+                                                    <span class="badge fw-normal px-3 py-2" style="background-color: #030F4F;border-radius: 20px;font-size:12px">
+                                                        Fecha de carga del documento: {{ $items->first()->FECHA_CARGA }}
+                                                    </span>
+                                                </div>
+
                                                 @if ($seguimientoCategorizacion->ASIGNACION_TITULAR == 1)
                                                         {{-- Acciones --}}
                                                         <div  class="d-flex align-items-center gap-3 mt-3 mt-md-0">
@@ -1095,7 +1110,15 @@
                                     <div class="mb-5 p-3 bg-white rounded-4 shadow-sm">
                                         <div class="actividad">
                                             <div class="actividad-header border-bottom pb-2 mb-3">
-                                                <strong class="fs-5" style="color: #030F4F">REQUISITO: {{ $estudio }}</strong>
+                                                <div class="d-flex flex-column">
+                                                    <strong class="fs-5" style="color: #030F4F;font-size:18px">
+                                                        <strong class="fs-5" style="color: #030F4F">REQUISITO: {{ $estudio }}</strong>
+                                                    </strong>
+                                                    <span class="badge fw-normal px-3 py-2" style="background-color: #030F4F;border-radius: 20px;font-size:12px">
+                                                        Fecha de carga del documento: {{ $items->first()->FECHA_CARGA }}
+                                                    </span>
+                                                </div>
+
                                                 @if ($seguimientoCategorizacion->ASIGNACION_TITULAR == 1)
                                                         {{-- Acciones --}}
                                                         <div  class="d-flex align-items-center gap-3 mt-3 mt-md-0">
