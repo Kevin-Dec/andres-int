@@ -39,8 +39,10 @@
             <h3><span class="badge bg-{{ $dat->TITE_ESTILO }}">{{ $dat->TITE_NOMBRE ?? $N_Dat}}</span></h3>
         </td>
         <td>
-            @if($dat->TITU_ITEM_VUC != null)
-                <h3><span class="badge bg-secondary">DTC</h3>
+            @if($dat->TITU_REGISTRO_DOT != null)
+                <h3><span class="badge bg-secondary">DOT</h3>
+            @elseif ($dat->TITU_ITEM_VUC != null)
+                <h3><span class="badge bg-secondary">DTC</h3>    
             @else
                 <h3><span class="badge bg-info">SISTEMA</h3>
             @endif
