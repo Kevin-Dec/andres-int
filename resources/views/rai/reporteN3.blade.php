@@ -461,14 +461,14 @@
                 <table>
                     <thead>
                         <tr>
-                            <th>Código</th>
+                            <!--th>Código</th-->
                             <th>Nombre del Documento</th>
                         </tr>
                     </thead>
                     <tbody>
                         @foreach ($items->unique('NOMBRE_DOCUMENTO') as $item)
                             <tr>
-                                <td>{{ $item->CODIGO }}</td>
+                                <!--td>{{ $item->CODIGO }}</td-->
                                 <td>{{ $item->NOMBRE_DOCUMENTO }}</td>
                             </tr>
                         @endforeach
