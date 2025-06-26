@@ -17,6 +17,7 @@ use App\Models\Evaluacion;
 use App\Models\Usuario;
 use App\Models\Seguimiento;
 use App\Models\CategorizacionPorProyecto;
+use App\Models\Parametro;
 
 
 class VentanillaController extends Controller
@@ -420,8 +421,24 @@ class VentanillaController extends Controller
         $TemplateCuerpo = str_replace(["#COMENTARIO","#PROYECTO"],[$request->observacion,$datos->PROY_NOMBRE], $TemplateCuerpo);
         $TemplateHtml = histoActividadController::GetTemplateEmail(3)->FORC_FORMATO;
         $TemplateHtml = str_replace(["#CUERPO_EMAIL","#NOTA_CONFIDENCIAL"],[$TemplateCuerpo, $templateConfidencialNote], $TemplateHtml);
-        EnviarCorreo($usuario->USUA_LOGIN,$Asunto, $TemplateHtml);
-        EnviarCorreo($usuarioVerifico->USUA_LOGIN,$Asunto, $TemplateHtml);
+
+        //NUEVA LÓGICA PARA RECHAZOS DOT//
+        $gestorRechazosDot = Parametro::where('PARA_ID', 27)->select('PARA_VALOR')->first();
+
+        if($datos->DOT == 1) {
+
+            EnviarCorreo($gestorRechazosDot->PARA_VALOR,$Asunto, $TemplateHtml); //envío de correo al gestor de rechazos DOT
+            EnviarCorreo($usuarioVerifico->USUA_LOGIN,$Asunto, $TemplateHtml);
+
+        } else {
+
+            EnviarCorreo($usuario->USUA_LOGIN,$Asunto, $TemplateHtml); //Envío de correo al usuario final
+            EnviarCorreo($usuarioVerifico->USUA_LOGIN,$Asunto, $TemplateHtml);
+
+        }
+
+        //NUEVA LÓGICA PARA RECHAZOS DOT//
+
     }
 
 
