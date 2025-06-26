@@ -144,7 +144,7 @@ class titularCont extends Controller
         $data =  Titulares::
         join('titular_estado','titular_estado.TITE_ID','titular.TITE_ID')->join('usuario as us','us.USUA_ID','titular.USUA_CREACION')->leftjoin('usuario as USEA','USEA.USUA_ID','titular.USUA_ASIGNACION')
         ->join('municipio','municipio.MUNI_ID','titular.MUNI_ID')->join('departamento','departamento.DEPA_ID','municipio.DEPA_ID')
-        ->join('tipo_titular','TIPT_ID','titular.TIPE_ID')->select('titular.TITU_ID','TITU_ITEM_VUC','TITU_NOMBRE', 'TITU_NIT', 'TITU_DUI','titular.TITE_ID',
+        ->join('tipo_titular','TIPT_ID','titular.TIPE_ID')->select('titular.TITU_ID','TITU_ITEM_VUC','TITU_DOT','TITU_REGISTRO_DOT','TITU_NOMBRE', 'TITU_NIT', 'TITU_DUI','titular.TITE_ID',
         'DEPA_NOMBRE','MUNI_NOMBRE','us.USUA_LOGIN','USEA.USUA_LOGIN AS USUA_ASIGNACION','TITE_ESTILO','TITE_NOMBRE','TIPT_NOMBRE', 'TITU_DIRECCION', 'titular.FECHA_CREACION', 'titular.FECHA_UPDATE')->orderBy('TITU_ID', 'desc')->orderBy('FECHA_UPDATE', 'desc');
         if($query){
            $data = $data->where('TITU_NOMBRE', 'LIKE',"%$query%")

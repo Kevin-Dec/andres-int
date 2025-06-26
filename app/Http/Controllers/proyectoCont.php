@@ -478,7 +478,7 @@ class proyectoCont extends Controller
 
         //tab inicial ()
         $historial = $this->getHistorial($id);
-        $categorias = Evaluacion::where('PROY_ID', $id)->join('categorizacion as c', 'c.cate_id', 'evaluacion.cate_id')->select('CATE_NOMBRE', 'evaluacion.*')->distinct()->get();
+        $categorias = Evaluacion::where('PROY_ID', $id)->join('categorizacion as c', 'c.cate_id', 'evaluacion.cate_id')->join('actividad as a', 'a.acti_id', 'evaluacion.acti_id')->select('CATE_NOMBRE', 'ESTG_ID', 'evaluacion.*')->distinct()->get();
         $Grupos = Actividad::select('ACTI_ID','ACTI_NOMBRE')->get();
 
         $Prestadores = PrestadorProyecto::where('prestador_proyecto.PROY_ID', $id)->where('prestador_calificacion.PROY_ID', $id)->join('prestadores_servicios_ambientales', 'id', 'ID_PRESTADOR')

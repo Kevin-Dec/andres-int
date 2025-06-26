@@ -758,12 +758,14 @@
                                                                         data-target="#collapse-{{ $item->CATE_NOMBRE }}"
                                                                         aria-expanded="true">
                                                                         Análisis técnico {{ $item->CATE_NOMBRE }} &nbsp;
-                                                                        @if ($item->EVAL_ACTIVO == 1 && $item->ACTI_ID != 16)
+                                                                        @if ($item->EVAL_ACTIVO == 1 && $item->ESTG_ID != 3 && $item->EVAL_ACTIVO == 1 && $item->ESTG_ID != 9)
                                                                             <span class="badge bg-success heartBeat">Proceso activo</span>
-                                                                        @elseif($item->EVAL_ACTIVO = 1 && $item->ACTI_ID == 16)
+                                                                        @elseif($item->EVAL_ACTIVO = 1 && $item->ESTG_ID == 3)
                                                                             <span class="badge bg-info">Activo-finalizado</span>
-                                                                        @elseif($item->EVAL_ACTIVO != 1 && $item->ACTI_ID == 16)
+                                                                        @elseif($item->EVAL_ACTIVO != 1 && $item->ESTG_ID == 3)
                                                                             <span class="badge bg-secondary">Proceso finalizado</span>
+                                                                        @elseif($item->EVAL_ACTIVO != 1 && $item->ESTG_ID == 9 || $item->EVAL_ACTIVO = 1 && $item->ESTG_ID == 9)
+                                                                            <span class="badge bg-warning">Proceso caducado</span>
                                                                         @else
                                                                             <span class="badge bg-warning">Pendiente</span>
                                                                         @endif
