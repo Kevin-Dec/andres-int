@@ -442,6 +442,13 @@ class VentanillaController extends Controller
     }
 
 
+    public function asistenteVirtual () {
+
+        return view('main.utilitarios.chatbot');
+
+    }
+
+
 }
 
 

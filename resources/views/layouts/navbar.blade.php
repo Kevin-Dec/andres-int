@@ -1,13 +1,18 @@
 <div class="navbar navbar-expand-md navbar-light d-print-none m-0 p-0">
     <div class="container-fluid">
-        <h1
-            class="mt-2 mb-2 navbar-brand navbar-brand-autodark d-none-navbar-horizontal pe-0 pe-md-12 p-0 m-0 mb-1 m-auto">
-            <a href=".">
-                <img src="{{ asset('images/BannerWeitt.png') }}" width="auto" height="100" alt="Tabler"
-                    class="">
-            </a>
-        </h1>
+    <div class="d-flex w-100 align-items-center">
+        <!-- Logo a la izquierda -->
+        <a href=".">
+            <img src="{{ asset('images/BannerWeitt.png') }}" width="auto" height="100" alt="Tabler">
+        </a>
+
+        <!-- Chatbot a la derecha extrema -->
+        <a href="{{ route('chatbot') }}" class="ms-auto heartBeat">
+            <img src="https://storage.googleapis.com/documentos-varios/IMAGENES/chatbot.jpg" width="110" height="110" alt="Detalle">
+        </a>
     </div>
+</div>
+
 </div>
 <div class="navbar navbar-expand-md navbar-light d-print-none">
     <div class="container-fluid">

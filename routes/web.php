@@ -85,6 +85,8 @@ route::group(['prefix'=> 'administrar','middleware' => ['auth','admin' , 'dobleF
             //RUTAS INTEGRACION CON VARES
             Route::get('vares/', [ptarController::class, 'getVares'])->name('vares');
 
+
+
             //RUTAS PLANTAS DE TRATAMIENTO MODULO DSH//
             Route::get('resultados/ptars', [ptarController::class, 'index'])->name('resultados.petars');
             Route::get('resultados/ptars/buscando/{busqueda?}', [ptarController::class, 'buscador'])->name('resultadosptar.buscador');
@@ -264,6 +266,10 @@ route::group(['prefix'=> 'administrar','middleware' => ['auth','admin' , 'dobleF
 
 
         ////////////-------------------------------CATEGORIZACION---------------------------------------////////////
+
+
+        //RUTAS CHATBOT DE ASISTENCIA VIRTUAL IA
+       Route::get('chatbot/', [VentanillaController::class, 'asistenteVirtual'])->name('chatbot');
 
 });
 
