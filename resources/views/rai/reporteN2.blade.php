@@ -270,6 +270,38 @@
          reporte con la información específica para su proyecto, el cual tendrá una vigencia de un (1) año.
          Esta información técnica deberá ser presentada ante este Ministerio o autoridad competente, conforme a los requerimientos técnicos y legales establecidos en la normativa vigente, con el fin de dar continuidad al procedimiento correspondiente y permitir el análisis y/o evaluación técnica de la documentación presentada.
     </p>
+
+    <p>
+        <strong style="color: #030F4F">Etapas consideradas para el proyecto:</strong>&nbsp;&nbsp;
+
+
+        <input type="checkbox"
+            style="vertical-align: bottom;"
+            id="requierePreparacionTerreno"
+            name="requierePreparacionTerreno"
+            value="1"
+            @if($datosGenerales->RPREPARACION_TERRENO == 1) checked @endif
+            disabled>
+            Ubicación&nbsp;&nbsp;
+
+        <input type="checkbox"
+            style="vertical-align: bottom;"
+            id="requiereConstruccion"
+            name="requiereConstruccion"
+            value="1"
+            @if($datosGenerales->RCONSTRUCCION == 1) checked @endif
+            disabled>
+            Funcionamiento&nbsp;&nbsp;
+
+        <input type="checkbox"
+            style="vertical-align: bottom;"
+            id="cierre"
+            name="cierre"
+            value="1"
+            @if($datosGenerales->CIERRE == 1) checked @endif
+            disabled>
+            Cierre
+    </p>
     </div>
 
     <div class="section">
@@ -331,37 +363,6 @@
             así como de los trámites, autorizaciones o requisitos que deban gestionarse ante otras instituciones competentes.
         </p>
 
-            <p>
-        <strong style="color: #030F4F">Etapas consideradas para el proyecto:</strong>&nbsp;&nbsp;
-
-
-        <input type="checkbox"
-            style="vertical-align: bottom;"
-            id="requierePreparacionTerreno"
-            name="requierePreparacionTerreno"
-            value="1"
-            @if($datosGenerales->RPREPARACION_TERRENO == 1) checked @endif
-            disabled>
-            Ubicación&nbsp;&nbsp;
-
-        <input type="checkbox"
-            style="vertical-align: bottom;"
-            id="requiereConstruccion"
-            name="requiereConstruccion"
-            value="1"
-            @if($datosGenerales->RCONSTRUCCION == 1) checked @endif
-            disabled>
-            Funcionamiento&nbsp;&nbsp;
-
-        <input type="checkbox"
-            style="vertical-align: bottom;"
-            id="cierre"
-            name="cierre"
-            value="1"
-            @if($datosGenerales->CIERRE == 1) checked @endif
-            disabled>
-            Cierre
-    </p>
     </div>
 
     <div class="section page-break">
