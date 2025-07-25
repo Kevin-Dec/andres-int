@@ -1018,7 +1018,7 @@ public function orquestadorView($idProyecto) {
 
         } else {
 
-            $datosGenerales = Proyecto::where('PROY_ID', $idProyecto)->select('PROY_NOMBRE','PROY_MONTO','PROY_DESCRIPCION','PROY_UBICACION','PROY_DIRECCION','MUNI_ID','AREA','PROY_ID','ESTP_ID','PROY_INICIALIDENTIFICADOR','PROY_IDENTIFICADOR','PROY_ANIOIDENTIFICADOR','COD_ANALISIS')->first();
+            $datosGenerales = Proyecto::where('PROY_ID', $idProyecto)->select('PROY_NOMBRE','PROY_MONTO','PROY_DESCRIPCION','PROY_UBICACION','PROY_DIRECCION','MUNI_ID','AREA','PROY_ID','ESTP_ID','PROY_INICIALIDENTIFICADOR','PROY_IDENTIFICADOR','PROY_ANIOIDENTIFICADOR','COD_ANALISIS','RCONSTRUCCION','RPREPARACION_TERRENO','CIERRE')->first();
             $municipio = Municipio::where('MUNI_ID',$datosGenerales->MUNI_ID)->select('MUNI_NOMBRE','DEPA_ID')->first();
             $departamento = Departamento::where('DEPA_ID', $municipio->DEPA_ID)->select('DEPA_NOMBRE')->first();
             $actividadesInaSeleccionadas = $this->obtenerActividadesInaSeleccionadas($idProyecto);
@@ -1124,7 +1124,7 @@ public function orquestadorView($idProyecto) {
 
         } else {
 
-            $datosGenerales = Proyecto::where('PROY_ID', $idProyecto)->select('PROY_NOMBRE','PROY_MONTO','PROY_DESCRIPCION','PROY_UBICACION','PROY_DIRECCION','MUNI_ID','AREA','PROY_ID','ESTP_ID','PROY_INICIALIDENTIFICADOR','PROY_IDENTIFICADOR','PROY_ANIOIDENTIFICADOR','COD_ANALISIS','PROY_IDMODF')->first();
+            $datosGenerales = Proyecto::where('PROY_ID', $idProyecto)->select('PROY_NOMBRE','PROY_MONTO','PROY_DESCRIPCION','PROY_UBICACION','PROY_DIRECCION','MUNI_ID','AREA','PROY_ID','ESTP_ID','PROY_INICIALIDENTIFICADOR','PROY_IDENTIFICADOR','PROY_ANIOIDENTIFICADOR','COD_ANALISIS','PROY_IDMODF','RCONSTRUCCION','RPREPARACION_TERRENO','CIERRE')->first();
             $municipio = Municipio::where('MUNI_ID',$datosGenerales->MUNI_ID)->select('MUNI_NOMBRE','DEPA_ID')->first();
             $departamento = Departamento::where('DEPA_ID', $municipio->DEPA_ID)->select('DEPA_NOMBRE')->first();
             $actividadesInaSeleccionadas = $this->obtenerActividadesInaSeleccionadas($idProyecto);

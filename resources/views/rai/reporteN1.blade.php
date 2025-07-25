@@ -3,6 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <title>Reporte del Proyecto</title>
+
+
     <style>
         body {
             font-family: 'Arial', sans-serif;
@@ -170,6 +172,33 @@
         }
 
 
+        .etapas-container {
+    display: flex;
+    align-items: center;
+    gap: 20px; /* espacio entre etiqueta y checkboxes */
+    flex-wrap: nowrap;
+}
+
+.etapas-label {
+    font-weight: bold;
+    color: #030F4F;
+    white-space: nowrap;
+}
+
+.etapas-checkboxes {
+    display: flex;
+    gap: 12px; /* espacio entre cada checkbox */
+}
+
+.checkbox-item {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 14px;
+}
+
+
+
 
     </style>
     <script src="https://documentos-varios.s3.amazonaws.com/sea/jquery.qrcode.min.js" type="text/javascript"></script>
@@ -271,7 +300,42 @@
             Ambiental de Proyectos 2025. En consecuencia, no se requiere la presentación de documentación ni la realización
             de trámites adicionales en este Ministerio.
         </p>
+        <p>
+        <strong style="color: #030F4F">Etapas consideradas para el proyecto:</strong>&nbsp;&nbsp;
+
+
+        <input type="checkbox"
+            style="vertical-align: bottom;"
+            id="requierePreparacionTerreno"
+            name="requierePreparacionTerreno"
+            value="1"
+            @if($datosGenerales->RPREPARACION_TERRENO == 1) checked @endif
+            disabled>
+            Ubicación&nbsp;&nbsp;
+
+        <input type="checkbox"
+            style="vertical-align: bottom;"
+            id="requiereConstruccion"
+            name="requiereConstruccion"
+            value="1"
+            @if($datosGenerales->RCONSTRUCCION == 1) checked @endif
+            disabled>
+            Funcionamiento&nbsp;&nbsp;
+
+        <input type="checkbox"
+            style="vertical-align: bottom;"
+            id="cierre"
+            name="cierre"
+            value="1"
+            @if($datosGenerales->CIERRE == 1) checked @endif
+            disabled>
+            Cierre
+    </p>
+
+
+
     </div>
+
 
     <div class="section">
         <h2 style="color: #030F4F">Resumen de los resultados obtenidos </h2>

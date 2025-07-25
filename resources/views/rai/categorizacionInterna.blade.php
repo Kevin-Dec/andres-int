@@ -366,10 +366,57 @@
     <div class="col-12 row">
         <div class="col-12 m-0 p-0 row mt-3 mb-3">
             <div class=" d-flex justify-content-between col-12">
-                <h2 class="font-weight-bold justify-content-start">Resultados Obtenidos</h2>
-                <div hidden class="font-weight-bold justify-content-end">
-                    <h1>Valor ISA<span class="badge bg-warning rounded-pill heartBeat"><strong
-                                id="sumatoriaTotalISA">4</strong></span></h1>
+                <div class="mb-3">
+                    <h2 class="font-weight-bold">Resultados Obtenidos</h2>
+                    <div class="row mb-3 align-items-center tooltip-container">
+                    <div class="col-md-3 text-md-end">
+                        <label class="form-label fw-bold">Etapas consideradas para el proyecto:</label>
+                    </div>
+                    <div class="col-md-8">
+                        <!-- Preparación del terreno -->
+                        <div class="form-check form-check-inline custom-checkbox">
+                            <input
+                                class="form-check-input custom-control-input"
+                                type="checkbox"
+                                id="requierePreparacionTerreno"
+                                name="requierePreparacionTerreno"
+                                value="1"
+                                @if($datosGenerales->RPREPARACION_TERRENO == 1) checked @endif
+                                disabled
+                            >
+                            <label class="form-check-label custom-control-label" for="requierePreparacionTerreno">Ubicación</label>
+                        </div>
+
+                        <!-- Construcción -->
+                        <div class="form-check form-check-inline custom-checkbox">
+                            <input
+                                class="form-check-input custom-control-input"
+                                type="checkbox"
+                                id="requiereConstruccion"
+                                name="requiereConstruccion"
+                                value="1"
+                                @if($datosGenerales->RCONSTRUCCION == 1) checked @endif
+                                disabled
+                            >
+                            <label class="form-check-label custom-control-label" for="requiereConstruccion">Funcionamiento</label>
+                        </div>
+
+                        <!-- Cierre -->
+                        <div class="form-check form-check-inline custom-checkbox">
+                            <input
+                                class="form-check-input custom-control-input"
+                                type="checkbox"
+                                id="cierre"
+                                name="cierre"
+                                value="1"
+                                @if($datosGenerales->CIERRE == 1) checked @endif
+                                disabled
+                            >
+                            <label class="form-check-label custom-control-label" for="cierre">Cierre</label>
+                        </div>
+                    </div>
+                </div>
+
                 </div>
 
                 <div class="font-weight-bold justify-content-end">

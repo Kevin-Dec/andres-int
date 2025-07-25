@@ -250,8 +250,58 @@
     <div class="col-12 row">
         <div class="col-12 m-0 p-0 row mt-3 mb-3">
             <div class=" d-flex justify-content-between col-12">
-                <h2 class="font-weight-bold justify-content-start">Resultados Obtenidos</h2>&nbsp;
+                <div class="mb-3">
+                    <h2 class="font-weight-bold">Resultados Obtenidos</h2>
+                    <div class="row mb-3 align-items-center tooltip-container">
+                    <div class="col-md-3 text-md-end">
+                        <label class="form-label fw-bold">Etapas consideradas para el proyecto:</label>
+                    </div>
+                    <div class="col-md-8">
+                        <!-- Preparación del terreno -->
+                        <div class="form-check form-check-inline custom-checkbox">
+                            <input
+                                class="form-check-input custom-control-input"
+                                type="checkbox"
+                                id="requierePreparacionTerreno"
+                                name="requierePreparacionTerreno"
+                                value="1"
+                                @if($datosGenerales->RPREPARACION_TERRENO == 1) checked @endif
+                                disabled
+                            >
+                            <label class="form-check-label custom-control-label" for="requierePreparacionTerreno">Ubicación</label>
+                        </div>
 
+                        <!-- Construcción -->
+                        <div class="form-check form-check-inline custom-checkbox">
+                            <input
+                                class="form-check-input custom-control-input"
+                                type="checkbox"
+                                id="requiereConstruccion"
+                                name="requiereConstruccion"
+                                value="1"
+                                @if($datosGenerales->RCONSTRUCCION == 1) checked @endif
+                                disabled
+                            >
+                            <label class="form-check-label custom-control-label" for="requiereConstruccion">Funcionamiento</label>
+                        </div>
+
+                        <!-- Cierre -->
+                        <div class="form-check form-check-inline custom-checkbox">
+                            <input
+                                class="form-check-input custom-control-input"
+                                type="checkbox"
+                                id="cierre"
+                                name="cierre"
+                                value="1"
+                                @if($datosGenerales->CIERRE == 1) checked @endif
+                                disabled
+                            >
+                            <label class="form-check-label custom-control-label" for="cierre">Cierre</label>
+                        </div>
+                    </div>
+                </div>
+
+                </div>
 
                 @if($datosGenerales->PROY_IDMODF != null)
                     <div class="alert alert-info d-flex align-items-center justify-content-between rounded shadow-sm p-3">
