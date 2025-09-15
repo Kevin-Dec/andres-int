@@ -583,7 +583,7 @@
                                                     {{ $departamento->DEPA_NOMBRE }}
                                                 </div>
                                                 <div class="mb-2">
-                                                    <span class="fw-bold fs-5">Municipio:</span>&nbsp;
+                                                    <span class="fw-bold fs-5">Distrito:</span>&nbsp;
                                                     {{ $municipio->MUNI_NOMBRE }}
                                                 </div>
                                             </div>
@@ -610,8 +610,15 @@
                                 </div>
                             </div>
 
-                            <div class="col-lg-6 card-body p-0" id="map"
-                                style="height: 400px; border-radius: 8px;"></div>
+                            <div class="col-lg-4">
+            <div class="text-center mt-3">
+                <a href="https://proximity.ambiente.gob.sv/html/mapproximity.php?id={{ $datosGenerales->PROY_ID }}" Target="_blank" class="btn btn-primary btn-lg">Verificar la proximidad de otros proyectos</a>
+            </div>
+            <div class="card-body p-0" id="map" style="height: 400px; border-radius: 8px;">
+                <!-- Aquí se inicializaría el mapa con JavaScript -->
+            </div>
+        </div>
+
                         </div>
                     </div>
                     <!-- Pestaña: Reporte -->
