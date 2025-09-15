@@ -12691,3 +12691,11 @@ Antialiasing
 /*@import 'datatables.min';
 @import 'tabler.css';*/
 
+.descripcion-larga-contenedor {
+    max-height: 150px;
+    overflow-y: auto;
+    border: 1px solid #dee2e6;
+    padding: 10px;
+    border-radius: 5px;
+    background-color: #f8f9fa;
+}
