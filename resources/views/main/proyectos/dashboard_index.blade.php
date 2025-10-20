@@ -134,19 +134,20 @@
         @endcan
 
 
-        {{-- Tarjeta para Asistente de IA --}}
+        {{-- Tarjeta para Asistente de IA (Icono reemplazado por imagen) --}}
         @can('dashboard-usar-asistente-ia')
-            <div class="col-md-6 col-lg-4">
-                <a href="https://usea.ambiente.gob.sv/aiagents/category" class="text-decoration-none" target="_blank" rel="noopener noreferrer">
+        <div class="col-md-6 col-lg-4">
+            <a href="https://usea.ambiente.gob.sv/aiagents/category" class="text-decoration-none" target="_blank" rel="noopener noreferrer">
                     <div class="card dashboard-card">
                         <div class="card-body text-center">
-                            <i class="fas fa-robot icon-feature text-info"></i>
+                            {{-- Imagen personalizada logo_IA.png con tamaño ajustado --}}
+                            <img src="{{ asset('images/logo_IA.png') }}" alt="Asistente IA" class="icon-feature" style="width: 30px; height: 30px; margin-bottom: 10px;">
                             <h3 class="card-title mb-2">Asistente de Categorización</h3>
                             <p class="text-muted">Resuelva sus dudas sobre la categorización ambiental 2025 utilizando nuestro asistente de inteligencia artificial.</p>
                         </div>
                     </div>
-                </a>
-            </div>
+            </a>
+        </div>
         @endcan
 
     </div>
