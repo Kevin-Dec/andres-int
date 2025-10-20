@@ -22,9 +22,12 @@
 
             @slot('btnAdicionales')
 
-                <a class="btn" data-toggle="collapse" href="#nuevaactividad" role="button" aria-expanded="false" aria-controls="collapseExample">
+            {{-- DESPUÉS (Correcto para Bootstrap 5) --}}
+                <a class="btn" data-bs-toggle="collapse" data-bs-target="#nuevaactividad" role="button" aria-expanded="false" aria-controls="nuevaactividad">
                     Nueva Actividad
                 </a>
+
+                
 
             @endslot
 

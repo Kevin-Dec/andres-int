@@ -21,7 +21,7 @@
                 @if(in_array(13, Session::get('privilegios')))
                     <div class="col-sm-12 col-md-3">
                         <div class="row d-flex justify-content-center ">
-                            <button class="btn btn-warning mb-2" type="button" data-toggle="collapse" data-target="#collapseEditProyecto" aria-expanded="false" aria-controls="collapseEditProyecto">
+                            <button class="btn btn-warning mb-2" type="button" data-bs-toggle="collapse" data-target="#collapseEditProyecto" aria-expanded="false" aria-controls="collapseEditProyecto">
                                 Editar &nbsp; <i class="fas fa-edit"></i>
                             </button>
                         </div>
@@ -73,13 +73,13 @@
                                             <div class="row mt-2">
                                                 <div class="col-auto">
                                                     <button onclick="openModal( '{{ route('cambiar-nombre-proyecto') }}','POST', 'form_nombreProyecto', 'lblNombreProyectoTabMod/label','lblNombreProyectoTitulo/label' , 'tableSeguimientoProyecto/label')"
-                                                            class="btn btn-success mb-2" type="button" data-toggle="collapse" data-target="#collapseEditProyecto" aria-expanded="false" aria-controls="collapseEditProyecto">
+                                                            class="btn btn-success mb-2" type="button" data-bs-toggle="collapse" data-target="#collapseEditProyecto" aria-expanded="false" aria-controls="collapseEditProyecto">
                                                         Guardar &nbsp; <i class="fas fa-save"></i>
                                                     </button>
                                                 </div>
                                                 <div class="col-auto">
 
-                                                    <button class="btn btn-outline-dark mb-2" type="button" data-toggle="collapse" data-target="#collapseEditProyecto" aria-expanded="false" aria-controls="collapseEditProyecto">
+                                                    <button class="btn btn-outline-dark mb-2" type="button" data-bs-toggle="collapse" data-target="#collapseEditProyecto" aria-expanded="false" aria-controls="collapseEditProyecto">
                                                         Cancelar &nbsp; <i class="fas fa-times"></i>
                                                     </button>
                                                 </div>
@@ -115,7 +115,7 @@
                 @if(in_array(14, Session::get('privilegios')))
                     <div class="col-sm-12 col-md-3">
                         <div class="row d-flex justify-content-center ">
-                            <button class="btn btn-warning mb-2" type="button" data-toggle="collapse" data-target="#collapseEntidadRelacionada" aria-expanded="false" aria-controls="collapseEntidadRelacionada">
+                            <button class="btn btn-warning mb-2" type="button" data-bs-toggle="collapse" data-target="#collapseEntidadRelacionada" aria-expanded="false" aria-controls="collapseEntidadRelacionada">
                                 Editar &nbsp; <i class="fas fa-edit"></i>
                             </button>
                         </div>
@@ -171,13 +171,13 @@
                                             <div class="row mt-2">
                                                 <div class="col-auto">
                                                     <button onclick="openModal( '{{ route('cambiar-nombre-proyecto') }}','POST', 'form_entidadProyecto', 'lblNombreProyectoTabMod/label','lblNombreProyectoTitulo/label')"
-                                                            class="btn btn-success mb-2" type="button" data-toggle="collapse" data-target="#collapseEntidadRelacionada" aria-expanded="false" aria-controls="collapseEntidadRelacionada">
+                                                            class="btn btn-success mb-2" type="button" data-bs-toggle="collapse" data-target="#collapseEntidadRelacionada" aria-expanded="false" aria-controls="collapseEntidadRelacionada">
                                                         Guardar &nbsp; <i class="fas fa-save"></i>
                                                     </button>
                                                 </div>
                                                 <div class="col-auto">
 
-                                                    <button class="btn btn-outline-dark mb-2" type="button" data-toggle="collapse" data-target="#collapseEntidadRelacionada" aria-expanded="false" aria-controls="collapseEntidadRelacionada">
+                                                    <button class="btn btn-outline-dark mb-2" type="button" data-bs-toggle="collapse" data-target="#collapseEntidadRelacionada" aria-expanded="false" aria-controls="collapseEntidadRelacionada">
                                                         Cancelar &nbsp; <i class="fas fa-times"></i>
                                                     </button>
                                                 </div>
@@ -216,7 +216,7 @@
             @if(in_array(25, Session::get('privilegios')))
                 <div class="col-sm-12 col-md-3">
                     <div class="row d-flex justify-content-center ">
-                        <button class="btn btn-warning mb-2" type="button" data-toggle="collapse" data-target="#collapsePrestadorProyecto" aria-expanded="false" aria-controls="collapsePrestadorProyecto">
+                        <button class="btn btn-warning mb-2" type="button" data-bs-toggle="collapse" data-target="#collapsePrestadorProyecto" aria-expanded="false" aria-controls="collapsePrestadorProyecto">
                             Editar &nbsp; <i class="fas fa-edit"></i>
                         </button>
                     </div>
@@ -274,7 +274,7 @@
                                     <div class="row mt-2">
                                         <div class="col-auto">
 
-                                            <button class="btn btn-outline-dark mb-2" type="button" data-toggle="collapse" data-target="#collapsePrestadorProyecto" aria-expanded="false" aria-controls="collapsePrestadorProyecto">
+                                            <button class="btn btn-outline-dark mb-2" type="button" data-bs-toggle="collapse" data-target="#collapsePrestadorProyecto" aria-expanded="false" aria-controls="collapsePrestadorProyecto">
                                                 Cancelar &nbsp; <i class="fas fa-times"></i>
                                             </button>
                                         </div>

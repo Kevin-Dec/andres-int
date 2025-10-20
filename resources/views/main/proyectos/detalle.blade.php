@@ -211,7 +211,7 @@
                                                     <div class="col-12 row m-0 p-0">
 
                                                         <button class="col-auto btn btn-outline-secondary" type="button"
-                                                            data-toggle="collapse" data-target="#collapseExample"
+                                                            data-bs-toggle="collapse" data-target="#collapseExample"
                                                             aria-expanded="false" aria-controls="collapseExample">
                                                             <i class="fas fa-stream"></i> &nbsp; Coordenadas GPS
                                                         </button>
@@ -754,7 +754,7 @@
                                                             <div>
                                                                 <h2 class="accordion-header" id="heading-1">
                                                                     <button class="accordion-button " type="button"
-                                                                        data-toggle="collapse"
+                                                                        data-bs-toggle="collapse"
                                                                         data-target="#collapse-{{ $item->CATE_NOMBRE }}"
                                                                         aria-expanded="true">
                                                                         Análisis técnico {{ $item->CATE_NOMBRE }} &nbsp;

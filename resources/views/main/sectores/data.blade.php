@@ -3,7 +3,7 @@
         <h2 class="mb-0">
             <div class="row">
                 <div class="col-12 d-flex justify-content-between ">
-                    <button class="accordion-button collapsed" type="button" data-toggle="collapse" data-target="#collapseOne-{{$dat->SECT_CODIGO}}" aria-expanded="false" aria-controls="collapseOne">
+                    <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-target="#collapseOne-{{$dat->SECT_CODIGO}}" aria-expanded="false" aria-controls="collapseOne">
                         {{$dat->SECT_CODIGO}} - {{$dat->SECT_NOMBRE}}
                     </button>
                     <a  class="btn" id="nuevo"

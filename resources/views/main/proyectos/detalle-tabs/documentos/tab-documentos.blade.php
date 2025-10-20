@@ -20,7 +20,7 @@
                                     <div class="col-12 d-flex justify-content-between">
 
                                         @if (in_array(23, Session::get('privilegios')))
-                                            <button class="btn btn-primary mb-2" type="button" data-toggle="collapse" data-target="#collapseAddDocEntrada" aria-expanded="false" aria-controls="collapseAddDocEntrada"
+                                            <button class="btn btn-primary mb-2" type="button" data-bs-toggle="collapse" data-target="#collapseAddDocEntrada" aria-expanded="false" aria-controls="collapseAddDocEntrada"
                                                 onclick="MakeRequestData('{{route('tabDocs-modal')}}', '#modal-content', true, '#modal-used', 'POST', 2, '', false, false, ['Tipo/0', 'Id/0', 'Total/{{count($Entradas)}}', 'Contenedor/#tabdocs-entradas'])">
                                                 Nuevo documento &nbsp; <i class="fas fa-plus"></i>
                                             </button>
@@ -56,7 +56,7 @@
                         <div class="accordion-body pt-0">
                             <div class="row">
                                 <div class="col-12 d-flex justify-content-between">
-                                    <button class="btn btn-primary mb-2" type="button" data-toggle="collapse" data-target="#collapseAddDocSalida" aria-expanded="false" aria-controls="collapseAddDocSalida"
+                                    <button class="btn btn-primary mb-2" type="button" data-bs-toggle="collapse" data-target="#collapseAddDocSalida" aria-expanded="false" aria-controls="collapseAddDocSalida"
                                     onclick="MakeRequestData('{{route('tabDocs-modal')}}', '#modal-content', true, '#modal-used', 'POST', 2, '', false, false, ['Tipo/1', 'Id/0', 'Total/{{count($Salidas)}}', 'Contenedor/#tabdocs-salidas'])">
                                         Nuevo documento &nbsp; <i class="fas fa-plus"></i>
                                     </button>

@@ -49,7 +49,7 @@
     @slot('opciones')
         <button onclick="MakeRequestData('{{ route('proyecto-help-desk.guardar') }}', '{{$request->Contenedor}}', true, '#modal-used', 'POST',
         @if($request->Total > 0) 3 @else 0 @endif, '#form_AddHelpDesk', true, true)"
-                class="btn btn-success mb-2" type="button" data-toggle="collapse" data-target="#collapseAddHelpDesk" aria-expanded="false" aria-controls="collapseAddHelpDesk">
+                class="btn btn-success mb-2" type="button" data-bs-toggle="collapse" data-target="#collapseAddHelpDesk" aria-expanded="false" aria-controls="collapseAddHelpDesk">
             Guardar &nbsp; <i class="fas fa-save"></i>
         </button>
 

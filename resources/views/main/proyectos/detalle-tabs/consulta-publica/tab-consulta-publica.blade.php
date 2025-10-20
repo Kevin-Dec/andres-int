@@ -20,7 +20,7 @@
             <h3>Documentos relacionados a la consulta pública</h3>
 
             @if (Session::get('EvalActual')->CATE_ID == 3)
-                <button class="btn btn-primary mb-2" type="button" data-toggle="collapse"
+                <button class="btn btn-primary mb-2" type="button" data-bs-toggle="collapse"
                     data-target="#collapseAddDocConsultaPublica" aria-expanded="false"
                     aria-controls="collapseAddDocConsultaPublica">
                     Nuevo documento &nbsp; <i class="fas fa-plus"></i>
@@ -75,7 +75,7 @@
                                             <div class="col-auto">
                                                 <button
                                                     onclick="saveDocument( '{{ route('documento.guardar') }}', 'item_nuevo_consulta-publica', 'form_doc_consulta_publica', 1,'NeedAsk/#lblConsultAsk','DOCU_NOTA/textarea','DOCU_ADJUNTO/input')"
-                                                    class="btn btn-success mb-2" type="button" data-toggle="collapse"
+                                                    class="btn btn-success mb-2" type="button" data-bs-toggle="collapse"
                                                     data-target="#collapseAddDocConsultaPublica" aria-expanded="false"
                                                     aria-controls="collapseAddDocConsultaPublica">
                                                     Guardar &nbsp; <i class="fas fa-save"></i>
@@ -83,7 +83,7 @@
                                             </div>
                                             <div class="col-auto">
                                                 <button class="btn btn-outline-dark mb-2" type="button"
-                                                    data-toggle="collapse" data-target="#collapseAddDocConsultaPublica"
+                                                    data-bs-toggle="collapse" data-target="#collapseAddDocConsultaPublica"
                                                     aria-expanded="false" aria-controls="collapseAddDocConsultaPublica">
                                                     Cancelar &nbsp; <i class="fas fa-times"></i>
                                                 </button>

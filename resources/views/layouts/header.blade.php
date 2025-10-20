@@ -7,6 +7,7 @@
 <link rel="stylesheet" href="{{ asset('css/helper.css') }}">
 <link rel="stylesheet" href="{{ asset('css/bootstrap-datepicker.min.css') }}">
 <link rel="stylesheet" href="{{ asset('css/bootstrap-datepicker.css') }}">
-<link rel="stylesheet" href="{{ asset('css/inicio.css') }}">
+{{-- La línea de 'inicio.css' da 404, puedes comentarla o arreglar la ruta --}}
+{{-- <link rel="stylesheet" href="{{ asset('css/inicio.css') }}"> --}}
 
 <link rel="icon" type="image/png" sizes="16x16" href="{{asset('images/icono2.png')}}">

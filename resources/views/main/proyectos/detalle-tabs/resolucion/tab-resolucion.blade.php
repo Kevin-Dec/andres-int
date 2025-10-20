@@ -39,7 +39,7 @@
                                         <a onclick="
                                         MakeRequestData('{{route('modal-edit-resolucion')}}', '#modal-content', true, '#modal-used', 'POST',
                                                 2, '', false, false, ['categoria/{{$item->CATE_ID}}', 'id/{{$item->PROY_ID}}', 'evaluacion/{{$item->EVAL_ID}}'])"
-                                            class="btn btn-warning mb-2" type="button" data-toggle="collapse" data-target="#collapseEditResolucion{{ $item->EVAL_ID }}">
+                                            class="btn btn-warning mb-2" type="button" data-bs-toggle="collapse" data-target="#collapseEditResolucion{{ $item->EVAL_ID }}">
                                             Editar &nbsp; <i class="fas fa-pencil-alt"></i>
                                         </a>
                                     @endif
