@@ -215,6 +215,14 @@ class usuarioCont extends Controller {
 
     }
 
+
+    public function showDashboard()
+{
+    $Titulo = "Panel de Control"; // La variable $Titulo que la vista espera
+
+    return view('main.proyectos.dashboard_index', compact('Titulo'));
+}
+    
     public function verifyCode(Request $request) {
 
         $request->validate([
@@ -255,7 +263,7 @@ class usuarioCont extends Controller {
 
             session()->forget('partial_auth');
             $this->correoAlertaInicioSesion($usuario->USUA_ID);
-            return redirect()->route('proyectos')->withCookie($cookie);
+            return redirect()->route('panel-principal')->withCookie($cookie);
 
 
         } else {

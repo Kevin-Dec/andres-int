@@ -9,9 +9,7 @@
             <div class="col-12 col-lg-auto mt-3 mt-lg-0">
                 <ul class="list-inline list-inline-dots mb-0">
                     <li class="list-inline-item">
-                    Copyright &copy; 2021
-                    <a href="." class="link-secondary">TEC101</a>.
-                    All rights reserved.
+                    Copyright &copy; 2025 MARN All rights reserved.
                     </li>
                 </ul>
             </div>

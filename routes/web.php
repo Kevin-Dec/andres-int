@@ -71,8 +71,11 @@ use App\Http\Controllers\CategorizacionController;
  */
 route::group(['middleware' => ['auth','admin','dobleFactor']], function () {
     Route::get('/dashboard', [inicioCont::class, 'index'])->name('inicio');
+    // ¡NUEVA RUTA PARA NUESTRO PANEL DE CONTROL!
+    Route::get('/panel-principal', [usuarioCont::class, 'showDashboard'])->name('panel-principal');
+
     Route::get('ayuda', [ayudaCont::class, 'index'])->name('ayuda');
-    Route::get('/', [proyectoCont::class, 'index'])->name('proyectos');
+    Route::get('/', [usuarioCont::class, 'showDashboard'])->name('panel-principal');
 });
 
 //VERIFICACION 2FA
@@ -537,8 +540,7 @@ route::group(['prefix' => 'administrar', 'middleware' => ['auth', 'admin', 'dobl
             Route::get('info/evaluacion/{idEval?}',[EvaluacionController::class, 'getEvaluacion'])->name('info.evaluacion');
             Route::post('info/evaluacion/save',[EvaluacionController::class, 'saveEvaluacion'])->name('info-evaluacion.save');
             Route::post('info/evaluacion/active',[EvaluacionController::class, 'setEvaluacionActiva'])->name('info-evaluacion.save-active');
-
-        });
+            });
 
         Route::get('proyectos', [proyectoCont::class, 'index'])->name('proyectos');
         Route::get('proyectos/detalle/categorizacion/{IdProyecto}', [proyectoCont::class, 'detallecate'])->name('proyectos.detalle.cate');
@@ -551,6 +553,14 @@ route::group(['prefix' => 'administrar', 'middleware' => ['auth', 'admin', 'dobl
         Route::delete('proyectos/{id}/eliminar', [proyectoCont::class, 'eliminar'])->name('proyectos.eliminar');
         Route::get('proyectos/detalle/{id}', [proyectoCont::class, 'detalle'])->name('proyectos.detalle');
         Route::get('proyectos/cambiarPrioridad/{idProyecto}/{prioridad}', [proyectoCont::class, 'prioridadProyecto'])->name('prioridad-proyecto');
+
+
+
+
+
+
+
+
 
         Route::get('proyectos/detalle-tab-observaciones/{id}', [observacionController::class, 'tabObservaciones'])->name('proyectos.detalle-tab-observaciones');
         Route::get('proyectos/detalles-de-observaciones/{Info}', [observacionController::class, 'GetDetalle'])->name('get-observaciones-detalle');

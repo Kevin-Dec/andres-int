@@ -2,14 +2,11 @@
     <div class="container-fluid">
     <div class="d-flex w-100 align-items-center">
         <!-- Logo a la izquierda -->
-        <a href=".">
+        <a href="{{ route('panel-principal') }}">
             <img src="{{ asset('images/BannerWeitt.png') }}" width="auto" height="100" alt="Tabler">
         </a>
 
-        <!-- Chatbot a la derecha extrema -->
-        <a href="{{ route('chatbot') }}" class="ms-auto heartBeat">
-            <img src="https://storage.googleapis.com/documentos-varios/IMAGENES/chatbot.jpg" width="110" height="110" alt="Detalle">
-        </a>
+        
     </div>
 </div>
 
@@ -62,7 +59,7 @@
                 <ul class="navbar-nav">
 
                     <li class="nav-item">
-                        <a class="nav-link" href="{{ route('inicio') }}">
+                        <a class="nav-link" href="{{ route('panel-principal') }}"> {{-- <-- CORREGIDO --}}
                             <span class="nav-link-title">
                                 Inicio
                             </span>
