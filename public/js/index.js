@@ -883,7 +883,7 @@ function setDataPreguntas(url = '', idSeccion = 0, idSector = 0, divNombre = '',
 
 function LoadingAlert() {
     Alerts.fire({
-        type: 'info',
+        icon: 'info',
         html: '<div class="spinner-border text-warning col-12" role="status"> <i class="fas fa-spinner"></i></div> <span class="col-12 text-center">Cargando</span>',
         allowOutsideClick: false,
         showConfirmButton: false,
@@ -894,7 +894,7 @@ function LoadingAlert() {
 
 function LoadingAlertVuc() {
     Alerts.fire({
-        type: 'info',
+        icon: 'info',
         html: '<div class="spinner-border text-warning col-12" role="status"> <i class="fas fa-spinner"></i></div> <span class="col-12 text-center">Obteniendo datos...</span>',
         allowOutsideClick: false,
         showConfirmButton: false,
