@@ -20,7 +20,7 @@ class RouteServiceProvider extends ServiceProvider {
      */
 
     public const VERIFICAR = '/verify';
-    public const HOME = '/';
+    public const HOME = '/panel-principal';
 
     /**
      * The controller namespace for the application.
