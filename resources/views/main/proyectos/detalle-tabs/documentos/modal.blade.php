@@ -98,7 +98,7 @@
     @endslot
 
     @slot('opciones')
-        <button class="btn btn-success mb-2" type="button" data-toggle="collapse" data-target="#collapseAddDocSalida" aria-expanded="false" aria-controls="collapseAddDocSalida"
+        <button class="btn btn-success mb-2" type="button" data-bs-toggle="collapse" data-target="#collapseAddDocSalida" aria-expanded="false" aria-controls="collapseAddDocSalida"
             onclick="MakeRequestData('{{$request->Url}}', 'contenidoDocumentos', true, '#modal-used', 'POST',
             1, '#form_docsSalida', true, true, ['NeedAsk/#DocsTab'])">
             Guardar &nbsp; <i class="fas fa-save"></i>

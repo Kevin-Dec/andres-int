@@ -204,7 +204,7 @@
 
     @slot('opciones')
 
-        <button class="btn btn-success mb-2" type="button" data-toggle="collapse" data-target="#collapseAddDocSalida"
+        <button class="btn btn-success mb-2" type="button" data-bs-toggle="collapse" data-target="#collapseAddDocSalida"
             aria-expanded="false" aria-controls="collapseAddDocSalida"
             onclick="
             MakeRequestData('{{ route('resolucion-actualizar', $info->EVAL_ID) }}', '#contenidoResolucion', true, '#modal-used', 'POST',
