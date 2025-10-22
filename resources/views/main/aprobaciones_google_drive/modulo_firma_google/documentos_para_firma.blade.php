@@ -2,45 +2,106 @@
 @section('pretittle', 'Gestor de Firmas')
 @section('tittle', 'Bandeja de Firmas Pendientes')
 
+{{-- ========================================================== --}}
+{{-- 1. ESTILOS Y SCRIPTS COMPLETOS Y UNIFICADOS --}}
+{{-- ========================================================== --}}
 @section('scripts')
-    {{-- Select2 para el filtro --}}
+    {{-- Dependencias --}}
     <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
 
+    {{-- Estilos CSS para esta página --}}
+    <style>
+        .table-vcenter td, .table-vcenter th { vertical-align: middle !important; }
+        .table th { font-weight: 500; text-transform: uppercase; font-size: 0.7rem; letter-spacing: 0.5px; color: #6c757d; }
+        .document-main-cell { max-width: 450px; }
+        .document-name { font-weight: 500; color: #1e293b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .document-meta { font-size: 0.85rem; color: #64748b; margin-top: 4px; }
+        .document-comment { font-style: italic; cursor: pointer; text-decoration: none; color: #64748b; }
+        .document-comment:hover { color: #1d4ed8; }
+        .document-comment-full { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .context-cell { min-width: 150px; }
+        .context-cell .badge { font-size: 0.75rem; font-weight: 600; padding: 4px 10px; border-radius: 50px; background-color: #f1f5f9; color: #475569; }
+        .context-cell .time-ago { font-size: 0.8rem; color: #64748b; margin-top: 6px; display: block; white-space: nowrap; }
+        .context-cell .time-ago i { margin-right: 4px; opacity: 0.7; }
+        .action-btn { width: 120px; }
+    </style>
+
+    {{-- Lógica JavaScript completa --}}
     <script>
         $(document).ready(function() {
-            // Inicializar Select2
-            $('.select-filter').select2({
-                placeholder: 'Filtrar por tipo...',
-                allowClear: true
-            });
+            
+            const dataContainer = '#pendientes-firma-container';
 
-            // Función unificada para buscar/filtrar
-            function buscarPendientes() {
-                let tipoDocumento = $('#tipoDocumentoBuscar').val() || 0;
-                let palabra = $('#buscarPendientesDeFirma').val() || ' '; // Usar un espacio si está vacío
-
-                let url = `{{ route('google.docsAFirmar-buscador', [':tipo', ':palabra']) }}`;
-                url = url.replace(':tipo', tipoDocumento).replace(':palabra', encodeURIComponent(palabra));
+            function initializePlugins() {
+                // Inicializar Select2
+                $('.select-filter').select2({ placeholder: 'Filtrar por tipo...', allowClear: true });
                 
-                MakeRequestData(url, '#pendientesFirmaList', true);
+                // Inicializar Tooltips de Bootstrap
+                var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+                tooltipTriggerList.map(function (tooltipTriggerEl) {
+                    if (!bootstrap.Tooltip.getInstance(tooltipTriggerEl)) {
+                        return new bootstrap.Tooltip(tooltipTriggerEl);
+                    }
+                });
+            }
+            
+            initializePlugins(); // Ejecutar en la carga inicial
+
+            function cargarDatos(url) {
+                $(dataContainer).html('<div class="d-flex justify-content-center p-5"><div class="spinner-border" role="status"></div></div>');
+                $.ajax({
+                    url: url, type: 'GET',
+                    success: function(response) {
+                        $(dataContainer).html(response);
+                        initializePlugins(); // Re-inicializar plugins después de la carga AJAX
+                    },
+                    error: function() {
+                        $(dataContainer).html('<p class="text-center text-danger">Error al cargar los datos.</p>');
+                    }
+                });
             }
 
-            // Eventos para el buscador de texto y el filtro select
-            $('#buscarPendientesDeFirma').on('input', function() {
-                buscarPendientes();
-            });
+            function aplicarFiltros() {
+                let tipo = $('#tipoDocumentoBuscar').val() || 0;
+                let palabra = $('#buscarPendientesDeFirma').val().trim() || '';
+                let url = new URL("{{ route('bandeja-firmas.ajax.buscar') }}");
+                url.searchParams.append('tipo', tipo);
+                url.searchParams.append('palabra', palabra);
+                cargarDatos(url.href);
+            }
+            
+            let timer;
+            $(document).on('input', '#buscarPendientesDeFirma', function() { clearTimeout(timer); timer = setTimeout(aplicarFiltros, 350); });
+            $(document).on('change', '#tipoDocumentoBuscar', aplicarFiltros);
+            $(document).on('click', `${dataContainer} .pagination a`, function(e) { e.preventDefault(); const url = $(this).attr('href'); if (url && !$(this).parent().hasClass('disabled')) { cargarDatos(url); } });
 
-            $('#tipoDocumentoBuscar').on('change', function() {
-                buscarPendientes();
+            // ========================================================
+            // ▼▼▼ MANEJADOR DEL MODAL (AHORA INCLUIDO) ▼▼▼
+            // ========================================================
+            $(document).on('click', '.view-full-text', function(e) {
+                e.preventDefault();
+                
+                // Obtenemos los datos del enlace en el que se hizo clic
+                var title = $(this).data('title');
+                var content = $(this).data('content');
+                
+                // Ponemos los datos en el modal
+                $('#text-viewer-modal-title').text(title);
+                $('#text-viewer-modal-content').text(content);
+                
+                // El modal se abre automáticamente por los atributos data-bs-*, no es necesario un .modal('show')
             });
         });
     </script>
 @endsection
 
+{{-- ================================================================= --}}
+{{-- CONTENIDO HTML DE LA PÁGINA --}}
+{{-- ================================================================= --}}
 @section('content')
 <div class="container-xl">
-    {{-- 1. TARJETA DE ESTADÍSTICAS --}}
+    {{-- Tarjeta de estadísticas --}}
     <div class="row row-deck row-cards mb-4">
         <div class="col-12">
             <div class="card card-sm">
@@ -59,63 +120,53 @@
         </div>
     </div>
 
-    {{-- 2. TARJETA PRINCIPAL CON LA TABLA --}}
+    {{-- Tarjeta principal con la tabla --}}
     <div class="card">
-     {{-- ============================================================= --}}
-         {{-- ============================================================= --}}
-        {{-- BARRA DE HERRAMIENTAS RESPONSIVE (VERSIÓN FINAL) --}}
-        {{-- ============================================================= --}}
         <div class="card-body border-bottom py-3">
             <div class="row g-2 align-items-end">
-                
-                {{-- Columna para el filtro (envuelto en un div) --}}
                 <div class="col-12 col-md-4 col-lg-3">
                     <label class="form-label">Tipo de documento</label>
-                    <div class="mb-0"> {{-- Div contenedor para el select --}}
-                        <select id="tipoDocumentoBuscar" class="form-select select-filter">
-                            <option value="0" selected>Todos</option>
-                            @foreach ($tiposDocumentos as $tipo)
-                                <option value="{{ $tipo->ID_TIPO_DOCUMENTO_GOOGLE }}">{{ $tipo->TIPO_DOCUMENTO }}</option>
-                            @endforeach
-                        </select>
-                    </div>
+                    <select id="tipoDocumentoBuscar" class="form-select select-filter">
+                        <option value="0" selected>Todos</option>
+                        @foreach ($tiposDocumentos as $tipo)
+                            <option value="{{ $tipo->ID_TIPO_DOCUMENTO_GOOGLE }}">{{ $tipo->TIPO_DOCUMENTO }}</option>
+                        @endforeach
+                    </select>
                 </div>
-                
-                {{-- Columna para el buscador --}}
                 <div class="col-12 col-md">
                     <label class="form-label">Buscar</label>
                     <div class="input-icon">
                         <span class="input-icon-addon"><i class="fas fa-search"></i></span>
-                        <input type="text" id="buscarPendientesDeFirma" class="form-control" placeholder="Buscar por nombre...">
+                        <input type="text" id="buscarPendientesDeFirma" class="form-control" placeholder="Buscar por nombre o solicitante...">
                     </div>
                 </div>
-
-                {{-- Columna para el botón de acción --}}
                 <div class="col-12 col-md-auto">
-                    <a href="{{ route('google.docsSolicitudFirma') }}" class="btn btn-outline-secondary w-100">
+                    {{-- Cambia este enlace para que apunte a la nueva ruta de "Mis Solicitudes" --}}
+                    <a href="{{ route('mis-solicitudes.vista') }}" class="btn btn-outline-secondary w-100">
                         <i class="fas fa-arrow-left"></i> &nbsp; Mis Solicitudes
                     </a>
                 </div>
             </div>
         </div>
 
-        {{-- TABLA DE DATOS --}}
-        <div class="table-responsive">
-            <table class="table card-table table-vcenter text-nowrap datatable">
-                <thead>
-                    <tr>
-                        <th>Nombre Documento</th>
-                        <th>Tipo Documento</th>
-                        <th>Comentarios</th>
-                        <th>Fecha Asignación</th>
-                        <th>Tiempo Transcurrido</th>
-                        <th>Acciones</th>
-                    </tr>
-                </thead>
-                <tbody id="pendientesFirmaList">
-                    @include('main.aprobaciones_google_drive.modulo_firma_google.documentos_para_firma_data')
-                </tbody>
-            </table>
+        {{-- Contenedor para las actualizaciones AJAX --}}
+        <div id="pendientes-firma-container">
+            @include('main.aprobaciones_google_drive.modulo_firma_google.documentos_para_firma_data')
+        </div>
+    </div>
+</div>
+
+{{-- MODAL PARA VER TEXTO COMPLETO --}}
+<div class="modal fade" id="text-viewer-modal" tabindex="-1" aria-labelledby="textViewerModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="text-viewer-modal-title">Detalle Completo</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p id="text-viewer-modal-content" style="white-space: pre-wrap; word-wrap: break-word;"></p>
+            </div>
         </div>
     </div>
 </div>

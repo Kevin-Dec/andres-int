@@ -194,7 +194,26 @@ route::group(['prefix'=> 'administrar','middleware' => ['auth','admin' , 'dobleF
             Route::get('google/modal/asignacion/firmantes/usuarios/save/{solicitudFirmaId?}/{usua_id?}', [GoogleController::class, 'saveUsuariosAsignacion'])->name('google.usuariosFirmanteSave');
             Route::post('google/certificada/fec/', [GoogleController::class, 'firmaElectronica'])->name('google.firma_certificada_firmar');
             Route::get('validadorFEC', [GoogleController::class, 'viewValidadorFEC'])->name('fec.validador');
-    //FIRMA CERTIFICADA//
+   
+   
+            //Nueva ruta, apaulino
+            Route::get('solicitudes-firma/ajax/buscar', [GoogleController::class, 'buscarMisSolicitudesAjax'])->name('mis-solicitudes.ajax.buscar');    
+            //  Ruta para la carga inicial de la página con la lógica AJAX correcta.
+            Route::get('mis-solicitudes/vista', [GoogleController::class, 'vistaMisSolicitudes'])->name('mis-solicitudes.vista');
+            //  Ruta que ya creamos para las peticiones AJAX de búsqueda/paginación.
+            Route::get('mis-solicitudes/ajax/buscar', [GoogleController::class, 'buscarMisSolicitudesAjax'])->name('mis-solicitudes.ajax.buscar');
+
+            // ▼▼▼ AÑADIR ESTAS DOS NUEVAS RUTAS PARA LA BANDEJA DE FIRMAS ▼▼▼
+    
+            // 1. Ruta para la VISTA principal de la bandeja de firmas.
+            Route::get('bandeja-de-firmas', [GoogleController::class, 'vistaBandejaDeFirmas'])->name('bandeja-firmas.vista');
+
+            // 2. Ruta para las peticiones AJAX de la bandeja.
+            Route::get('bandeja-de-firmas/ajax/buscar', [GoogleController::class, 'buscarEnBandejaAjax'])->name('bandeja-firmas.ajax.buscar');
+
+
+            
+            //FIRMA CERTIFICADA//
 
 
         ////////////--------------------------------CATEGORIZACION---------------------------------------////////////
