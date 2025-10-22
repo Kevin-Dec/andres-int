@@ -934,13 +934,26 @@ class GoogleController extends Controller {
 
 
     public function getDocumentosAFirmar() {
-
-        return AsignacionFirmaGoogle::join('SOLICITUD_FIRMA_GOOGLE', 'ASIGNACION_FIRMAS_GOOGLE.ID_SOLICITUD_FIRMA', 'SOLICITUD_FIRMA_GOOGLE.ID_SOLICITUD_FIRMA')
+    return AsignacionFirmaGoogle::join('SOLICITUD_FIRMA_GOOGLE', 'ASIGNACION_FIRMAS_GOOGLE.ID_SOLICITUD_FIRMA', 'SOLICITUD_FIRMA_GOOGLE.ID_SOLICITUD_FIRMA')
         ->join('TIPO_DOCUMENTO_GOOGLE', 'SOLICITUD_FIRMA_GOOGLE.ID_TIPO_DOCUMENTO_GOOGLE', 'TIPO_DOCUMENTO_GOOGLE.ID_TIPO_DOCUMENTO_GOOGLE')
-        ->orderBy('ASIGNACION_FIRMAS_GOOGLE.FECHA_ASIGNACION' , 'asc')
-        ->select('SOLICITUD_FIRMA_GOOGLE.*', 'TIPO_DOCUMENTO_GOOGLE.*','ASIGNACION_FIRMAS_GOOGLE.*');
+        ->join('usuario', 'SOLICITUD_FIRMA_GOOGLE.ID_USUARIO_SOLICITANTE', 'usuario.USUA_ID')
+        ->orderBy('ASIGNACION_FIRMAS_GOOGLE.FECHA_ASIGNACION', 'desc')
+        ->select(
+            'SOLICITUD_FIRMA_GOOGLE.ID_SOLICITUD_FIRMA',
+            'SOLICITUD_FIRMA_GOOGLE.NOMBRE_DOCUMENTO',
+            'SOLICITUD_FIRMA_GOOGLE.COMENTARIOS',
+            'SOLICITUD_FIRMA_GOOGLE.DOCUMENTO_URL',
+            'TIPO_DOCUMENTO_GOOGLE.TIPO_DOCUMENTO',
+            'ASIGNACION_FIRMAS_GOOGLE.ID_ASIGNACION',
 
-    }
+            // --- INICIO DE LA CORRECCIÓN ---
+            // Se corrige 'ASIGNacion' por 'ASIGNACION' (todo en mayúsculas)
+            'ASIGNACION_FIRMAS_GOOGLE.FECHA_ASIGNACION',
+            // --- FIN DE LA CORRECCIÓN ---
+            
+            'usuario.USUA_NOMBRE' 
+        );
+}
 
 
 
@@ -955,16 +968,20 @@ class GoogleController extends Controller {
 
 
     public function getSolicitudesFirma() {
+    $user = Session::get("id_usuario");
 
-        $user = Session::get("id_usuario");
-
-        return SolicitudFirmaGoogle::where('ID_USUARIO_SOLICITANTE', $user)
-               ->join('TIPO_DOCUMENTO_GOOGLE', 'SOLICITUD_FIRMA_GOOGLE.ID_TIPO_DOCUMENTO_GOOGLE', 'TIPO_DOCUMENTO_GOOGLE.ID_TIPO_DOCUMENTO_GOOGLE')
-               ->join('usuario','ID_USUARIO_SOLICITANTE', 'usuario.USUA_ID')
-               ->orderBy('SOLICITUD_FIRMA_GOOGLE.ID_SOLICITUD_FIRMA', 'desc')
-               ->select('SOLICITUD_FIRMA_GOOGLE.*', 'TIPO_DOCUMENTO_GOOGLE.TIPO_DOCUMENTO', 'usuario.*');
-
-    }
+    return SolicitudFirmaGoogle::query()
+        ->join('TIPO_DOCUMENTO_GOOGLE', 'SOLICITUD_FIRMA_GOOGLE.ID_TIPO_DOCUMENTO_GOOGLE', '=', 'TIPO_DOCUMENTO_GOOGLE.ID_TIPO_DOCUMENTO_GOOGLE')
+        ->join('usuario', 'SOLICITUD_FIRMA_GOOGLE.ID_USUARIO_SOLICITANTE', '=', 'usuario.USUA_ID')
+        ->where('SOLICITUD_FIRMA_GOOGLE.ID_USUARIO_SOLICITANTE', $user)
+        ->select(
+            'SOLICITUD_FIRMA_GOOGLE.*',
+            'TIPO_DOCUMENTO_GOOGLE.TIPO_DOCUMENTO',
+            'usuario.USUA_NOMBRE as NOMBRE_SOLICITANTE'
+        )
+        //  LÍNEA AÑADIDA PARA ORDENAR 
+        ->orderBy('SOLICITUD_FIRMA_GOOGLE.FECHA_CREACION', 'desc');
+}
 
 
     public function getSolicitudesMisDocumentosFirmados() {
@@ -2205,6 +2222,146 @@ class GoogleController extends Controller {
     public function viewValidadorFEC() {
         return view('main.aprobaciones_google_drive.modulo_firma_google.validadorFEC');
     }
+
+
+    // AÑADE ESTE MÉTODO NUEVO, APAULINO
+
+/**
+ * MÉTODO 2: Maneja las peticiones AJAX para filtros y paginación.
+ * Devuelve únicamente el HTML de la tabla y la paginación.
+ */
+public function buscarMisSolicitudesAjax(Request $request)
+{
+    // Obtener y validar parámetros
+    $tipoDocumento = (int) $request->query('tipo', 0);
+    $palabra = trim($request->query('palabra'));
+    if ($palabra === '') {
+        $palabra = null;
+    }
+
+    // Obtener la consulta base
+    $query = $this->getSolicitudesFirma();
+
+    // Aplicar filtros
+    if ($tipoDocumento > 0) {
+        $query->where('sf.ID_TIPO_DOCUMENTO_GOOGLE', $tipoDocumento);
+    }
+    if ($palabra !== null) {
+        $query->where(function ($q) use ($palabra) {
+            $q->where('sf.NOMBRE_DOCUMENTO', 'like', '%' . $palabra . '%')
+              ->orWhere('sf.COMENTARIOS', 'like', '%' . $palabra . '%');
+        });
+    }
+
+    // Paginar resultados
+    $solicitudes = $query->paginate(10);
+
+    // Añadir parámetros a los enlaces de paginación
+    $solicitudes->appends($request->except('page'));
+
+    // Devolver la vista parcial
+    return view('main.aprobaciones_google_drive.modulo_firma_google.misSolicitudesFirmaData', [
+        'solicitudesFirma' => $solicitudes
+    ])->render();
+}
+
+
+public function vistaMisSolicitudes(Request $request)
+{
+    // Obtiene la consulta base (esto ya está bien)
+    $query = $this->getSolicitudesFirma();
+
+    // Pagina los resultados iniciales
+    $solicitudes = $query->paginate(10);
+    
+    // Configura los enlaces de paginación para que usen la ruta AJAX (esto ya está bien)
+    $solicitudes->withPath(route('mis-solicitudes.ajax.buscar'))->appends($request->except('page'));
+
+    // --- CORRECCIÓN EN LA LÓGICA DE LOS TOTALES ---
+    $user_id = Session::get("id_usuario");
+    
+    // Consulta base para los totales, apuntando directamente al modelo
+    $baseQueryTotals = SolicitudFirmaGoogle::where('ID_USUARIO_SOLICITANTE', $user_id);
+    
+    // Ahora, al contar, usamos el nombre completo de la columna: 'tabla.columna'
+    $totalTodas = $baseQueryTotals->count();
+    $totalFinalizados = (clone $baseQueryTotals)->where('SOLICITUD_FIRMA_GOOGLE.PROCESO_FINALIZADO', 1)->count();
+    $totalObservados = (clone $baseQueryTotals)->where('SOLICITUD_FIRMA_GOOGLE.PROCESO_FINALIZADO', 0)->count();
+    $totalAbortados = (clone $baseQueryTotals)->where('SOLICITUD_FIRMA_GOOGLE.PROCESO_FINALIZADO', 2)->count();
+    
+    $tiposDocumentos = TipoDocumentoGoogle::all();
+    
+    // Renderiza la vista principal con todos los datos necesarios
+    return view('main.aprobaciones_google_drive.modulo_firma_google.misSolicitudesFirma', [
+        'solicitudesFirma' => $solicitudes,
+        'tiposDocumentos' => $tiposDocumentos,
+        'totalTodas' => $totalTodas,
+        'totalFinalizados' => $totalFinalizados,
+        'totalObservados' => $totalObservados,
+        'totalAbortados' => $totalAbortados
+    ]);
+}
+
+
+
+public function vistaBandejaDeFirmas(Request $request)
+{
+    $user_id = Session::get("id_usuario");
+
+    // Consulta base (usa el método que ya tenías)
+    $query = $this->getDocumentosAFirmar()->where('ASIGNACION_FIRMAS_GOOGLE.USUA_ID', $user_id)->where('ASIGNACION_FIRMAS_GOOGLE.PUNTERO_FIRMA', 1)->where('ASIGNACION_FIRMAS_GOOGLE.ACTIVO', 1);
+
+    // Totales
+    $totalPendientesFirma = $query->count();
+    
+    // Paginación
+    $documentosAFirmarList = $query->paginate(10);
+    $documentosAFirmarList->withPath(route('bandeja-firmas.ajax.buscar'))->appends($request->except('page'));
+
+    $tiposDocumentos = TipoDocumentoGoogle::all();
+    
+    return view('main.aprobaciones_google_drive.modulo_firma_google.documentos_para_firma', [
+        'documentosAFirmarList' => $documentosAFirmarList,
+        'tiposDocumentos' => $tiposDocumentos,
+        'totalPendientesFirma' => $totalPendientesFirma
+    ]);
+}
+
+/**
+ * Maneja las peticiones AJAX para la "Bandeja de Firmas".
+ */
+public function buscarEnBandejaAjax(Request $request)
+{
+    $user_id = Session::get("id_usuario");
+    $tipoDocumento = (int) $request->query('tipo', 0);
+    $palabra = trim($request->query('palabra'));
+    if ($palabra === '') { $palabra = null; }
+
+    // Consulta base
+    $query = $this->getDocumentosAFirmar()->where('ASIGNACION_FIRMAS_GOOGLE.USUA_ID', $user_id)->where('ASIGNACION_FIRMAS_GOOGLE.PUNTERO_FIRMA', 1)->where('ASIGNACION_FIRMAS_GOOGLE.ACTIVO', 1);
+
+    // Aplicar filtros
+    if ($tipoDocumento > 0) {
+        $query->where('SOLICITUD_FIRMA_GOOGLE.ID_TIPO_DOCUMENTO_GOOGLE', $tipoDocumento);
+    }
+    if ($palabra !== null) {
+        $query->where(function ($q) use ($palabra) {
+            $q->where('SOLICITUD_FIRMA_GOOGLE.NOMBRE_DOCUMENTO', 'like', '%' . $palabra . '%')
+              ->orWhere('SOLICITUD_FIRMA_GOOGLE.COMENTARIOS', 'like', '%' . $palabra . '%');
+        });
+    }
+
+    // Paginación
+    $documentosAFirmarList = $query->paginate(10);
+    $documentosAFirmarList->appends($request->except('page'));
+
+    // Devolver la vista parcial
+    return view('main.aprobaciones_google_drive.modulo_firma_google.documentos_para_firma_data', [
+        'documentosAFirmarList' => $documentosAFirmarList
+    ])->render();
+}
+
+
 
 
 }
