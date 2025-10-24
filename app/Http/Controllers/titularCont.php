@@ -161,15 +161,80 @@ class titularCont extends Controller
      */
     public function detalle($id)
     {
-        $data_req = Titulares::where('TITU_ID', $id)
-        ->join('titular_estado','titular_estado.TITE_ID','titular.TITE_ID')->join('usuario','usuario.USUA_ID','USUA_CREACION')
-        ->join('municipio','municipio.MUNI_ID','titular.MUNI_ID')->join('departamento','departamento.DEPA_ID','municipio.DEPA_ID')
-        ->join('tipo_titular','TIPT_ID','TIPE_ID')->select('titular.*','TITU_NOMBRE','DEPA_NOMBRE','MUNI_NOMBRE','USUA_LOGIN','TITE_ESTILO',
-        'TITE_NOMBRE','TIPT_NOMBRE')->first();
+        // 1. Obtener el titular principal con sus relaciones.
+        // Se usa findOrFail para abortar automáticamente con un 404 si no se encuentra.
+        $data_req = Titulares::with([
+            'estado', 
+            'usuario' => function($query) { $query->select('USUA_ID', 'USUA_LOGIN'); },
+            'municipios.departamentos', 
+            'tipo_titular', 
+            'relacion_titular'
+        ])->findOrFail($id);
 
-        $baseUrl = Session::get('url_docs') .'/ENTIDADES/' . $data_req->TITU_ID;
-        $Contactos = Titular_Datos::where([['TITU_ID',$id],['ESTADO',1]])->join('tipo_titular_datos','titular_datos.TITDA_ID','tipo_titular_datos.TITDA_ID')->get();
-        return view('main.titulares.detalle', compact('data_req','Contactos','baseUrl'));
+        // 2. Obtener los datos de contacto asociados al titular.
+        $Contactos = Titular_Datos::with('tipo_titular_datos')
+            ->where('TITU_ID', $id)
+            ->where('ESTADO', 1)
+            ->get();
+
+        // 3. Inicializar variables para las URLs de documentos y el manejo de errores.
+        $documentUrls = [];
+        $errorDocumentos = null;
+
+        // 4. Intentar generar todas las URLs de los documentos.
+        try {
+            // Documentos del titular principal
+            if ($data_req->TITU_ADJUNTO_DUI) {
+                $documentUrls['titular_dui'] = DocMigrado("{$data_req->TITU_ID}/{$data_req->TITU_ADJUNTO_DUI}", $data_req->TITU_MIGRADO, 'ENTIDADES/', 'docs-titular', $data_req->TITU_ITEM_VUC);
+            }
+            if ($data_req->TITU_NITADJUNTO) {
+                $documentUrls['titular_nit'] = DocMigrado("{$data_req->TITU_ID}/{$data_req->TITU_NITADJUNTO}", $data_req->TITU_MIGRADO, 'ENTIDADES/', 'docs-titular', $data_req->TITU_ITEM_VUC);
+            }
+            if ($data_req->TITU_ADJUNTO_PASAPORTE) {
+                $documentUrls['titular_pasaporte'] = DocMigrado("{$data_req->TITU_ID}/{$data_req->TITU_ADJUNTO_PASAPORTE}", $data_req->TITU_MIGRADO, 'ENTIDADES/', 'docs-titular', $data_req->TITU_ITEM_VUC);
+            }
+            if ($data_req->TITU_ADJUNTO_ESCRITURA) {
+                $documentUrls['titular_escritura'] = DocMigrado("{$data_req->TITU_ID}/{$data_req->TITU_ADJUNTO_ESCRITURA}", $data_req->TITU_MIGRADO, 'ENTIDADES/', 'docs-titular', $data_req->TITU_ITEM_VUC);
+            }
+            if ($data_req->TITU_MODIFICACION) {
+                $documentUrls['titular_modificacion'] = DocMigrado("{$data_req->TITU_ID}/{$data_req->TITU_MODIFICACION}", $data_req->TITU_MIGRADO, 'ENTIDADES/', 'docs-titular', $data_req->TITU_ITEM_VUC);
+            }
+
+            // Documentos de los contactos asociados
+            foreach ($Contactos as $index => $contacto) {
+                if ($contacto->TITD_ADJUNTO_DUI) {
+                    $key = $contacto->TEMPORAL_ID ? "temporal_{$contacto->TEMPORAL_ID}_dui" : "contacto_{$contacto->TITD_ID}_dui";
+                    $documentUrls[$key] = route('obtener.documentosTitularesAWS', ['IdTitular' => $data_req->TITU_ID, 'urlArchivo' => $contacto->TITD_ADJUNTO_DUI]);
+                }
+                if ($contacto->TITD_ADJUNTO_LEYCREACION) {
+                    $key = $contacto->TEMPORAL_ID ? "temporal_{$contacto->TEMPORAL_ID}_ley" : "contacto_{$contacto->TITD_ID}_ley";
+                    $documentUrls[$key] = route('obtener.documentosTitularesAWS', ['IdTitular' => $data_req->TITU_ID, 'urlArchivo' => $contacto->TITD_ADJUNTO_LEYCREACION]);
+                }
+                // ... Añadir aquí el resto de documentos de contacto (NIT, Credencial, etc.) siguiendo el mismo patrón
+            }
+
+        } catch (\Exception $e) {
+            // 5. Capturar la excepción (ej. archivo de credenciales no encontrado).
+            if (app()->isLocal()) {
+                // En entorno local, no queremos que la página se rompa.
+                Log::warning("ENTORNO LOCAL: No se pudieron generar las URLs de los documentos para el titular ID {$id}. Error: " . $e->getMessage());
+                $errorDocumentos = 'Los documentos no están disponibles en este entorno de desarrollo.';
+            } else {
+                // En producción, es un error grave. Lánzalo para que los sistemas de monitoreo lo capturen.
+                throw $e;
+            }
+        }
+        
+        $baseUrl = Session::get('url_docs') . '/ENTIDADES/' . $data_req->TITU_ID;
+        
+        // 6. Devolver la vista con todos los datos necesarios.
+        return view('main.titulares.detalle', compact(
+            'data_req', 
+            'Contactos', 
+            'baseUrl', 
+            'documentUrls', 
+            'errorDocumentos'
+        ));
     }
 
     // redireccionamiento AWS documentos titular

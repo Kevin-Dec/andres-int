@@ -150,5 +150,21 @@
         </div>
         @endcan
 
+        {{-- NUEVA TARJETA: SIMACC (Sistema de Monitoreo Ambiental y Cambio Climático) --}}
+        @can('dashboard-usar-asistente-ia')
+         {{-- NUEVA TARJETA: VISOR GEOPORTAL SIMACC --}}
+        <div class="col-md-6 col-lg-4">
+            <a href="https://simacc.ambiente.gob.sv" class="text-decoration-none" target="_blank">
+                <div class="card dashboard-card">
+                    <div class="card-body text-center">
+                        {{-- Icono que representa Geografía/Monitoreo/Mundo --}}
+                        <i class="fas fa-globe-americas icon-feature text-info" style="width: 27px; height: 27px; margin-bottom: 10px;"></i> 
+                        <h3 class="card-title mb-2">Visor Geoportal SIMACC</h3>
+                        <p class="text-muted">Acceda al Sistema de Información y Monitoreo Ambiental y Cambio Climático para visualizar mapas y datos geográficos clave.</p>
+                    </div>
+                </div>
+            </a>
+        </div>
+      @endcan      
     </div>
 @endsection

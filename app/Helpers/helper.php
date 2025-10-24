@@ -18,40 +18,84 @@ if(!function_exists('isAdmin')){
     }
 }
 
-if(!function_exists('DocMigrado')) {
-    function DocMigrado($url, $migrado, $carpeta = 'PROYECTOS', $urlSesion = 'url_docs',$vuc=null) {
-        Log::info($url);
-        if ($vuc==null){
-            return ($migrado ? Session::get($urlSesion) . $url : obtenerDocumentoBucketGoogle($carpeta.$url) /*Storage::disk('google')->temporaryUrl( "$carpeta$url", '+20 minutes')*/);
-        }else{
-            $archivo = explode("/",$url);
-            return "https://dtc.ventanilla.simple.sv/uploads/documentos/".$archivo[1];
+if (!function_exists('DocMigrado')) {
+    /**
+     * Determina la URL de un documento basándose en si es migrado, de VUC o de Google Cloud.
+     * Propaga el valor de error '#error-doc-local' si la generación de la URL de Google falla en entorno local.
+     */
+    function DocMigrado($url, $migrado, $carpeta = 'PROYECTOS', $urlSesion = 'url_docs', $vuc = null)
+    {
+        Log::info("Generando URL para: {$url}");
+
+        if ($vuc !== null) {
+            // Lógica para documentos de VUC (Ventanilla Única de Comercio)
+            $archivo = explode("/", $url);
+            return "https://dtc.ventanilla.simple.sv/uploads/documentos/" . ($archivo[1] ?? '');
         }
 
+        if ($migrado) {
+            // Lógica para documentos migrados de un sistema antiguo
+            return Session::get($urlSesion) . $url;
+        }
+
+        // Lógica para documentos en Google Cloud Storage.
+        // La función obtenerDocumentoBucketGoogle ya manejará el error del entorno local.
+        return obtenerDocumentoBucketGoogle($carpeta . $url);
     }
 }
 
 //RUTINA DEDICADA, CONSULTA BUCKET GOOGLE
 
-    function obtenerDocumentoBucketGoogle($objectName) {
+    if (!function_exists('obtenerDocumentoBucketGoogle')) {
+    /**
+     * Genera una URL firmada para un objeto en Google Cloud Storage.
+     * En entorno local, captura excepciones de configuración y devuelve un enlace de error.
+     * @return string La URL firmada o un string de error '#error-doc-local'.
+     */
+    function obtenerDocumentoBucketGoogle($objectName)
+    {
+        try {
+            // Intenta crear el cliente y generar la URL como de costumbre.
+            $storage = new StorageClient([
+                'keyFilePath' => config('services.google_cloud.key_file'),
+            ]);
 
-        $storage = new StorageClient([
-            'keyFilePath' => config('services.google_cloud.key_file'),
-        ]);
+            $bucket = $storage->bucket(config('services.google_cloud.bucket')); // Mejor usar config para el nombre del bucket
+            $object = $bucket->object($objectName);
 
-        $bucket = $storage->bucket('documentosea2');
-        $object = $bucket->object($objectName);
+            // Verifica si el objeto existe antes de intentar firmarlo para evitar errores.
+            if (!$object->exists()) {
+                Log::warning("El objeto '{$objectName}' no existe en el bucket de Google Cloud.");
+                return '#objeto-no-encontrado'; // Devuelve un valor diferente para este caso.
+            }
 
-        $urlFirmada = $object->signedUrl(
-            new \DateTime('15 minutes'),
-            [
-                'method' => 'GET',
-                'version' => 'v4'
-            ]
-        );
+            $urlFirmada = $object->signedUrl(
+                new \DateTime('15 minutes'),
+                [
+                    'method' => 'GET',
+                    'version' => 'v4'
+                ]
+            );
 
-        return $urlFirmada;
+            return $urlFirmada;
+
+        } catch (\Exception $e) {
+            // ¡AQUÍ ESTÁ LA MAGIA!
+            // Si estamos en un entorno de desarrollo local, no rompemos la aplicación.
+            if (app()->isLocal()) {
+                // Registramos el error para que el desarrollador sepa qué pasó.
+                Log::warning("ENTORNO LOCAL: Falló la conexión con Google Cloud al intentar obtener '{$objectName}'. Error: " . $e->getMessage());
+                
+                // Devolvemos un valor especial que el Blade puede identificar.
+                return '#error-doc-local';
+            }
+            
+            // Si estamos en producción, es un error real y grave. Relanzamos la excepción.
+            // Esto asegura que los sistemas de monitoreo de errores (Sentry, Flare, etc.) lo capturen.
+            throw $e;
+        }
     }
+}
 
 
 //RUTINA DEDICADA, GUARDAR DOCUMENTOS BUCKET GCP /GCP
