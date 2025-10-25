@@ -1,620 +1,249 @@
 @extends('layouts.template')
+
 @section('scripts')
     <script src="{{ asset('js/index.js') }}" type="text/javascript"></script>
 @endsection
+
 @section('content')
 
-    {{-- BLOQUE DE ESTILOS TEMPORAL PARA SIMULAR MODERNIZACIÓN --}}
-    {{-- Estas clases deben ser añadidas al CSS global para una solución permanente --}}
+    {{-- BLOQUE DE ESTILOS TEMPORAL --}}
     <style>
         .card {
-            border-radius: 0.75rem; /* Bordes más redondeados */
-            box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075); /* Sombra sutil */
+            border-radius: 0.75rem;
+            box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
+            border: none;
         }
         .data-label {
-            font-size: 0.85em;
+            font-size: 0.8em;
             color: #6c757d;
             text-transform: uppercase;
+            font-weight: 500;
         }
         .data-value {
             font-size: 1.05em;
             font-weight: 600;
-            line-height: 1.2;
+            line-height: 1.3;
         }
-        /* Para simular la pastilla validado usando utilidades de Bootstrap */
-        .badge.rounded-pill.bg-success-subtle {
+        .data-block {
+            padding: 0.5rem 0;
+        }
+        .list-group-item {
+            padding-top: 0.75rem;
+            padding-bottom: 0.75rem;
+        }
+        .badge.bg-success-subtle {
             background-color: #d1e7dd !important; 
             color: #0f5132 !important; 
         }
+        .badge.bg-info-subtle {
+            background-color: #cff4fc !important;
+            color: #055160 !important;
+        }
     </style>
 
-    {{-- INICIO MODAL RECHAZO (Corregido data-bs-dismiss y data-bs-target) --}}
-    <div class="modal fade" id="modal-rechazo" tabindex="-1" role="dialog" aria-labelledby="exampleModalCenterTitle"
-        aria-hidden="true">
+    {{-- MODAL DE RECHAZO --}}
+    <div class="modal fade" id="modal-rechazo" tabindex="-1" role="dialog" aria-labelledby="exampleModalCenterTitle" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered" role="document">
             <div class="modal-content">
                 <x-modal-card>
-
-                    @slot('titulo')
-                        Rechazar titular.
-                    @endslot
-
+                    @slot('titulo') Rechazar titular. @endslot
                     @slot('body')
-                    <form id="FormRechazo" novalidate>
-                        @csrf
-                        <input type="hidden" name="id" value="{{$data_req->TITU_ID}}">
-                        <div class="mb-3">
-                            <label class="form-label">Motivo del rechazo</label>
-                            <textarea type="text" class="form-control" name="motivo"
-                            cols="30" rows="10" id="motivo" required></textarea>
-                        </div>
-
-                    </form>
-
+                        <form id="FormRechazo" novalidate>
+                            @csrf
+                            <input type="hidden" name="id" value="{{$data_req->TITU_ID}}">
+                            <div class="mb-3">
+                                <label class="form-label">Motivo del rechazo</label>
+                                <textarea type="text" class="form-control" name="motivo" cols="30" rows="10" id="motivo" required></textarea>
+                            </div>
+                        </form>
                     @endslot
-
-
                     @slot('opciones')
-
-                        <button onclick="MakeRequestData('{{ route('titulares.rechazar') }}'
-                                , '#resultado-titular', true, '', 'POST', 3, '#FormRechazo', true)"
-                                class="btn btn-success mb-2" type="button" data-bs-dismiss="modal">
-                            Guardar &nbsp; <i class="fas fa-save"></i>
-                        </button>
-
-                        <button class="btn btn-outline-dark mb-2 ms-2" type="button" data-bs-dismiss="modal" aria-label="Close">
-                            Cancelar &nbsp; <i class="fas fa-times"></i>
-                        </button>
+                        <button onclick="MakeRequestData('{{ route('titulares.rechazar') }}', '#resultado-titular', true, '', 'POST', 3, '#FormRechazo', true)" class="btn btn-success mb-2" type="button" data-bs-dismiss="modal">Guardar <i class="fas fa-save ms-1"></i></button>
+                        <button class="btn btn-outline-dark mb-2 ms-2" type="button" data-bs-dismiss="modal" aria-label="Close">Cancelar <i class="fas fa-times ms-1"></i></button>
                     @endslot
-
                 </x-modal-card>
             </div>
         </div>
     </div>
-    {{-- FIN MODAL RECHAZO --}}
-
 
     @php
-    $NullVal = 'No disponible';
+        $NullVal = 'No disponible';
+        // Separa los consultores del resto de contactos para mostrarlos al final.
+        // Asume que los ID 3 (Prestador de Servicios) y 4 (Consultor Ambiental) son los roles a mover.
+        [$consultores, $otrosContactos] = $Contactos->partition(function ($item) {
+            return in_array($item->tipo_titular_datos->TITDA_ID, [3, 4]);
+        });
     @endphp
-    <div class="col-12" id="data-table">
-        <div id="aprobar"></div>
-        <div id="rechazar"></div>
-        <div class="page-header d-print-none">
+    
+    <div class="container-fluid">
+        {{-- 1. ENCABEZADO DE LA PÁGINA --}}
+        <div class="page-header d-print-none mb-4">
             <div class="row align-items-center">
                 <div class="col">
-
-                    <h2 class="page-title">
-                        <button onclick="window.history.back()" class="btn btn-white" data-toggle="tooltip"
-                            title="Regresar"><i class="fas fa-chevron-left"></i> &nbsp; Regresar </button>
-                        &nbsp;&nbsp;DETALLE DEL TITULAR
-                    </h2>
+                    <h1 class="page-title d-flex align-items-center">
+                        <button onclick="window.history.back()" class="btn btn-white btn-icon me-3" data-bs-toggle="tooltip" title="Regresar">
+                            <i class="fas fa-chevron-left"></i>
+                        </button>
+                        Detalle del Titular
+                    </h1>
                 </div>
-
-                @if ($data_req->TITE_ID == 1)
-                    @if (in_array(28, Session::get('privilegios')))
-                        <div class="col-auto ms-auto d-print-none estado_titular" id="resultado-titular">
-                            <div class="input-group">
-                                {{-- Botón de acciones más compacto y contextual --}}
-                                <button type="button" class="btn btn-icon btn-outline-dark dropdown-toggle" 
-                                        data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false" title="Acciones">
-                                    <i class="fas fa-cog"></i> 
-                                </button>
-                                <div class="dropdown-menu" style="margin: 0px;">
-                                    <button type="buttton" class="dropdown-item text-success" data-toggle='tooltip'
-                                        title="aprobar"
-                                        onclick="MakeRequestData('{{ route('titulares.aprobar', $data_req->TITU_ID) }}',
-                                            '#resultado-titular', true, '', 'POST', 3, '', true)">
-                                        <i class="text-success fas fa-check"></i>&nbsp;&nbsp;Aprobar
-                                    </button>
-
-                                    <button type="button" class="dropdown-item text-danger"
-                                        data-bs-toggle="modal" data-bs-target="#modal-rechazo">
-                                        <i class="text-danger fas fa-times-circle"></i>&nbsp;&nbsp;Rechazar
-                                    </button>
-                                </div>
-                            </div>
+                <div class="col-auto ms-auto d-print-none" id="resultado-titular">
+                    @if ($data_req->TITE_ID == 1 && in_array(28, Session::get('privilegios')))
+                        <div class="btn-group">
+                            <button onclick="MakeRequestData('{{ route('titulares.aprobar', $data_req->TITU_ID) }}', '#resultado-titular', true, '', 'POST', 3, '', true)" type="button" class="btn btn-success"><i class="fas fa-check me-2"></i> Aprobar</button>
+                            <button type="button" class="btn btn-danger" data-bs-toggle="modal" data-bs-target="#modal-rechazo"><i class="fas fa-times me-2"></i> Rechazar</button>
                         </div>
-                    @endif
-                @else
-                    {{-- Modernización del Badge de estado Validado --}}
-                    <div class="col-auto ms-auto">
+                    @else
                         @if (isset($data_req->estado))
-                        {{-- Se usa bg-success-subtle (definido en el style temporal) para un look moderno --}}
-                        <h3><span class="badge rounded-pill bg-success-subtle fw-bold">{{ $data_req->estado->TITE_NOMBRE }}</span></h3>
+                            <h3><span class="badge rounded-pill bg-success-subtle fw-bold fs-4">{{ $data_req->estado->TITE_NOMBRE }}</span></h3>
                         @endif
+                    @endif
+                </div>
+            </div>
+        </div>
+        
+        <div class="row justify-content-center">
+            <div class="col-12 col-lg-10 col-xl-9">
+
+                @if ($data_req->TITU_RECHAZO)
+                    <div class="alert alert-danger" role="alert">
+                        <h4 class="alert-heading">Titular Rechazado</h4>
+                        <p class="data-label mb-1">Motivo:</p>
+                        <p class="mb-0">{{ $data_req->TITU_RECHAZO }}</p>
                     </div>
                 @endif
-            </div>
-        </div>
-
-
-        <div class="card shadow-sm"> {{-- Aplicamos sombra a la tarjeta principal --}}
-            <div class="card-body">
-                <div class="row">
-
-                    {{-- INFORMACIÓN GENERAL --}}
-                    <div class="col-sm-12 col-md-6">
-                        <div class="card shadow-none"> 
-                            <div class="card-body px-4">
-
-                                <div class="row mb-4">
-                                    <div class="col-1 d-flex justify-content-end"><a><i class="text-center fas fa-info"></i></a></div>
-                                    <div class="col-11">
-                                        <h3 class="title">Información General</h3>
-                                    </div>
-                                    <hr class="bg-danger border-4 border-top border-primary my-1">
-                                    
-                                    {{-- Aplicamos nuevas clases de estilo data-label/data-value para modernizar --}}
-                                    <div class="col-sm-12 col-md-6">
-                                        <div class="my-1">
-                                            <div class="row my-0 py-0 ">
-                                                <h4 class="data-value my-0 py-0">
-                                                    {{ $data_req->TITU_NOMBRE ?? $NullVal }} </h4>
-                                            </div>
-                                            <div class="row my-0 py-0">
-                                                <p class="data-label my-0 py-0">Nombre completo</p>
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <div class="col-sm-12 col-md-6">
-                                        <div class="my-1">
-                                            <div class="row my-0 py-0 ">
-                                                <h4 class="data-value my-0 py-0">
-                                                    {{ $data_req->TITU_NOMBRE_CORTO ?? $NullVal }} </h4>
-                                            </div>
-                                            <div class="row my-0 py-0">
-                                                <p class="data-label my-0 py-0">Nombre corto</p>
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <div class="col-sm-12 col-md-6">
-                                        <div class="my-1">
-                                            <div class="row my-0 py-0 ">
-                                                <h4 class="data-value my-0 py-0">
-                                                    {{ $data_req->tipo_titular->TIPT_NOMBRE ?? $NullVal }} </h4>
-                                            </div>
-                                            <div class="row my-0 py-0">
-                                                <p class="data-label my-0 py-0">Tipo entidad</p>
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <div class="col-sm-12 col-md-6">
-                                        <div class="my-1">
-                                            <div class="row my-0 py-0 ">
-                                                <h4 class="data-value my-0 py-0">
-                                                    {{ $data_req->relacion_titular->RELT_NOMBRE ?? $NullVal }} </h4>
-                                            </div>
-                                            <div class="row my-0 py-0">
-                                                <p class="data-label my-0 py-0">Relación con entidad</p>
-                                            </div>
-                                        </div>
-                                    </div>
-
-                                    <div class="col-sm-12 col-md-6">
-                                        <div class="my-1">
-                                            <div class="row my-0 py-0 ">
-                                                <h4 class="data-value my-0 py-0">
-                                                    {{ $data_req->TITU_DUI ?? $NullVal }} </h4>
-                                            </div>
-                                            <div class="row my-0 py-0">
-                                                <p class="data-label my-0 py-0">DUI</p>
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <div class="col-sm-12 col-md-6">
-                                        <div class="my-1">
-                                            <div class="row my-0 py-0 ">
-                                                <h4 class="data-value my-0 py-0">
-                                                    {{ $data_req->TITU_NIT ?? $NullVal }} </h4>
-                                            </div>
-                                            <div class="row my-0 py-0">
-                                                <p class="data-label my-0 py-0">NIT</p>
-                                            </div>
-                                        </div>
-                                    </div>
-
-                                    <div class="col-sm-12 col-md-6">
-                                        <div class="my-1">
-                                            <div class="row my-0 py-0 ">
-                                                <h4 class="data-value my-0 py-0">
-                                                    {{ $data_req->municipios->departamentos->DEPA_NOMBRE ?? $NullVal }}
-                                                </h4>
-                                            </div>
-                                            <div class="row my-0 py-0">
-                                                <p class="data-label my-0 py-0">Departamento</p>
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <div class="col-sm-12 col-md-6">
-                                        <div class="my-1">
-                                            <div class="row my-0 py-0 ">
-                                                <h4 class="data-value my-0 py-0">
-                                                    {{ $data_req->municipios->MUNI_NOMBRE ?? $NullVal }} </h4>
-                                            </div>
-                                            <div class="row my-0 py-0">
-                                                <p class="data-label my-0 py-0">Municipio</p>
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <div class="col-sm-12 col-md-12">
-                                        <div class="my-1">
-                                            <div class="row my-0 py-0 ">
-                                                <h4 class="data-value my-0 py-0">
-                                                    {{ $data_req->TITU_DIRECCION ?? $NullVal }} </h4>
-                                            </div>
-                                            <div class="row my-0 py-0">
-                                                <p class="data-label my-0 py-0">Dirección</p>
-                                            </div>
-                                        </div>
-                                    </div>
-
-                                    @if ($data_req->TITU_RECHAZO)
-
-                                        <div class="col-12 mt-2 p-3 bg-danger bg-opacity-10 border border-danger rounded"> 
-                                            <div class="my-1">
-                                                <div class="row my-0 py-0 ">
-                                                    <h4 class="data-value my-0 py-0 text-danger">
-                                                        {{ $data_req->TITU_RECHAZO ?? '' }} </h4>
-                                                </div>
-                                                <div class="row my-0 py-0">
-                                                    <p class="data-label my-0 py-0">Motivo de rechazo</p>
-                                                </div>
-                                            </div>
-                                        </div>
-
-                                    @endif
-                                </div> 
-
-
-                            </div>
-                        </div>
+                
+                {{-- 2. SECCIÓN DE INFORMACIÓN DEL TITULAR --}}
+                <div class="card card-body mb-5">
+                    <h3 class="mb-4 d-flex align-items-center"><i class="fas fa-building me-3 text-primary"></i>Información del Titular</h3>
+                    
+                    <div class="row">
+                        <div class="col-md-6 data-block"><div class="data-value">{{ $data_req->TITU_NOMBRE ?? $NullVal }}</div><div class="data-label">Nombre Completo / Razón Social</div></div>
+                        <div class="col-md-6 data-block"><div class="data-value">{{ $data_req->TITU_NOMBRE_CORTO ?? $NullVal }}</div><div class="data-label">Nombre Corto</div></div>
+                        <div class="col-md-6 data-block"><div class="data-value">{{ $data_req->tipo_titular->TIPT_NOMBRE ?? $NullVal }}</div><div class="data-label">Tipo Entidad</div></div>
+                        <div class="col-md-6 data-block"><div class="data-value">{{ $data_req->relacion_titular->RELT_NOMBRE ?? $NullVal }}</div><div class="data-label">Relación con Entidad</div></div>
+                        <div class="col-md-12 data-block"><div class="data-value">{{ $data_req->TITU_DIRECCION ?? $NullVal }}</div><div class="data-label">Dirección</div></div>
+                        <div class="col-md-6 data-block"><div class="data-value">{{ $data_req->municipios->departamentos->DEPA_NOMBRE ?? $NullVal }}</div><div class="data-label">Departamento</div></div>
+                        <div class="col-md-6 data-block"><div class="data-value">{{ $data_req->municipios->MUNI_NOMBRE ?? $NullVal }}</div><div class="data-label">Municipio</div></div>
                     </div>
 
-                    @foreach ($Contactos as $item)
-                        @php
-                            $diferenciaDias = now()->diffInDays($item->fecha_insert);
-                        @endphp
-                        <div class="col-sm-12 col-md-6">
-                            <div class="card shadow-sm">
-                                <div class="card-body">
-                                    <div class="row mb-4">
-                                        <div class="col-1 d-flex justify-content-end"><a><i
-                                                    class="text-center fas fa-user"></i></a></div>
-                                        <div class="d-flex justify-content-between col-11">
-                                            <div class="d-flex justify-content-start">
-                                                <h3 class="title">Información de
-                                                    {{ $item->tipo_titular_datos->TITDA_NOMBRE ?? $NullVal }}
-                                                </h3>
-                                            </div>
-                                            <div class="d-flex justify-content-end">
-                                                @if ($diferenciaDias <= 5 && $item->TEMPORAL_ID != NULL)
-                                                <span class="badge rounded-pill bg-success-subtle fw-bold">ACTUALIZACIÓN</span>
-                                                @endif
-                                            </div>
-                                        </div>
-                                        <hr class="bg-danger border-4 border-top border-primary my-1">
-                                        <div class="col-sm-12 col-md-6">
-                                            <div class="my-1">
-                                                <div class="row my-0 py-0 ">
-                                                    <h4 class="data-value my-0 py-0">
-                                                        {{ $item->TITD_NOMBRE ?? $NullVal }} </h4>
-                                                </div>
-                                                <div class="row my-0 py-0">
-                                                    <p class="data-label my-0 py-0">Nombres</p>
-                                                </div>
-                                            </div>
-                                        </div>
-                                        <div class="col-sm-12 col-md-6">
-                                            <div class="my-1">
-                                                <div class="row my-0 py-0 ">
-                                                    <h4 class="data-value my-0 py-0">
-                                                        {{ $item->TITD_APELLIDO ?? $NullVal }} </h4>
-                                                </div>
-                                                <div class="row my-0 py-0">
-                                                    <p class="data-label my-0 py-0">Apellidos</p>
-                                                </div>
-                                            </div>
-                                        </div>
-                                        <div class="col-sm-12 col-md-6">
-                                            <div class="my-1">
-                                                <div class="row my-0 py-0 ">
-                                                    <h4 class="data-value my-0 py-0">
-                                                        {{ $item->TITD_TELEFONO ?? $NullVal }} </h4>
-                                                </div>
-                                                <div class="row my-0 py-0">
-                                                    <p class="data-label my-0 py-0">Teléfono fijo</p>
-                                                </div>
-                                            </div>
-                                        </div>
-                                        <div class="col-sm-12 col-md-6">
-                                            <div class="my-1">
-                                                <div class="row my-0 py-0 ">
-                                                    <h4 class="data-value my-0 py-0">
-                                                        {{ $item->TITD_CELULAR ?? $NullVal }} </h4>
-                                                </div>
-                                                <div class="row my-0 py-0">
-                                                    <p class="data-label my-0 py-0">Teléfono móvil</p>
-                                                </div>
-                                            </div>
-                                        </div>
-                                        <div class="col-sm-12 col-md-6">
-                                            <div class="my-1">
-                                                <div class="row my-0 py-0 ">
-                                                    <h4 class="data-value my-0 py-0">
-                                                        {{ $item->TITD_CORREO ?? $NullVal }} </h4>
-                                                </div>
-                                                <div class="row my-0 py-0">
-                                                    <p class="data-label my-0 py-0">Correo</p>
-                                                </div>
-                                            </div>
-                                        </div>
-                                        <div hidden class="col-sm-12 col-md-6">
-                                            <div class="my-1">
-                                                <div class="row my-0 py-0 ">
-                                                    <h4 class="data-value my-0 py-0">
-                                                        {{ $item->TITD_FAX ?? $NullVal }} </h4>
-                                                </div>
-                                                <div class="row my-0 py-0">
-                                                    <p class="data-label my-0 py-0">Fax</p>
-                                                </div>
-                                            </div>
-                                        </div>
-                                        <div class="col-sm-12 col-md-6">
-                                            <div class="my-1">
-                                                <div class="row my-0 py-0 ">
-                                                    <h4 class="data-value my-0 py-0">
-                                                        @if ($item->TITD_TIPO_AUTORIZACION==1)
-                                                            Proceso de Evaluación Ambiental
-                                                        @elseif($item->TITD_TIPO_AUTORIZACION==2)
-                                                            Ingreso de Informes Operacionales Anual
-                                                        @else
-                                                            {{ $item->TITD_TIPO_AUTORIZACION ?? $NullVal }}
-                                                        @endif
-                                                    </h4>
-                                                </div>
-                                                <div class="row my-0 py-0">
-                                                    <p class="data-label my-0 py-0">Tipo de Autorización</p>
-                                                </div>
-                                            </div>
-                                        </div>
-                                        <div class="col-sm-12 col-md-6">
-                                            <div class="my-1">
-                                                <div class="row my-0 py-0 ">
-                                                    <h4 class="data-value my-0 py-0">
-                                                        {{ $item->TITD_DUI ?? $NullVal }} </h4>
-                                                </div>
-                                                <div class="row my-0 py-0">
-                                                    <p class="data-label my-0 py-0">DUI</p>
-                                                </div>
-                                            </div>
-                                        </div>
-                                        <div class="col-sm-12 col-md-6">
-                                            <div class="my-1">
-                                                <div class="row my-0 py-0 ">
-                                                    <h4 class="data-value my-0 py-0">
-                                                        {{ $item->TITD_NIT ?? $NullVal }} </h4>
-                                                </div>
-                                                <div class="row my-0 py-0">
-                                                    <p class="data-label my-0 py-0">NIT</p>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    @endforeach
-
-
-                    {{-- DOCUMENTOS DEL TITULAR (Modernizado con list-group) --}}
-                    <div class="col-sm-12 col-md-6">
-                        <div class="card shadow-sm">
-                            <div class="card-body">
-                                <div class="row mb-4">
-                                    <div class="col-1 d-flex justify-content-end"><a><i class="fas fa-file-pdf text-muted"></i></a>
-                                    </div>
-                                    <div class="col-11">
-                                        <h3 class="title">Documentos del titular</h3>
-                                    </div>
-                                    <hr class="bg-danger border-4 border-top border-primary my-1">
-                                </div>
-                                
-                                <ul class="list-group list-group-flush">
-
-                                    @if (isset($data_req->TITU_ADJUNTO_DUI))
-                                        <li class="list-group-item d-flex justify-content-between align-items-center px-0 py-2">
-                                            <div>
-                                                <i class="fas fa-id-card text-primary me-2"></i>
-                                                <span class="fw-bold">DUI TITULAR</span>
-                                            </div>
-                                            <a class="btn btn-sm btn-outline-secondary"
-                                                href="{{ DocMigrado("$data_req->TITU_ID/$data_req->TITU_ADJUNTO_DUI", $data_req->TITU_MIGRADO, 'ENTIDADES/', 'docs-titular',$data_req->TITU_ITEM_VUC)}}"
-                                                target="_blank">
-                                                <i class="fas fa-eye"></i> Ver
-                                            </a>
-                                        </li>
-                                    @endif
-
-                                    @if (isset($data_req->TITU_NITADJUNTO))
-                                        <li class="list-group-item d-flex justify-content-between align-items-center px-0 py-2">
-                                            <div>
-                                                <i class="fas fa-passport text-primary me-2"></i>
-                                                <span class="fw-bold">NIT TITULAR</span>
-                                            </div>
-                                            <a class="btn btn-sm btn-outline-secondary"
-                                                href="{{ DocMigrado("$data_req->TITU_ID/$data_req->TITU_NITADJUNTO", $data_req->TITU_MIGRADO, 'ENTIDADES/', 'docs-titular',$data_req->TITU_ITEM_VUC) }}"
-                                                target="_blank">
-                                                <i class="fas fa-eye"></i> Ver
-                                            </a>
-                                        </li>
-                                    @endif
-
-                                    @if (isset($data_req->TITU_ADJUNTO_PASAPORTE))
-                                        <li class="list-group-item d-flex justify-content-between align-items-center px-0 py-2">
-                                            <div>
-                                                <i class="fas fa-passport text-info me-2"></i>
-                                                <span class="fw-bold">PASAPORTE TITULAR</span>
-                                            </div>
-                                            <a class="btn btn-sm btn-outline-secondary"
-                                                href="{{ DocMigrado("$data_req->TITU_ID/$data_req->TITU_ADJUNTO_PASAPORTE", $data_req->TITU_MIGRADO, 'ENTIDADES/', 'docs-titular',$data_req->TITU_ITEM_VUC) }}"
-                                                target="_blank">
-                                                <i class="fas fa-eye"></i> Ver
-                                            </a>
-                                        </li>
-                                    @endif
-
-                                    @if (isset($data_req->TITU_ADJUNTO_ESCRITURA))
-                                        <li class="list-group-item d-flex justify-content-between align-items-center px-0 py-2">
-                                            <div>
-                                                <i class="fas fa-file-contract text-primary me-2"></i>
-                                                <span class="fw-bold">ESCRITURA TITULAR</span>
-                                            </div>
-                                            <a class="btn btn-sm btn-outline-secondary"
-                                                href="{{ DocMigrado("$data_req->TITU_ID/$data_req->TITU_ADJUNTO_ESCRITURA", $data_req->TITU_MIGRADO, 'ENTIDADES/', 'docs-titular',$data_req->TITU_ITEM_VUC) }}"
-                                                target="_blank">
-                                                <i class="fas fa-eye"></i> Ver
-                                            </a>
-                                        </li>
-                                    @endif
-
-                                    @if (isset($data_req->TITU_MODIFICACION))
-                                        <li class="list-group-item d-flex justify-content-between align-items-center px-0 py-2">
-                                            <div>
-                                                <i class="fas fa-edit text-warning me-2"></i>
-                                                <span class="fw-bold">MODIFICACION TITULAR</span>
-                                            </div>
-                                            <a class="btn btn-sm btn-outline-secondary"
-                                                href="{{ DocMigrado("$data_req->TITU_ID/$data_req->TITU_MODIFICACION", $data_req->TITU_MIGRADO, 'ENTIDADES/', 'docs-titular',$data_req->TITU_ITEM_VUC) }}"
-                                                target="_blank">
-                                                <i class="fas fa-eye"></i> Ver
-                                            </a>
-                                        </li>
-                                    @endif
-
-                                    @foreach ($Contactos as $item)
-                                        @if (isset($item->TITD_ADJUNTO_DUI))
-                                            <li class="list-group-item d-flex justify-content-between align-items-center px-0 py-2">
-                                                <div>
-                                                    <i class="fas fa-id-card text-primary me-2"></i>
-                                                    <span class="fw-bold">DUI {{ $item->tipo_titular_datos->TITDA_NOMBRE }}</span>
-                                                </div>
-                                                <a class="btn btn-sm btn-outline-secondary"
-                                                    @if ($item->TEMPORAL_ID == NULL)
-                                                        href="{{ DocMigrado("$data_req->TITU_ID/$item->TITD_ADJUNTO_DUI", $data_req->TITU_MIGRADO, 'ENTIDADES/', 'docs-titular',$data_req->TITU_ITEM_VUC)}}"
-                                                    @else
-                                                        href="{{ route("obtener.documentosTitularesAWS", ['IdTitular'=>$data_req->TITU_ID, 'urlArchivo'=>$item->TITD_ADJUNTO_DUI]) }}"
-                                                    @endif
-                                                    target="_blank">
-                                                    <i class="fas fa-eye"></i> Ver
-                                                </a>
-                                            </li>
-                                        @endif
-
-                                        @if (isset($item->TITD_ADJUNTO_LEYCREACION))
-                                            <li class="list-group-item d-flex justify-content-between align-items-center px-0 py-2">
-                                                <div>
-                                                    <i class="fas fa-file-invoice text-info me-2"></i>
-                                                    <span class="fw-bold">LEY CREACIÓN {{ $item->tipo_titular_datos->TITDA_NOMBRE }}</span>
-                                                </div>
-                                                <a class="btn btn-sm btn-outline-secondary"
-                                                    @if ($item->TEMPORAL_ID == NULL)
-                                                        href="{{ DocMigrado("$data_req->TITU_ID/$item->TITD_ADJUNTO_LEYCREACION", $data_req->TITU_MIGRADO, 'ENTIDADES/', 'docs-titular',$data_req->TITU_ITEM_VUC)}}"
-                                                    @else
-                                                        href="{{ route("obtener.documentosTitularesAWS", ['IdTitular'=>$data_req->TITU_ID, 'urlArchivo'=>$item->TITD_ADJUNTO_LEYCREACION]) }}"
-                                                    @endif
-                                                    target="_blank">
-                                                    <i class="fas fa-eye"></i> Ver
-                                                </a>
-                                            </li>
-                                        @endif
-
-                                        @if (isset($item->TITD_ADJUNTO_NIT))
-                                            <li class="list-group-item d-flex justify-content-between align-items-center px-0 py-2">
-                                                <div>
-                                                    <i class="fas fa-id-card-alt text-primary me-2"></i>
-                                                    <span class="fw-bold">NIT {{ $item->tipo_titular_datos->TITDA_NOMBRE }}</span>
-                                                </div>
-                                                <a class="btn btn-sm btn-outline-secondary"
-                                                    @if ($item->TEMPORAL_ID == NULL)
-                                                        href="{{ DocMigrado("$data_req->TITU_ID/$item->TITD_ADJUNTO_NIT", $data_req->TITU_MIGRADO, 'ENTIDADES/', 'docs-titular',$data_req->TITU_ITEM_VUC)}}"
-                                                    @else
-                                                        href="{{ route("obtener.documentosTitularesAWS", ['IdTitular'=>$data_req->TITU_ID, 'urlArchivo'=>$item->TITD_ADJUNTO_NIT]) }}"
-                                                    @endif
-                                                    target="_blank">
-                                                    <i class="fas fa-eye"></i> Ver
-                                                </a>
-                                            </li>
-                                        @endif
-
-                                        @if (isset($item->TITD_ADJUNTO_CREDENCIAL))
-                                            <li class="list-group-item d-flex justify-content-between align-items-center px-0 py-2">
-                                                <div>
-                                                    <i class="fas fa-id-badge text-success me-2"></i>
-                                                    <span class="fw-bold">CREDENCIAL {{ $item->tipo_titular_datos->TITDA_NOMBRE }}</span>
-                                                </div>
-                                                <a class="btn btn-sm btn-outline-secondary"
-                                                    @if ($item->TEMPORAL_ID == NULL)
-                                                        href="{{ DocMigrado("$data_req->TITU_ID/$item->TITD_ADJUNTO_CREDENCIAL", $data_req->TITU_MIGRADO, 'ENTIDADES/', 'docs-titular',$data_req->TITU_ITEM_VUC)}}"
-                                                    @else
-                                                        href="{{ route("obtener.documentosTitularesAWS", ['IdTitular'=>$data_req->TITU_ID, 'urlArchivo'=>$item->TITD_ADJUNTO_CREDENCIAL]) }}"
-                                                    @endif
-                                                    target="_blank">
-                                                    <i class="fas fa-eye"></i> Ver
-                                                </a>
-                                            </li>
-                                        @endif
-
-                                        @if (isset($item->TITD_ADJUNTO_MODIFICACION))
-                                            <li class="list-group-item d-flex justify-content-between align-items-center px-0 py-2">
-                                                <div>
-                                                    <i class="fas fa-edit text-warning me-2"></i>
-                                                    <span class="fw-bold">MODIFICACION {{ $item->tipo_titular_datos->TITDA_NOMBRE }}</span>
-                                                </div>
-                                                <a class="btn btn-sm btn-outline-secondary"
-                                                    @if ($item->TEMPORAL_ID == NULL)
-                                                        href="{{ DocMigrado("$data_req->TITU_ID/$item->TITD_ADJUNTO_MODIFICACION", $data_req->TITU_MIGRADO, 'ENTIDADES/', 'docs-titular',$data_req->TITU_ITEM_VUC)}}"
-                                                    @else
-                                                        href="{{ route("obtener.documentosTitularesAWS", ['IdTitular'=>$data_req->TITU_ID, 'urlArchivo'=>$item->TITD_ADJUNTO_MODIFICACION]) }}"
-                                                    @endif
-                                                    target="_blank">
-                                                    <i class="fas fa-eye"></i> Ver
-                                                </a>
-                                            </li>
-                                        @endif
-                                        
-                                        @if (isset($item->TITD_AUTORIZACION))
-                                            <li class="list-group-item d-flex justify-content-between align-items-center px-0 py-2">
-                                                <div>
-                                                    <i class="fas fa-certificate text-success me-2"></i>
-                                                    <span class="fw-bold">AUTORIZACIÓN {{ $item->tipo_titular_datos->TITDA_NOMBRE }}</span>
-                                                </div>
-                                                <a class="btn btn-sm btn-outline-secondary"
-                                                    @if ($item->TEMPORAL_ID == NULL)
-                                                        href="{{ DocMigrado("$data_req->TITU_ID/$item->TITD_AUTORIZACION", $data_req->TITU_MIGRADO, 'ENTIDADES/', 'docs-titular',$data_req->TITU_ITEM_VUC)}}"
-                                                    @else
-                                                        href="{{ route("obtener.documentosTitularesAWS", ['IdTitular'=>$data_req->TITU_ID, 'urlArchivo'=>$item->TITD_AUTORIZACION]) }}"
-                                                    @endif
-                                                    target="_blank">
-                                                    <i class="fas fa-eye"></i> Ver
-                                                </a>
-                                            </li>
-                                        @endif
-                                    @endforeach
-                                </ul>
-
-                            </div>
-                        </div>
-                    </div>
-
-
+                    <hr class="my-3">
+                    <h4 class="mb-3">Documentos de Identificación</h4>
+                    <ul class="list-group list-group-flush">
+                        @if(isset($data_req->TITU_ADJUNTO_DUI))
+                        <li class="list-group-item d-flex justify-content-between align-items-center px-0">
+                            <div><div class="data-value">{{ $data_req->TITU_DUI ?? 'No especificado' }}</div><div class="data-label">DUI</div></div>
+                            <a class="btn btn-sm btn-outline-secondary" href="{{ DocMigrado("$data_req->TITU_ID/$data_req->TITU_ADJUNTO_DUI", $data_req->TITU_MIGRADO, 'ENTIDADES/', 'docs-titular',$data_req->TITU_ITEM_VUC)}}" target="_blank"><i class="fas fa-eye me-1"></i> Ver Documento</a>
+                        </li>
+                        @endif
+                        @if(isset($data_req->TITU_NITADJUNTO) || isset($data_req->TITU_NIT))
+                        <li class="list-group-item d-flex justify-content-between align-items-center px-0">
+                            <div><div class="data-value">{{ $data_req->TITU_NIT ?? 'No especificado' }}</div><div class="data-label">NIT</div></div>
+                            @if(isset($data_req->TITU_NITADJUNTO))
+                            <a class="btn btn-sm btn-outline-secondary" href="{{ DocMigrado("$data_req->TITU_ID/$data_req->TITU_NITADJUNTO", $data_req->TITU_MIGRADO, 'ENTIDADES/', 'docs-titular',$data_req->TITU_ITEM_VUC) }}" target="_blank"><i class="fas fa-eye me-1"></i> Ver NIT</a>
+                            @endif
+                        </li>
+                        @endif
+                        @if (isset($data_req->TITU_ADJUNTO_PASAPORTE))
+                            <li class="list-group-item d-flex justify-content-between align-items-center px-0"><span class="data-value">Pasaporte del Titular</span><a class="btn btn-sm btn-outline-secondary" href="{{ DocMigrado("$data_req->TITU_ID/$data_req->TITU_ADJUNTO_PASAPORTE", $data_req->TITU_MIGRADO, 'ENTIDADES/', 'docs-titular',$data_req->TITU_ITEM_VUC) }}" target="_blank"><i class="fas fa-eye me-1"></i> Ver Documento</a></li>
+                        @endif
+                        @if (isset($data_req->TITU_ADJUNTO_ESCRITURA))
+                            <li class="list-group-item d-flex justify-content-between align-items-center px-0"><span class="data-value">Escritura de Constitución</span><a class="btn btn-sm btn-outline-secondary" href="{{ DocMigrado("$data_req->TITU_ID/$data_req->TITU_ADJUNTO_ESCRITURA", $data_req->TITU_MIGRADO, 'ENTIDADES/', 'docs-titular',$data_req->TITU_ITEM_VUC) }}" target="_blank"><i class="fas fa-eye me-1"></i> Ver Documento</a></li>
+                        @endif
+                        @if (isset($data_req->TITU_MODIFICACION))
+                            <li class="list-group-item d-flex justify-content-between align-items-center px-0"><span class="data-value">Modificación a Escritura</span><a class="btn btn-sm btn-outline-secondary" href="{{ DocMigrado("$data_req->TITU_ID/$data_req->TITU_MODIFICACION", $data_req->TITU_MIGRADO, 'ENTIDADES/', 'docs-titular',$data_req->TITU_ITEM_VUC) }}" target="_blank"><i class="fas fa-eye me-1"></i> Ver Documento</a></li>
+                        @endif
+                    </ul>
                 </div>
+
+                {{-- 3. SECCIÓN DE CONTACTOS (EXCLUYENDO CONSULTORES) --}}
+                @foreach ($otrosContactos as $item)
+                    @php $diferenciaDias = now()->diffInDays($item->fecha_insert); @endphp
+                    <div class="card card-body mb-4">
+                        <div class="d-flex justify-content-between align-items-start mb-3">
+                            <h3 class="mb-0 d-flex align-items-center"><i class="fas fa-user-tie me-3 text-primary"></i> {{ $item->tipo_titular_datos->TITDA_NOMBRE ?? 'Contacto' }}</h3>
+                            @if ($diferenciaDias <= 5 && $item->TEMPORAL_ID != NULL)
+                                <span class="badge rounded-pill bg-info-subtle fw-bold">ACTUALIZACIÓN RECIENTE</span>
+                            @endif
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6 data-block"><div class="data-value">{{ $item->TITD_NOMBRE ?? $NullVal }}</div><div class="data-label">Nombres</div></div>
+                            <div class="col-md-6 data-block"><div class="data-value">{{ $item->TITD_APELLIDO ?? $NullVal }}</div><div class="data-label">Apellidos</div></div>
+                            <div class="col-md-6 data-block"><div class="data-value">{{ $item->TITD_CORREO ?? $NullVal }}</div><div class="data-label">Correo Electrónico</div></div>
+                            <div class="col-md-6 data-block"><div class="data-value">{{ $item->TITD_CELULAR ?? $NullVal }}</div><div class="data-label">Teléfono Móvil</div></div>
+                            <div class="col-md-6 data-block"><div class="data-value">{{ $item->TITD_TELEFONO ?? $NullVal }}</div><div class="data-label">Teléfono Fijo</div></div>
+                        </div>
+                        <hr class="my-3">
+                        <h4 class="mb-3">Documentos de: {{ $item->tipo_titular_datos->TITDA_NOMBRE }}</h4>
+                        {{-- ▼▼▼ INICIO DOCUMENTOS DE CONTACTO (RESTAURADOS) ▼▼▼ --}}
+                        <ul class="list-group list-group-flush">
+                            @if(isset($item->TITD_ADJUNTO_DUI))
+                                <li class="list-group-item d-flex justify-content-between align-items-center px-0">
+                                    <div>DUI: <span class="fw-bold">{{ $item->TITD_DUI ?? $NullVal }}</span></div>
+                                    <a class="btn btn-sm btn-outline-secondary" href="{{ $item->TEMPORAL_ID == NULL ? DocMigrado("$data_req->TITU_ID/$item->TITD_ADJUNTO_DUI", $data_req->TITU_MIGRADO, 'ENTIDADES/', 'docs-titular',$data_req->TITU_ITEM_VUC) : route("obtener.documentosTitularesAWS", ['IdTitular'=>$data_req->TITU_ID, 'urlArchivo'=>$item->TITD_ADJUNTO_DUI]) }}" target="_blank"><i class="fas fa-eye me-1"></i> Ver DUI</a>
+                                </li>
+                            @endif
+                            @if (isset($item->TITD_ADJUNTO_NIT))
+                                <li class="list-group-item d-flex justify-content-between align-items-center px-0">
+                                    <div>NIT: <span class="fw-bold">{{ $item->TITD_NIT ?? $NullVal }}</span></div>
+                                    <a class="btn btn-sm btn-outline-secondary" href="{{ $item->TEMPORAL_ID == NULL ? DocMigrado("$data_req->TITU_ID/$item->TITD_ADJUNTO_NIT", $data_req->TITU_MIGRADO, 'ENTIDADES/', 'docs-titular',$data_req->TITU_ITEM_VUC) : route("obtener.documentosTitularesAWS", ['IdTitular'=>$data_req->TITU_ID, 'urlArchivo'=>$item->TITD_ADJUNTO_NIT]) }}" target="_blank"><i class="fas fa-eye me-1"></i> Ver NIT</a>
+                                </li>
+                            @endif
+                            @if (isset($item->TITD_ADJUNTO_CREDENCIAL))
+                                <li class="list-group-item d-flex justify-content-between align-items-center px-0">Credencial <a class="btn btn-sm btn-outline-secondary" href="{{ $item->TEMPORAL_ID == NULL ? DocMigrado("$data_req->TITU_ID/$item->TITD_ADJUNTO_CREDENCIAL", $data_req->TITU_MIGRADO, 'ENTIDADES/', 'docs-titular',$data_req->TITU_ITEM_VUC) : route("obtener.documentosTitularesAWS", ['IdTitular'=>$data_req->TITU_ID, 'urlArchivo'=>$item->TITD_ADJUNTO_CREDENCIAL]) }}" target="_blank"><i class="fas fa-eye me-1"></i> Ver Documento</a></li>
+                            @endif
+                            @if (isset($item->TITD_ADJUNTO_LEYCREACION))
+                                <li class="list-group-item d-flex justify-content-between align-items-center px-0">Ley de Creación <a class="btn btn-sm btn-outline-secondary" href="{{ $item->TEMPORAL_ID == NULL ? DocMigrado("$data_req->TITU_ID/$item->TITD_ADJUNTO_LEYCREACION", $data_req->TITU_MIGRADO, 'ENTIDADES/', 'docs-titular',$data_req->TITU_ITEM_VUC) : route("obtener.documentosTitularesAWS", ['IdTitular'=>$data_req->TITU_ID, 'urlArchivo'=>$item->TITD_ADJUNTO_LEYCREACION]) }}" target="_blank"><i class="fas fa-eye me-1"></i> Ver Documento</a></li>
+                            @endif
+                            @if (isset($item->TITD_AUTORIZACION))
+                                <li class="list-group-item d-flex justify-content-between align-items-center px-0">Autorización <a class="btn btn-sm btn-outline-secondary" href="{{ $item->TEMPORAL_ID == NULL ? DocMigrado("$data_req->TITU_ID/$item->TITD_AUTORIZACION", $data_req->TITU_MIGRADO, 'ENTIDADES/', 'docs-titular',$data_req->TITU_ITEM_VUC) : route("obtener.documentosTitularesAWS", ['IdTitular'=>$data_req->TITU_ID, 'urlArchivo'=>$item->TITD_AUTORIZACION]) }}" target="_blank"><i class="fas fa-eye me-1"></i> Ver Documento</a></li>
+                            @endif
+                            @if (isset($item->TITD_ADJUNTO_MODIFICACION))
+                                <li class="list-group-item d-flex justify-content-between align-items-center px-0">Modificación <a class="btn btn-sm btn-outline-secondary" href="{{ $item->TEMPORAL_ID == NULL ? DocMigrado("$data_req->TITU_ID/$item->TITD_ADJUNTO_MODIFICACION", $data_req->TITU_MIGRADO, 'ENTIDADES/', 'docs-titular',$data_req->TITU_ITEM_VUC) : route("obtener.documentosTitularesAWS", ['IdTitular'=>$data_req->TITU_ID, 'urlArchivo'=>$item->TITD_ADJUNTO_MODIFICACION]) }}" target="_blank"><i class="fas fa-eye me-1"></i> Ver Documento</a></li>
+                            @endif
+                        </ul>
+                        {{-- ▲▲▲ FIN DOCUMENTOS DE CONTACTO (RESTAURADOS) ▲▲▲ --}}
+                    </div>
+                @endforeach
+
+                {{-- 4. SECCIÓN DEL CONSULTOR (MOSTRADA AL FINAL) --}}
+                @foreach ($consultores as $item)
+                    <div class="card card-body mb-4">
+                        <h3 class="mb-3 d-flex align-items-center"><i class="fas fa-briefcase me-3 text-primary"></i> {{ $item->tipo_titular_datos->TITDA_NOMBRE ?? 'Consultor' }}</h3>
+                        <div class="row">
+                            <div class="col-md-6 data-block"><div class="data-value">{{ $item->TITD_NOMBRE ?? $NullVal }}</div><div class="data-label">Nombres</div></div>
+                            <div class="col-md-6 data-block"><div class="data-value">{{ $item->TITD_APELLIDO ?? $NullVal }}</div><div class="data-label">Apellidos</div></div>
+                            <div class="col-md-6 data-block"><div class="data-value">{{ $item->TITD_CORREO ?? $NullVal }}</div><div class="data-label">Correo Electrónico</div></div>
+                            <div class="col-md-6 data-block"><div class="data-value">{{ $item->TITD_CELULAR ?? $NullVal }}</div><div class="data-label">Teléfono Móvil</div></div>
+                        </div>
+                        <hr class="my-3">
+                        <h4 class="mb-3">Documentos del Consultor</h4>
+                        <ul class="list-group list-group-flush">
+                            @if (isset($item->TITD_ADJUNTO_DUI))
+                                <li class="list-group-item d-flex justify-content-between align-items-center px-0">
+                                    <div>DUI: <span class="fw-bold">{{ $item->TITD_DUI ?? $NullVal }}</span></div>
+                                    <a class="btn btn-sm btn-outline-secondary" href="{{ $item->TEMPORAL_ID == NULL ? DocMigrado("$data_req->TITU_ID/$item->TITD_ADJUNTO_DUI", $data_req->TITU_MIGRADO, 'ENTIDADES/', 'docs-titular',$data_req->TITU_ITEM_VUC) : route("obtener.documentosTitularesAWS", ['IdTitular'=>$data_req->TITU_ID, 'urlArchivo'=>$item->TITD_ADJUNTO_DUI]) }}" target="_blank"><i class="fas fa-eye me-1"></i> Ver DUI</a>
+                                </li>
+                            @endif
+                            @if (isset($item->TITD_ADJUNTO_NIT))
+                                <li class="list-group-item d-flex justify-content-between align-items-center px-0">
+                                    <div>NIT: <span class="fw-bold">{{ $item->TITD_NIT ?? $NullVal }}</span></div>
+                                    <a class="btn btn-sm btn-outline-secondary" href="{{ $item->TEMPORAL_ID == NULL ? DocMigrado("$data_req->TITU_ID/$item->TITD_ADJUNTO_NIT", $data_req->TITU_MIGRADO, 'ENTIDADES/', 'docs-titular',$data_req->TITU_ITEM_VUC) : route("obtener.documentosTitularesAWS", ['IdTitular'=>$data_req->TITU_ID, 'urlArchivo'=>$item->TITD_ADJUNTO_NIT]) }}" target="_blank"><i class="fas fa-eye me-1"></i> Ver NIT</a>
+                                </li>
+                            @endif
+                            @if (isset($item->TITD_AUTORIZACION))
+                                <li class="list-group-item d-flex justify-content-between align-items-center px-0">Autorización <a class="btn btn-sm btn-outline-secondary" href="{{ $item->TEMPORAL_ID == NULL ? DocMigrado("$data_req->TITU_ID/$item->TITD_AUTORIZACION", $data_req->TITU_MIGRADO, 'ENTIDADES/', 'docs-titular',$data_req->TITU_ITEM_VUC) : route("obtener.documentosTitularesAWS", ['IdTitular'=>$data_req->TITU_ID, 'urlArchivo'=>$item->TITD_AUTORIZACION]) }}" target="_blank"><i class="fas fa-eye me-1"></i> Ver Documento</a></li>
+                            @endif
+                        </ul>
+                    </div>
+                @endforeach
             </div>
         </div>
+    </div>
 
+    <x-modal>
+        <x-slot name="title">Nuevo</x-slot>
+        <x-slot name="mb_data">loading...</x-slot>
+    </x-modal>
 
-        <x-modal>
-            <x-slot name="title">Nuevo</x-slot>
-            <x-slot name="mb_data">loading...</x-slot>
-        </x-modal>
-    @endsection
+@endsection
