@@ -45,7 +45,7 @@
 
             @if(in_array(10, Session::get('privilegios')))
                 <div class="dropdown">
-                    <button type="button" class="btn btn-green" data-toggle="dropdown" aria-expanded="true">
+                    <button type="button" class="btn btn-green" data-bs-toggle="dropdown" aria-expanded="true">
                         <i class="fas fa-cogs"></i>
                     </button>
                     <div class="dropdown-menu" x-placement="bottom-start" style="position: absolute; transform: translate3d(0px, 38px, 0px); top: 0px; left: 0px; will-change: transform;">
