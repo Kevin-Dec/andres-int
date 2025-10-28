@@ -21,7 +21,7 @@
 
             @if (Session::get('EvalActual')->CATE_ID == 3)
                 <button class="btn btn-primary mb-2" type="button" data-bs-toggle="collapse"
-                    data-target="#collapseAddDocConsultaPublica" aria-expanded="false"
+                    data-bs-target="#collapseAddDocConsultaPublica" aria-expanded="false"
                     aria-controls="collapseAddDocConsultaPublica">
                     Nuevo documento &nbsp; <i class="fas fa-plus"></i>
                 </button>
