@@ -73,7 +73,7 @@
                             </div>
                         </div>
 
-                        @if ($item->TIPD_ID == 32 || $item->TIPD_ID == 50 || $item->TIPD_ID == 35 || $item->TIPD_ID == 37 || $item->TIPD_ID == 46 || $item->TIPD_ID == 52 || $item->TIPD_ID == 81 || $item->TIPD_ID == 82 || $item->TIPD_ID == 83 || $item->TIPD_ID == 84 || $item->TIPD_ID == 85 || $item->TIPD_ID == 87)
+                        @if ($item->TIPD_ID == 32 || $item->TIPD_ID == 50 || $item->TIPD_ID == 35 || $item->TIPD_ID == 37 || $item->TIPD_ID == 46 || $item->TIPD_ID == 52 || $item->TIPD_ID == 81 || $item->TIPD_ID == 82 || $item->TIPD_ID == 83 || $item->TIPD_ID == 84 || $item->TIPD_ID == 85 || $item->TIPD_ID == 87 || $item->TIPD_ID == 90 )
 
                             <div class="col-sm-12 col-md-6">
 
