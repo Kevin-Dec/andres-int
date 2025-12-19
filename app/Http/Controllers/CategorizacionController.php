@@ -16,6 +16,8 @@ use App\Models\AnalisisIsa;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Session;
 use PDF;
+use Google\Client;
+use Google\Service\Drive;
 
 
 use App\Models\InaProyecto;
@@ -37,6 +39,9 @@ use App\Models\Municipio;
 use App\ClasesExternas\MetodosGenerales;
 use App\Models\CategorizacionPorProyecto;
 use App\Models\Evaluacion;
+use App\Models\Documento;
+use App\Models\Documentos_varios;
+use App\Models\SolicitudFirmaGoogle;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use App\Models\Seguimiento;
@@ -71,7 +76,7 @@ public function index() {
 
 
 public function orquestadorView($idProyecto) {
-    //agregamos el PROY_ID en una variable de sesión
+    //agregamos el PROY_ID en una variable de sesión.
     session()->put('nuevoProyectoCategorizado',$idProyecto);
 
 
@@ -3150,6 +3155,7 @@ public function orquestadorView($idProyecto) {
                 'PROY_ID' => $idProyecto,
                 'CATE_ID' => $categoriaGuardar,
                 'EVAL_FECHACATEGORIZACION' => now()->toDateTimeString(),
+                'EVAL_FECHAACTIVIDAD' => now()->toDateTimeString(),
                 'ACTI_ID' => $acti_id,
                 'EVAL_ACTIVO' => 1,
             ]);
@@ -3174,6 +3180,76 @@ public function orquestadorView($idProyecto) {
         }
 
 
+    public function generarDocumentacionIdentificador($idProyecto, $categoria, $categoriaMod = 0)
+{
+    $acti_id = ($categoria == 1) ? 100 : 103;
+    $categoriaGuardar = ($categoriaMod != 0) ? $categoriaMod : $categoria;
+
+    DB::beginTransaction(); // Inicia la transacción
+    try {
+        $proyecto = Proyecto::findOrFail($idProyecto);
+        $identificadorCompleto = $proyecto->PROY_INICIALIDENTIFICADOR . '' . $proyecto->PROY_IDENTIFICADOR . '-' . $proyecto->PROY_ANIOIDENTIFICADOR;
+        $nombreDocumento = "Nota de categorización: " . $identificadorCompleto . " - " . $proyecto->PROY_NOMBRE;
+
+        // 1. Crea la evaluación con Query Builder
+        $evaluacionId = DB::table('evaluacion')->insertGetId([
+            'PROY_ID' => $idProyecto, 'CATE_ID' => $categoriaGuardar,
+            'EVAL_FECHACATEGORIZACION' => now(), 'EVAL_FECHAACTIVIDAD' => now(),
+            'ACTI_ID' => $acti_id, 'EVAL_ACTIVO' => 1,
+        ]);
+
+        // 2. Crea el documento con Query Builder
+        $documentoId = DB::table('documento')->insertGetId([
+            'EVAL_ID' => $evaluacionId, 'TIPD_ID' => 87, 'DOCU_NOTA' => $nombreDocumento,
+            'created_at' => now(), 'updated_at' => now(), 'REFE_ID' => 0,
+            'DOCU_ADJUNTO' => 0, 'DOCU_ESTADO' => 1, 'FIRMA_ELECTRONICA' => 1,
+            'COD_CORRESPONDENCIA' => '-', 'DOCU_PLAZO' => '365',
+        ]);
+        
+        // 3. Crea el registro de firma con Query Builder
+        $solicitudId = DB::table('SOLICITUD_FIRMA_GOOGLE')->insertGetId([
+            'DOCU_ID' => $documentoId, 'ID_USUARIO_SOLICITANTE' => auth()->id(),
+            'ID_TIPO_DOCUMENTO_GOOGLE' => 9, 'NOMBRE_DOCUMENTO' => $nombreDocumento,
+            'COMENTARIOS' => 'Nota de categorización, registro automatico', 'FECHA_CREACION' => now(),
+            'TOTAL_FIRMANTES' => 0, 'FIRMANTES_COMPLETADOS' => 0, 'VALIDADO' => 0,
+            'SOLICITUD_COMPLETADA' => 0, 'ACTIVO' => 1,
+        ]);
+
+        // 4. Agregar Documentación Técnica con Query Builder
+        $aspectosDocumentos = $this->obtenerAspectosPorProyecto($idProyecto);
+        foreach ($aspectosDocumentos as $aspecto) {
+            DB::table('tabla_documentos_categorizacion')->insert([ // Asegúrate que el nombre 'tabla_documentos_categorizacion' sea correcto
+                'PROY_ID' => $idProyecto,
+                'EVAL_ID' => $evaluacionId, // Corrección: Usar $evaluacionId, no $evaluacion
+                'ID_ASAM' => $aspecto->ID_ASAM,
+                'ID_ESTADO_DOC' => 1,
+                'RUTA_ARCHIVO' => null
+            ]);
+        }
+
+        // 5. Generar requisitos
+        $this->requisitosDocumentosCategorizacion($categoria, $evaluacionId, $idProyecto);
+
+        // Si todo va bien, confirma los cambios en la base de datos
+        DB::commit();
+
+        // --- PUNTO DE DEPURACIÓN FINAL ---
+        // Si llegamos hasta aquí, toda la transacción fue exitosa.
+        dd('¡ÉXITO! La transacción se completó y todos los registros fueron creados.');
+
+        return response()->json(['message' => 'Documentación generada correctamente.']);
+
+    } catch (\Exception $e) {
+        // Si algo falla, se revierte todo
+        DB::rollBack();
+        Log::error('Error al generar documentación: ' . $e->getMessage() . "\n" . $e->getTraceAsString());
+        
+        // Muestra el error detallado en la pantalla
+        throw $e;
+    }
+}
+
+
 
     public function visualizadorProyectosCategorizacion($idProyecto) {
 
@@ -3183,6 +3259,108 @@ public function orquestadorView($idProyecto) {
         return view('rai.visualizadorQrDocumentos',compact('datosProyecto','datosTitular'));
 
     }
+
+
+    public function exportarGoogleDoc()
+{
+    try {
+        // =============================================================
+        // PASO A: RECOPILACIÓN DE DATOS (COMPLETO)
+        // =============================================================
+        $idProyecto = Session::get('nuevoProyectoCategorizado');
+
+        $datosGenerales = Proyecto::where('PROY_ID', $idProyecto)->select('proyecto.*')->first();
+        $municipio = Municipio::where('MUNI_ID', $datosGenerales->MUNI_ID)->select('MUNI_NOMBRE', 'DEPA_ID')->first();
+        $departamento = Departamento::where('DEPA_ID', $municipio->DEPA_ID)->select('DEPA_NOMBRE')->first();
+        $titular = Titular::where('TITU_ID', $datosGenerales->TITU_ID)->select('titular.*')->first();
+        $seguimientoProyecto = CategorizacionPorProyecto::where('PROY_ID', $idProyecto)->select('CATE_ID')->first();
+        
+        $inaProyecto = $this->calcularInaFinal($idProyecto);
+        $piaProyecto = $this->calcularPiaFinal($idProyecto);
+        $isaProyecto = $this->calcularIsaFinal($idProyecto);
+        $ria = $inaProyecto + $piaProyecto + $isaProyecto;
+        $categorizacion = $this->calcularCategorizacionFinal($ria);
+        
+        $actividadesInaSeleccionadas = $this->obtenerActividadesInaSeleccionadas($idProyecto);
+        $subActividadesGuardadas = $this->obtenerSubActividadesSeleccinadas($idProyecto);
+        $documentosTecnicos = $this->mostrarDocumentosPorProyecto($idProyecto);
+        $detalleIna = $this->obtenerIndicesPorInaDetalle($idProyecto);
+        $detallePia = $this->obtenerIndicesPorPiaDetalle($idProyecto);
+        
+        $detalleIsa = $this->obtenerIndicesPorIsaDetalle($idProyecto);
+        $conservanIsa = $detalleIsa['conservan'];
+        $noConservanIsa = $detalleIsa['noConservan'];
+        
+        $categoriasIsa = $this->obtenerActividadesIsa($idProyecto);
+        $requisitosLegalesFactibilidades = $this->obtenerRequisitosDocumentos($idProyecto, 0);
+        $estudioImpactoAmbiental = $this->obtenerRequisitosDocumentos($idProyecto, 1);
+
+        // =============================================================
+        // PASO B: DECIDIR LA PLANTILLA Y RENDERIZAR EL HTML
+        // =============================================================
+        $plantilla = "";
+        switch ($seguimientoProyecto->CATE_ID) {
+            case 1: $plantilla = "rai.reporteN1"; break;
+            case 7: $plantilla = "rai.reporteN2"; break;
+            case 3: $plantilla = "rai.reporteN3"; break;
+            default: throw new \Exception("Categoría de proyecto no válida para generar reporte.");
+        }
+
+        $htmlContent = view($plantilla, compact(
+            'datosGenerales', 'titular', 'municipio', 'departamento',
+            'inaProyecto', 'piaProyecto', 'isaProyecto', 'ria', 'categorizacion',
+            'actividadesInaSeleccionadas', 'subActividadesGuardadas',
+            'documentosTecnicos', 'detalleIna', 'detallePia',
+            'conservanIsa', 'noConservanIsa', 'categoriasIsa',
+            'requisitosLegalesFactibilidades', 'estudioImpactoAmbiental'
+        ))->render();
+
+        // =============================================================
+        // PASO C: UTILIZAR LA API DE GOOGLE DRIVE PARA CREAR EL DOCUMENTO
+        // =============================================================
+        $client = new Client();
+        $client->setClientId(env('GOOGLE_DRIVE_CLIENT_ID'));
+        $client->setClientSecret(env('GOOGLE_DRIVE_CLIENT_SECRET'));
+        $client->setAccessType('offline');
+
+        // Obtiene el token de acceso usando el refresh token y lo establece en el cliente
+        $accessToken = $client->fetchAccessTokenWithRefreshToken(env('GOOGLE_DRIVE_REFRESH_TOKEN'));
+        
+        // Verifica si hubo un error al obtener el token
+        if (array_key_exists('error', $accessToken)) {
+            throw new \Exception("Error al refrescar token de Google: " . join(', ', $accessToken));
+        }
+
+        $client->setAccessToken($accessToken);
+        
+        $driveService = new Drive($client);
+
+        // Define los metadatos del nuevo archivo
+        $fileMetadata = new \Google\Service\Drive\DriveFile([
+            'name'      => 'Reporte Categorización - ' . $datosGenerales->PROY_NOMBRE,
+            'parents'   => [env('GOOGLE_DRIVE_FOLDER_ID')],
+            'mimeType'  => 'application/vnd.google-apps.document' // Tipo de archivo final: Google Doc
+        ]);
+
+        // Sube el contenido HTML y lo convierte a Google Doc
+        $createdFile = $driveService->files->create($fileMetadata, [
+            'data' => $htmlContent,
+            'mimeType' => 'text/html', // Le decimos que nuestro contenido fuente es HTML
+            'uploadType' => 'multipart',
+            'fields' => 'id, webViewLink' // Pedimos que nos devuelva el ID y el enlace del documento
+        ]);
+
+        // =============================================================
+        // PASO D: REDIRIGIR AL USUARIO AL NUEVO DOCUMENTO
+        // =============================================================
+        return redirect()->away($createdFile->webViewLink);
+
+    } catch (\Exception $e) {
+        // Manejo de errores: lo registra en el log y muestra un mensaje claro.
+        Log::error("Error al generar Google Doc: " . $e->getMessage() . " en " . $e->getFile() . " línea " . $e->getLine());
+        return "Error al generar el Google Doc: " . $e->getMessage() . ". Revisa los logs para más detalles.";
+    }
+}
 
 
 }

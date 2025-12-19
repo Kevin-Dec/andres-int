@@ -93,6 +93,71 @@
                     }
             });
 
+
+
+         function AceptarCategorizacion_dev() { // Ya no necesitamos el parámetro 'url'
+    Swal.fire({
+        title: '¿Está seguro de aceptar esta categorización?',
+        text: 'Esta acción es definitiva. El sistema procederá a:\n\n- Asignar el Identificador Oficial del Proyecto (NFA).\n- Generar la Nota de Categorización y prepararla para el proceso de firma electrónica.',
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonColor: '#3085d6',
+        cancelButtonColor: '#d33',
+        confirmButtonText: 'Sí, aceptar y asignar',
+        cancelButtonText: 'Cancelar'
+    }).then((result) => {
+        if (result.isConfirmed) {
+            // Mostramos una alerta de carga mientras el formulario se envía
+            LoadingAlert();
+            
+            // En lugar de AJAX, localizamos el formulario por su ID y lo enviamos.
+            // El navegador se encargará del resto.
+            document.getElementById('formAceptarCategorizacion').submit();
+        }
+    });
+}   
+
+        function AceptarCategorizacion(url) {
+        Swal.fire({
+          title: '¿Está seguro de aceptar esta categorización?',
+          text: 'Esta acción es definitiva. El sistema procederá a:\n\n- Asignar el Identificador Oficial del Proyecto (NFA).\n- Generar la Nota de Categorización y prepararla para el proceso de firma electrónica.',
+          icon: 'warning',
+          showCancelButton: true,
+          confirmButtonColor: '#3085d6',
+          cancelButtonColor: '#d33',
+          confirmButtonText: 'Sí, aceptar y asignar',
+          cancelButtonText: 'Cancelar'
+        }).then((result) => {
+          if (result.isConfirmed) {
+            LoadingAlert();
+            $.ajax({
+              url: url,
+              method: 'POST', // Usamos POST como definimos en la ruta
+              data: {
+                  // Enviamos el token CSRF, es crucial para las peticiones POST en Laravel
+                  _token: $('meta[name="csrf-token"]').attr('content') 
+              },
+              success: function (response) {
+                Swal.close();
+                
+                // Redirigir a la página principal de ventanilla
+                window.location.href = redireccion;
+
+                Swal.fire({
+                  title: '¡Éxito!',
+                  text: 'El proyecto ha sido aceptado y se le ha asignado un identificador.',
+                  icon: 'success'
+                });
+              },
+              error: function () {
+                Swal.fire('Error', 'Ocurrió un problema al procesar la solicitud.', 'error');
+              }
+            });
+          }
+        });
+      }
+
+
             function AprobarProyectoCategoria(url) {
                 Swal.fire({
                     title: '¿Está seguro?',
@@ -330,7 +395,16 @@
                 <div class="font-weight-bold justify-content-end">
                     @if( $datosGenerales->ESTP_ID == 7)
 
-                        <button  class="btn btn-success text-white rounded-3" style="border-radius: 20px;"
+                        {{-- ▼▼▼ NUEVO BOTÓN (MODIFICADO PARA DEPURACIÓN) ▼▼▼ --}}
+
+
+                        {{-- ▼▼▼ NUEVO BOTÓN ▼▼▼ --}}
+                        <button class="btn btn-primary text-white rounded-3" style="border-radius: 20px; display:none"
+                            onclick="AceptarCategorizacion('{{ route('categorizacion.aceptar-asignar') }}')">
+                            Aceptar categorización
+                        </button>&nbsp;
+
+                        <button   class="btn btn-success text-white rounded-3" style="border-radius: 20px"
                             onclick="AprobarProyectoCategoria('{{ route('notificar.aprobacion-proyecto')}}')">Aprobar
                         </button>&nbsp;
 
@@ -341,10 +415,18 @@
                     @endif &nbsp;&nbsp;
 
 
-                    <a  href="{{ route('reporte.pdf')}}" class="btn text-white heartBeat"  target="_blank" style="padding-bottom: 10px;border-radius:20px;background-color: #030F4F">
+                    <a   href="{{ route('reporte.pdf')}}" class="btn text-white heartBeat"  target="_blank" style="padding-bottom: 10px;border-radius:20px;background-color: #030F4F; display:none" >
                         <i class="fas fa-file-pdf"></i>&nbsp;
                         Descargar Reporte
                     </a>
+
+                    <!-- Botón para generar Google Doc (NUEVO) -->
+                    <a href="{{ route('reporte.google-doc') }}" class="btn text-white" target="_blank" style="padding-bottom: 10px; border-radius: 20px; background-color: #4285F4; display:none" title="Generar un documento editable en Google Docs">
+                        <i class="fab fa-google-drive"></i>&nbsp;
+                        Generar Google Doc
+                    </a>
+
+
 
                 </div>
             </div>&nbsp;&nbsp;
