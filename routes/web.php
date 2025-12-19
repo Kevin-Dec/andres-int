@@ -135,7 +135,8 @@ route::group(['prefix'=> 'administrar','middleware' => ['auth','admin' , 'dobleF
            Route::get('list-subdirectories/{path?}', [GoogleController::class, 'listSubdirectories'])->name('list-subdirectories-per-path');
            Route::get('google/list-files/{pathSubDir?}/{subdirectoryName?}/{directorio?}', [GoogleController::class, 'listFiles'])->name('list-files-per-directories');
            Route::get('google/pdf/export/{basename?}', [GoogleController::class, 'exportSavePdf'])->name('pdf_google_export');
-
+            // Ruta para generar el Google Doc (NUEVA)
+            Route::get('/proyecto/reporte/google-doc', [CategorizacionController::class, 'exportarGoogleDoc'])->name('reporte.google-doc');
 
            //RUTAS GESTIONES SISTEMA
            Route::get('google/agregar/aprobacion/modal/{basename?}', [GoogleController::class, 'modalSocilitudAprobacion'])->name('modal_aprobacion');
@@ -270,7 +271,7 @@ route::group(['prefix'=> 'administrar','middleware' => ['auth','admin' , 'dobleF
         Route::get('/proyecto/categorizacion/save/titularidad',[CategorizacionController::class, 'guardarTitularProyecto'])->name('guardar.titularidad');
 
 
-        //Ventanilla verificación documentos
+        //Ventanilla verificación documentos.
         Route::get('/proyecto/ventanilla/verificacion/documentos', [VentanillaController::class, 'indexVentanillaCategorizacion'])->name('ventanilla_verificacion.index');
         Route::get('/proyecto/ventanilla/buscar-en-ventanilla-categorizacion/verificacion/documentos/{palabra?}', [VentanillaController::class, 'BuscarCategorizacion'])->name('buscar-ventanilla-categorizacion');
         Route::get('/proyecto/ventanilla/documentos/verificacion/{idProyecto?}', [VentanillaController::class, 'getVistaDocumentosCategorizacion'])->name('documentos.proyecto');
@@ -284,6 +285,9 @@ route::group(['prefix'=> 'administrar','middleware' => ['auth','admin' , 'dobleF
        Route::get('/proyecto/ventanilla/verificacion/proyectos', [VentanillaController::class, 'indexVentanillaCategorizacionProyectos'])->name('ventanilla_verificacion_proyectos.index');
        Route::get('/proyecto/ventanilla/buscar/categorizacion/verificacion/proyectos/{palabra?}', [VentanillaController::class, 'buscarCategorizacionProyectos'])->name('buscar-ventanilla-categorizacion-proyectos');
        Route::get('documentos/categorizacion/proyecto/aprobar/ingreso/documentacion', [VentanillaController::class, 'notificarAprobacionIngresoDocumentos'])->name('notificar.aprobacion-proyecto');
+        //  AÑADE ESTA NUEVA RUTA 
+        Route::post('documentos/categorizacion/proyecto/aceptar-y-asignar', [VentanillaController::class, 'AsignarIdentificador'])->name('categorizacion.aceptar-asignar');
+    
        Route::post('documentos/categorizacion/proyecto/rechazar', [VentanillaController::class, 'notificarRechazoProyecto'])->name('notificar.rechazo-proyecto');
 
 

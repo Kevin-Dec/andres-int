@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <title>Reporte del Proyecto</title>
+    
     <style>
         body {
             font-family: 'Arial', sans-serif;
@@ -13,6 +14,10 @@
             position: relative;
             background-color: white;
 
+        }
+
+        .texto-justificado {
+            text-align: justify;
         }
 
         h1, h2, h3 {
@@ -214,26 +219,9 @@
                 <td style="width: 65%">
                     <h4 style="color: #030F4F">CATEGORIZACIÓN AMBIENTAL DEL PROYECTO</h4>
 
-                    <div style="
-                        border: 1px solid #030F4F;
-                        border-radius: 10px;
-                        padding: 10px 15px;
-                        display: inline-block;
-                        font-weight: bold;
-                        font-size: 16px;
-                        background-image: repeating-linear-gradient(
-                            45deg,
-                            #f2f2f2,
-                            #f2f2f2 10px,
-                            #ffffff 10px,
-                            #ffffff 20px
-                        );
-                        color: #000;
-                    ">
-                        EN TRÁMITE-REQUERIMIENTO DE DOCUMENTACIÓN
-                    </div>
+                    
 
-                    <div>Fecha Emisión: {{ \Carbon\Carbon::create(2025, 5, 9)->format('d/m/Y') }}</div>
+                    <div>Fecha Emisión: {{ \Carbon\Carbon::parse($datosGenerales->PROY_FCREACION)->format('d/m/Y') }}</div>
                 </td>
                 <td style="width: 25%">
                     <h4 id="qr">QR</h4>
@@ -252,10 +240,10 @@
     <div class="section-generales">
         <p><strong style="color: #030F4F">CATN2-{{$datosGenerales->PROY_IDENTIFICADOR}}-{{$datosGenerales->PROY_INICIALIDENTIFICADOR}}{{$datosGenerales->PROY_IDENTIFICADOR}}-{{$datosGenerales->PROY_ANIOIDENTIFICADOR}}</strong></p>
         <p><strong style="color: #030F4F">Nombre del proyecto:</strong> {{ $datosGenerales->PROY_NOMBRE }}</p>
-        <p><strong style="color: #030F4F">Descripción:</strong> {{ $datosGenerales->PROY_DESCRIPCION }}</p>
+        <p class="texto-justificado"><strong style="color: #030F4F">Descripción:</strong> {{ $datosGenerales->PROY_DESCRIPCION }}</p>
         <p><strong style="color: #030F4F">Titular:</strong> {{ $titular->TITU_NOMBRE }}</p>
 
-        <p>
+        <p class="texto-justificado">
             <strong style="color: #030F4F">Dirección:</strong> {{ $datosGenerales->PROY_DIRECCION }} &nbsp;&nbsp;
             <strong style="color: #030F4F">Distrito:</strong> {{ $municipio->MUNI_NOMBRE ?? '' }} &nbsp;&nbsp;
             <strong style="color: #030F4F">Departamento:</strong> {{ $departamento->DEPA_NOMBRE ?? '' }}
@@ -265,7 +253,7 @@
         <p><strong style="color: #030F4F">Monto:</strong> ${{ number_format($datosGenerales->PROY_MONTO, 2) }}</p>
         <p><strong style="color: #030F4F">Actividad:</strong>{{ collect($detalleIna)->pluck('ACTIVIDAD')->implode(', ') }}</p>
 
-        <p>Con base en la información proporcionada a través del Formulario Ambiental, se le comunica que su proyecto, ha sido categorizado como
+        <p class="texto-justificado">Con base en la información proporcionada a través del Formulario Ambiental, se le comunica que su proyecto, ha sido categorizado como
         <strong>Nivel 2 (N2) Proyectos con Impacto Ambiental Potencial Leve (PIAL)</strong>, conforme a la Categorización Ambiental de Proyectos 2025, en consecuencia, se adjunta el
          reporte con la información específica para su proyecto, el cual tendrá una vigencia de un (1) año.
          Esta información técnica deberá ser presentada ante este Ministerio o autoridad competente, conforme a los requerimientos técnicos y legales establecidos en la normativa vigente, con el fin de dar continuidad al procedimiento correspondiente y permitir el análisis y/o evaluación técnica de la documentación presentada.
@@ -351,7 +339,7 @@
             Ministerio de Medio Ambiente y Recursos Naturales
         </p>
         <h4>Nota:</h4>
-        <p style="font-size: 11px;">
+        <p style="font-size: 11px;" class="texto-justificado">
             El Ministerio de Medio Ambiente y Recursos Naturales, o la autoridad competente,
             podrá solicitar información adicional a la requerida en esta nota si se identifican componentes o
             aspectos ambientales que no hayan sido declarados por el Titular, en función de las características

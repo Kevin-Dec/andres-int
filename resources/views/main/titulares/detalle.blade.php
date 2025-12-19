@@ -203,6 +203,8 @@
                             @endif
                         </ul>
                         {{-- ▲▲▲ FIN DOCUMENTOS DE CONTACTO (RESTAURADOS) ▲▲▲ --}}
+
+                        
                     </div>
                 @endforeach
 
@@ -225,6 +227,13 @@
                                     <a class="btn btn-sm btn-outline-secondary" href="{{ $item->TEMPORAL_ID == NULL ? DocMigrado("$data_req->TITU_ID/$item->TITD_ADJUNTO_DUI", $data_req->TITU_MIGRADO, 'ENTIDADES/', 'docs-titular',$data_req->TITU_ITEM_VUC) : route("obtener.documentosTitularesAWS", ['IdTitular'=>$data_req->TITU_ID, 'urlArchivo'=>$item->TITD_ADJUNTO_DUI]) }}" target="_blank"><i class="fas fa-eye me-1"></i> Ver DUI</a>
                                 </li>
                             @endif
+
+
+        
+
+
+
+
                             @if (isset($item->TITD_ADJUNTO_NIT))
                                 <li class="list-group-item d-flex justify-content-between align-items-center px-0">
                                     <div>NIT: <span class="fw-bold">{{ $item->TITD_NIT ?? $NullVal }}</span></div>
@@ -234,6 +243,40 @@
                             @if (isset($item->TITD_AUTORIZACION))
                                 <li class="list-group-item d-flex justify-content-between align-items-center px-0">Autorización <a class="btn btn-sm btn-outline-secondary" href="{{ $item->TEMPORAL_ID == NULL ? DocMigrado("$data_req->TITU_ID/$item->TITD_AUTORIZACION", $data_req->TITU_MIGRADO, 'ENTIDADES/', 'docs-titular',$data_req->TITU_ITEM_VUC) : route("obtener.documentosTitularesAWS", ['IdTitular'=>$data_req->TITU_ID, 'urlArchivo'=>$item->TITD_AUTORIZACION]) }}" target="_blank"><i class="fas fa-eye me-1"></i> Ver Documento</a></li>
                             @endif
+
+                            <li class="list-group-item d-flex justify-content-between align-items-center px-0">
+            <div class="d-flex flex-column">
+                {{-- Tipo de Poder --}}
+                <span class="fw-bold text-uppercase text-primary" style="font-size: 0.85em;">
+                    {{ $item->CREDENCIAL_TIPO_APODERADO ?? 'Poder del Apoderado' }}
+                </span>
+
+                {{-- Vigencia --}}
+                @if(isset($item->VIGENCIA_CREDENTIAL))
+                    <span class="text-muted small">
+                        <i class="far fa-calendar-alt me-1"></i>
+                        Vigencia: {{ \Carbon\Carbon::parse($item->VIGENCIA_CREDENTIAL)->format('d/m/Y') }}
+                        
+                        @if(\Carbon\Carbon::parse($item->VIGENCIA_CREDENTIAL)->isPast())
+                            <span class="badge bg-danger ms-1" style="font-size: 0.7em;">VENCIDO</span>
+                        @endif
+                    </span>
+                @else
+                    <span class="text-muted small">Sin fecha de vigencia</span>
+                @endif
+            </div>
+            
+            {{-- Botón Ver Documento --}}
+            @if(isset($documentUrls[$prefixKey.'_credencial']))
+                <a class="btn btn-sm btn-outline-secondary" href="{{ $documentUrls[$prefixKey.'_credencial'] }}" target="_blank">
+                    <i class="fas fa-eye me-1"></i> Ver Poder
+                </a>
+            @else
+                <span class="badge bg-secondary">No cargado</span>
+            @endif
+        </li>
+
+
                         </ul>
                     </div>
                 @endforeach

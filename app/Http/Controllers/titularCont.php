@@ -183,7 +183,7 @@ class titularCont extends Controller
 
         // 4. Intentar generar todas las URLs de los documentos.
         try {
-            // Documentos del titular principal
+            // Documentos del titular principal.
             if ($data_req->TITU_ADJUNTO_DUI) {
                 $documentUrls['titular_dui'] = DocMigrado("{$data_req->TITU_ID}/{$data_req->TITU_ADJUNTO_DUI}", $data_req->TITU_MIGRADO, 'ENTIDADES/', 'docs-titular', $data_req->TITU_ITEM_VUC);
             }

@@ -58,7 +58,7 @@ class VentanillaController extends Controller
 
 
 
-//ventanilla nueva categorizacion ambiental
+//ventanilla nueva categorizacion ambiental.
     public function indexVentanillaCategorizacion() {
         $proyectos = $this->GetInfoVentanillaCategorizacion();
         return view('main.ventanilla.ventanilla-categorizacion-index', compact('proyectos'));
@@ -385,7 +385,78 @@ class VentanillaController extends Controller
         $TemplateHtml = histoActividadController::GetTemplateEmail(3)->FORC_FORMATO;
         $TemplateHtml = str_replace(["#CUERPO_EMAIL","#NOTA_CONFIDENCIAL"],[$TemplateCuerpo, $templateConfidencialNote], $TemplateHtml);
         //EnviarCorreo($usuario->USUA_LOGIN,$Asunto, $TemplateHtml); //temporalmente se deja de enviar correo de confirmación al aprobar proyecto al usuario final
-        EnviarCorreo($usuarioVerifico->USUA_LOGIN,$Asunto, $TemplateHtml);
+        //EnviarCorreo($usuarioVerifico->USUA_LOGIN,$Asunto, $TemplateHtml);
+
+    }
+
+
+    public function AsignarIdentificador() {
+
+        $idProyecto = Session::get('nuevoProyectoCategorizado');
+        $categorizacion = new CategorizacionController();
+        $categoria = CategorizacionPorProyecto::where('PROY_ID', $idProyecto)->select('CATE_ID')->first();
+        $categoriaGuardar = $categoria->CATE_ID;
+        $datos = Proyecto::where('PROY_ID', $idProyecto)->select('proyecto.*')->first();
+
+        //modificar proyecto
+
+        if($categoriaGuardar == 1) {
+
+            $datos->ESTP_ID = 6;
+            $datos->ACTI_ID = 100;
+
+        } else {
+
+            $datos->ESTP_ID = 7;
+            $datos->ACTI_ID = 103;
+
+        }
+
+        $datos->CATE_ID = $categoriaGuardar;
+        //$datos->PROY_ACTIVO = 1;
+
+
+        if($datos->PROY_IDMODF != null) {
+
+            $proyectoAnterior = Proyecto::where('PROY_ID', $datos->PROY_IDMODF)->select('proyecto.*')->first();
+            $datos->PROY_INICIALIDENTIFICADOR = $proyectoAnterior->PROY_INICIALIDENTIFICADOR;
+            $datos->PROY_IDENTIFICADOR = $proyectoAnterior->PROY_IDENTIFICADOR;
+            $datos->PROY_ANIOIDENTIFICADOR = $proyectoAnterior->PROY_ANIOIDENTIFICADOR;
+            $datos->CATE_ID = 5;
+            //generar documentacion
+            $categorizacion->generarDocumentacionIdentificador($idProyecto,$categoriaGuardar,5);
+
+        } else {
+            //Generar NFA para el proyecto aprobado
+            DB::beginTransaction();
+            DB::statement('CALL sea.asignar_identificador_proyecto(?)', [$idProyecto]);
+            DB::commit();
+            //generar documentacion
+            $categorizacion->generarDocumentacionIdentificador($idProyecto,$categoriaGuardar);
+        }
+
+        $datos->save();
+
+        $datosEnviar = Proyecto::where('PROY_ID', $idProyecto)->select('proyecto.*')->first();
+
+
+        //enviarCorreo
+        $Template = histoActividadController::GetTemplateEmail(63);
+        $TemplateCuerpo = $Template->FORC_FORMATO;
+        $Asunto = $Template->FORC_ASUNTO;
+
+        //obtener nota confidencial
+        $TemplateNote = histoActividadController::GetTemplateEmail(2);
+        $templateConfidencialNote = $TemplateNote->FORC_FORMATO;
+
+        $usuario = Usuario::where('USUA_ID', $datos->USUA_ID)->select('usuario.*')->first();
+        $usuarioVerifico = Usuario::where('USUA_ID', Session::get("id_usuario"))->select('usuario.*')->first();
+
+        $TemplateCuerpo = str_replace(["#INICIALIDENTIFICADOR","#IDENTIFICADOR","#ANIO","#PROYECTO"],[$datosEnviar->PROY_INICIALIDENTIFICADOR,$datosEnviar->PROY_IDENTIFICADOR,$datosEnviar->PROY_ANIOIDENTIFICADOR,$datosEnviar->PROY_NOMBRE], $TemplateCuerpo);
+        $TemplateHtml = histoActividadController::GetTemplateEmail(3)->FORC_FORMATO;
+        $TemplateHtml = str_replace(["#CUERPO_EMAIL","#NOTA_CONFIDENCIAL"],[$TemplateCuerpo, $templateConfidencialNote], $TemplateHtml);
+        //EnviarCorreo($usuario->USUA_LOGIN,$Asunto, $TemplateHtml); //temporalmente se deja de enviar correo de confirmación al aprobar proyecto al usuario final
+        //EnviarCorreo($usuarioVerifico->USUA_LOGIN,$Asunto, $TemplateHtml);
 
     }
 

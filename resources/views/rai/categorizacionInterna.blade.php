@@ -90,7 +90,7 @@
                 const tipoDocumento = button.getAttribute('data-codigo') || '';
                 const nombreDocumento = button.getAttribute('data-nombredoc') || '';
 
-                // Llenamos campos del modal
+                // Llenamos campos del modal.
                 document.getElementById('identificador').value = docCatId;
                 document.getElementById('tipo').value = tipo;
                 document.getElementById('codigoDocumento').textContent = tipoDocumento;
@@ -436,6 +436,12 @@
                     <a href="{{ route('reporte.pdf')}}" class="btn text-white heartBeat"  target="_blank" style="padding-bottom: 10px;border-radius:20px;background-color: #030F4F">
                         <i class="fas fa-file-pdf"></i> Descargar Reporte
                     </a>
+                    <!-- Botón para generar Google Doc (NUEVO) -->
+                    <a href="{{ route('reporte.google-doc') }}" class="btn text-white" target="_blank" style="padding-bottom: 10px; border-radius: 20px; background-color: #4285F4;" title="Generar un documento editable en Google Docs">
+                            <i class="fab fa-google-drive"></i>&nbsp;
+                            Generar Google Doc
+                    </a>
+                    
                     @if($seguimientoCategorizacion->PRESENTAR_INFORMACION == 1 && $datosGenerales->ESTP_ID == 2)
                         <button hidden class="btn btn-success text-white rounded-3 heartBeat" style="border-radius: 20px;"
                             onclick="confirmarPresentacion('{{ route('presentar.info') }}')">Presentar<br>información
