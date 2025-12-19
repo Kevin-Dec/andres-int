@@ -415,7 +415,7 @@
                     @endif &nbsp;&nbsp;
 
 
-                    <a   href="{{ route('reporte.pdf')}}" class="btn text-white heartBeat"  target="_blank" style="padding-bottom: 10px;border-radius:20px;background-color: #030F4F; display:none" >
+                    <a   href="{{ route('reporte.pdf')}}" class="btn text-white heartBeat"  target="_blank" style="padding-bottom: 10px;border-radius:20px;background-color: #030F4F;" >
                         <i class="fas fa-file-pdf"></i>&nbsp;
                         Descargar Reporte
                     </a>
