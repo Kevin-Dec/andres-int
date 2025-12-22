@@ -58,7 +58,8 @@ use App\Http\Controllers\VentanillaController;
 use App\Http\Controllers\GoogleController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\CategorizacionController;
-
+use App\Http\Controllers\AdminDsh;
+use App\Http\Controllers\AdminDsh\DshPtarController;
 /*
 |--------------------------------------------------------------------------
 | Web Routes
@@ -69,6 +70,103 @@ use App\Http\Controllers\CategorizacionController;
 | contains the "web" middleware group. Now create something great!
 |
  */
+
+// GRUPO: ADMINISTRACIÓN MODULO DSH (Agua/PTAR)
+// GRUPO: ADMINISTRACIÓN MODULO DSH
+Route::group(['prefix' => 'admin-dsh', 'middleware' => ['auth', 'admin-dsh', 'dobleFactor']], function () {
+
+    // 0. Dashboard Principal
+    Route::get('/', [App\Http\Controllers\AdminDsh\DshDashboardController::class, 'index'])
+        ->name('admin.dsh.dashboard');
+
+    // 1. INVENTARIO DE PLANTAS (PTAR)
+    Route::get('/inventario-ptars', [App\Http\Controllers\AdminDsh\DshPtarController::class, 'index'])
+        ->name('admin.dsh.ptar.index');
+
+    // ▼▼▼ AGREGA ESTA RUTA QUE ES LA QUE TE FALTA ▼▼▼
+    Route::post('/inventario-ptars/importar', [App\Http\Controllers\AdminDsh\DshPtarController::class, 'importarCsv'])
+        ->name('admin.dsh.ptar.importar');
+    // ▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲
+
+    // 2. VALIDACIÓN DE PROGRAMACIONES
+    Route::get('/validacion-programacion', [App\Http\Controllers\AdminDsh\DshRevisionController::class, 'index'])
+        ->name('admin.dsh.programacion.index');
+    
+    Route::get('/validacion-programacion/{id}', [App\Http\Controllers\AdminDsh\DshRevisionController::class, 'show'])
+        ->name('admin.dsh.revision.show');
+        
+    Route::post('/validacion-programacion/{id}/update', [App\Http\Controllers\AdminDsh\DshRevisionController::class, 'updateEstado'])
+        ->name('admin.dsh.revision.update');
+
+    // 3. VALIDACIÓN DE ANÁLISIS
+    Route::get('/validacion-analisis', [App\Http\Controllers\AdminDsh\DshAnalisisController::class, 'index'])
+        ->name('admin.dsh.analisis.index');
+    
+        Route::get('/admin/dsh/api/buscar-titulares', [DshPtarController::class, 'buscarTitulares'])
+    ->name('admin.dsh.api.titulares');
+
+    Route::get('/api/buscar-proyectos', [DshPtarController::class, 'buscarProyectosPorNit'])
+        ->name('admin.dsh.api.proyectos');
+
+    
+        
+
+        
+
+
+    // 4. CATÁLOGOS
+    Route::group(['prefix' => 'catalogos'], function () {
+        Route::get('/', [App\Http\Controllers\AdminDsh\DshCatalogosController::class, 'index'])->name('admin.dsh.catalogos.index');
+        Route::get('/laboratorios', [App\Http\Controllers\AdminDsh\DshCatalogosController::class, 'indexLaboratorios'])->name('admin.dsh.catalogos.laboratorios');
+        Route::post('/laboratorios', [App\Http\Controllers\AdminDsh\DshCatalogosController::class, 'storeLaboratorio'])->name('admin.dsh.catalogos.laboratorios.store');
+        Route::put('/laboratorios/{id}', [App\Http\Controllers\AdminDsh\DshCatalogosController::class, 'updateLaboratorio'])->name('admin.dsh.catalogos.laboratorios.update');
+        Route::get('/parametros', [App\Http\Controllers\AdminDsh\DshCatalogosController::class, 'indexParametros'])->name('admin.dsh.catalogos.parametros');
+        Route::get('/unidades', [App\Http\Controllers\AdminDsh\DshCatalogosController::class, 'indexUnidades'])->name('admin.dsh.catalogos.unidades');
+        Route::post('/parametros', [App\Http\Controllers\AdminDsh\DshCatalogosController::class, 'storeParametro'])
+        ->name('admin.dsh.catalogos.parametros.store');
+        Route::put('/parametros/{id}', [App\Http\Controllers\AdminDsh\DshCatalogosController::class, 'updateParametro'])
+        ->name('admin.dsh.catalogos.parametros.update');
+
+        Route::post('/parametros/config/agregar', [App\Http\Controllers\AdminDsh\DshCatalogosController::class, 'storeConfig'])
+        ->name('admin.dsh.catalogos.config.store');
+        
+        Route::delete('/parametros/config/{id}', [App\Http\Controllers\AdminDsh\DshCatalogosController::class, 'destroyConfig'])
+        ->name('admin.dsh.catalogos.config.destroy');
+        // RUTAS PARA UNIDADES (AGREGAR ESTAS DOS)
+    Route::post('/unidades', [App\Http\Controllers\AdminDsh\DshCatalogosController::class, 'storeUnidad'])
+        ->name('admin.dsh.catalogos.unidades.store');
+
+    Route::put('/unidades/{id}', [App\Http\Controllers\AdminDsh\DshCatalogosController::class, 'updateUnidad'])
+        ->name('admin.dsh.catalogos.unidades.update');
+    });
+        Route::get('/ptar/{id}', [DshPtarController::class, 'show'])->name('admin.dsh.ptar.show');
+
+   // --- RUTAS DE MANTENIMIENTO (CRUD) ---
+   
+  // 1. Crear (Formulario y Guardar)
+  Route::get('/ptar/crear/nuevo', [DshPtarController::class, 'create'])
+      ->name('admin.dsh.ptar.create'); // <--- Corregido
+
+  Route::post('/ptar/guardar', [DshPtarController::class, 'store'])
+      ->name('admin.dsh.ptar.store');  // <--- Corregido
+
+  // 2. Editar (Formulario y Actualizar)
+  Route::get('/ptar/{id}/editar', [DshPtarController::class, 'edit'])
+      ->name('admin.dsh.ptar.edit');   // <--- AQUÍ ESTABA EL ERROR
+
+  Route::put('/ptar/{id}', [DshPtarController::class, 'update'])
+      ->name('admin.dsh.ptar.update'); // <--- Corregido
+
+  // 3. Eliminar (Soft Delete)
+  Route::delete('/ptar/{id}', [DshPtarController::class, 'destroy'])
+      ->name('admin.dsh.ptar.destroy');// <--- Corregido
+
+      // Ruta para imprimir ficha
+Route::get('/ptar/{id}/imprimir', [DshPtarController::class, 'imprimirFicha'])
+    ->name('admin.dsh.ptar.print');
+});
+
+
 route::group(['middleware' => ['auth','admin','dobleFactor']], function () {
     Route::get('/dashboard', [inicioCont::class, 'index'])->name('inicio');
     // ¡NUEVA RUTA PARA NUESTRO PANEL DE CONTROL!
@@ -286,7 +384,7 @@ route::group(['prefix'=> 'administrar','middleware' => ['auth','admin' , 'dobleF
        Route::get('/proyecto/ventanilla/buscar/categorizacion/verificacion/proyectos/{palabra?}', [VentanillaController::class, 'buscarCategorizacionProyectos'])->name('buscar-ventanilla-categorizacion-proyectos');
        Route::get('documentos/categorizacion/proyecto/aprobar/ingreso/documentacion', [VentanillaController::class, 'notificarAprobacionIngresoDocumentos'])->name('notificar.aprobacion-proyecto');
         //  AÑADE ESTA NUEVA RUTA 
-        Route::post('documentos/categorizacion/proyecto/aceptar-y-asignar', [VentanillaController::class, 'AsignarIdentificador'])->name('categorizacion.aceptar-asignar');
+       Route::post('documentos/categorizacion/proyecto/aceptar-y-asignar', [VentanillaController::class, 'AsignarIdentificador'])->name('categorizacion.aceptar-asignar');
     
        Route::post('documentos/categorizacion/proyecto/rechazar', [VentanillaController::class, 'notificarRechazoProyecto'])->name('notificar.rechazo-proyecto');
 
