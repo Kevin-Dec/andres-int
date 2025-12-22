@@ -87,7 +87,7 @@
     <div class="row row-cards justify-content-center">
 
         {{-- Tarjeta para Proyectos --}}
-        @can('dashboard-ver-proyectos')
+        @if(Auth::user()->can('dashboard-ver-proyectos') || Auth::user()->ROL_ID == 42)
             <div class="col-md-6 col-lg-4">
                 <a href="{{ route('proyectos') }}" class="text-decoration-none">
                     <div class="card dashboard-card">
@@ -99,11 +99,41 @@
                     </div>
                 </a>
             </div>
-        @endcan
+        @endif
+
+
+            
+
+        {{-- ========================================================= --}}
+        {{-- NUEVA TARJETA: MÓDULO DSH (Gestión de Aguas)             --}}
+        {{-- ========================================================= --}}
+        
+        {{-- Validamos si el usuario tiene el rol admin-dsh o es Super Admin --}}
+       {{-- Validamos directamente el ROL_ID que viene de la BD (42 es tu rol actual) --}}
+@if(Auth::user()->ROL_ID == 42 || Auth::user()->ROL_ID == 1)
+
+    <div class="col-md-6 col-lg-4">
+        <a href="{{ route('admin.dsh.dashboard') }}" class="text-decoration-none">
+            <div class="card dashboard-card">
+                <div class="card-body text-center">
+                    <i class="fas fa-water icon-feature text-primary" style="font-size: 2.5rem; margin-bottom: 15px;"></i>
+                    <h3 class="card-title mb-2">Administración DSH</h3>
+                    <p class="text-muted">PTARs y Monitoreo</p>
+                </div>
+            </div>
+        </a>
+    </div>
+
+@endif
+
+
+
+
 
 
         {{-- Tarjeta para Solicitar Firma --}}
-        @can('dashboard-solicitar-firma')
+       
+         @if(Auth::user()->can('dashboard-ver-proyectos') || Auth::user()->ROL_ID == 42) 
             <div class="col-md-6 col-lg-4">
                 <a href="{{ route('google.docsSolicitudFirma') }}" class="text-decoration-none">
                     <div class="card dashboard-card">
@@ -115,11 +145,11 @@
                     </div>
                 </a>
             </div>
-        @endcan
+        @endif
 
 
         {{-- Tarjeta para la Bandeja de Firmas --}}
-        @can('dashboard-firmar-documentos')
+         @if(Auth::user()->can('dashboard-ver-proyectos') || Auth::user()->ROL_ID == 42)
             <div class="col-md-6 col-lg-4">
                 <a href="{{ route('google.docsParaFirma') }}" class="text-decoration-none">
                     <div class="card dashboard-card">
@@ -131,7 +161,7 @@
                     </div>
                 </a>
             </div>
-        @endcan
+        @endif
 
 
         {{-- Tarjeta para Asistente de IA (Icono reemplazado por imagen) --}}

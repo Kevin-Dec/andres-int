@@ -23,6 +23,9 @@ class Kernel extends HttpKernel
         \Illuminate\Foundation\Http\Middleware\ConvertEmptyStringsToNull::class,
     ];
 
+
+    
+
     /**
      * The application's route middleware groups.
      *
@@ -66,5 +69,8 @@ class Kernel extends HttpKernel
         'throttle' => \Illuminate\Routing\Middleware\ThrottleRequests::class,
         'verified' => \Illuminate\Auth\Middleware\EnsureEmailIsVerified::class,
         'dobleFactor' => \App\Http\Middleware\dobleFactorAuth::class,
+        
+        
+        'admin-dsh' => \App\Http\Middleware\AdminDshMiddleware::class,
     ];
 }
