@@ -356,7 +356,7 @@ class VentanillaController extends Controller
             $categorizacion->generarDocumentacion($idProyecto,$categoriaGuardar,5);
 
         } else {
-            //Generar NFA para el proyecto aprobado
+            //Generar NFA para el proyecto aprobado.
             DB::beginTransaction();
             DB::statement('CALL sea.asignar_identificador_proyecto(?)', [$idProyecto]);
             DB::commit();
@@ -385,7 +385,7 @@ class VentanillaController extends Controller
         $TemplateHtml = histoActividadController::GetTemplateEmail(3)->FORC_FORMATO;
         $TemplateHtml = str_replace(["#CUERPO_EMAIL","#NOTA_CONFIDENCIAL"],[$TemplateCuerpo, $templateConfidencialNote], $TemplateHtml);
         //EnviarCorreo($usuario->USUA_LOGIN,$Asunto, $TemplateHtml); //temporalmente se deja de enviar correo de confirmación al aprobar proyecto al usuario final
-        //EnviarCorreo($usuarioVerifico->USUA_LOGIN,$Asunto, $TemplateHtml);
+        EnviarCorreo($usuarioVerifico->USUA_LOGIN,$Asunto, $TemplateHtml);
 
     }
 
