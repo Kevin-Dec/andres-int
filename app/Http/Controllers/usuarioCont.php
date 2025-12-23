@@ -19,6 +19,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Auth;
 use App\Providers\RouteServiceProvider;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Http;
 
 class usuarioCont extends Controller {
 
@@ -287,8 +288,18 @@ class usuarioCont extends Controller {
         $dispositivoAcceso = $_SERVER['HTTP_USER_AGENT'];
 
         //obtener ip_publica
-        $ip = file_get_contents('http://checkip.amazonaws.com/');
-
+        
+        try {
+                // Intentar obtener la IP con un tiempo de espera corto (ej. 3 segundos)
+                $response = Http::timeout(3)->get('http://checkip.amazonaws.com/');
+                $ip = $response->successful() ? $response->body() : '127.0.0.1';
+            } catch (\Exception $e) {
+                // Si falla (sin internet), usar una IP por defecto
+                $ip = '127.0.0.1';
+            }
+       
+       
+        
 
 
         $Template = histoActividadController::GetTemplateEmail(59);

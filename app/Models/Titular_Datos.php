@@ -15,11 +15,11 @@ class Titular_Datos extends Model
 
     // Relación con el tipo
     // Asumo que tu otro modelo se llama 'Tipo_Titular_Datos'
-    public function tipo() 
-    {
-        return $this->belongsTo(Tipo_Titular_Datos::class, 'TITDA_ID', 'TITDA_ID');
-    }
-
+   public function tipo_titular_datos() 
+{
+    // Aquí se conecta con el modelo que acabas de enviar
+    return $this->belongsTo(Tipo_Titular_Datos::class, 'TITDA_ID', 'TITDA_ID');
+}
     // Accessor para usar $dato->nombre_completo en el PDF
     public function getNombreCompletoAttribute()
     {
