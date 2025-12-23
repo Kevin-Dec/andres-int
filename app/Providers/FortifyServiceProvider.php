@@ -26,6 +26,7 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use App\Mail\SendMailMailable;
 use App\Http\Controllers\usuarioCont;
+use Illuminate\Support\Facades\Http;
 
 class FortifyServiceProvider extends ServiceProvider {
     /**
@@ -63,7 +64,14 @@ class FortifyServiceProvider extends ServiceProvider {
             Log::info($deviceToken);
 
             //calculamos ip_publica
-            $ip_publica = file_get_contents('http://checkip.amazonaws.com/');
+           try {
+                // Intentar obtener la IP con un tiempo de espera corto (ej. 3 segundos)
+                $response = Http::timeout(3)->get('http://checkip.amazonaws.com/');
+                $ip_publica = $response->successful() ? $response->body() : '127.0.0.1';
+            } catch (\Exception $e) {
+                // Si falla (sin internet), usar una IP por defecto
+                $ip_publica = '127.0.0.1';
+            }
 
             if ($usuario && $usuario->USUA_ACTIVO == 1 && Hash::check($request->password, $usuario->USUA_PASS)) {
 
