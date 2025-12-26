@@ -108,11 +108,16 @@ Route::group(['prefix' => 'admin-dsh', 'middleware' => ['auth', 'admin-dsh', 'do
     Route::get('/api/buscar-proyectos', [DshPtarController::class, 'buscarProyectosPorNit'])
         ->name('admin.dsh.api.proyectos');
 
-    
-        
+    // 1. Ruta para la VISTA de la bandeja de entrada de solicitudes de vinculación
+    Route::get('/solicitudes-vinculacion', [DshPtarController::class, 'solicitudesPendientes'])
+        ->name('admin.dsh.ptar.solicitudes');
 
-        
+    // 2. Ruta para el FORMULARIO que procesa la aprobación/rechazo
+    Route::post('/procesar-vinculacion', [DshPtarController::class, 'procesarSolicitudPtar'])
+        ->name('admin.dsh.ptar.procesar');
 
+    Route::get('titular-detalle/{id}', [\App\Http\Controllers\titularCont::class, 'detalle'])
+        ->name('admin.dsh.titular.detalle');    
 
     // 4. CATÁLOGOS
     Route::group(['prefix' => 'catalogos'], function () {
