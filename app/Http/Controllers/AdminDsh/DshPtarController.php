@@ -10,6 +10,8 @@ use App\Models\Ptar; // Tu modelo Eloquent
 use Barryvdh\DomPDF\Facade\Pdf; // Para el PDF
 use Illuminate\Http\JsonResponse;
 use App\Models\Proyecto;
+use App\Models\DshVinculacionHistorial;
+
 
 class DshPtarController extends Controller
 {
@@ -598,6 +600,85 @@ public function buscarProyectosPorNit(Request $request)
     return response()->json($proyectos);
 }
 
+
+
+
+
+
+
+ public function procesarSolicitudPtar(Request $request)
+    {
+        // 1. Validaciones
+        $request->validate([
+            'id_ptar' => 'required|exists:dsh_ptars,id_ptar',
+            'accion'  => 'required|in:APROBAR,RECHAZAR',
+            'motivo_rechazo' => 'required_if:accion,RECHAZAR|nullable|string|max:500'
+        ]);
+
+        $ptar = Ptar::findOrFail($request->id_ptar);
+
+        // Verificamos que realmente esté pendiente para evitar doble acción
+        if ($ptar->estado_gestion != 'PENDIENTE') {
+            return back()->with('error', 'Esta solicitud ya fue procesada anteriormente.');
+        }
+
+        try {
+            DB::beginTransaction();
+
+            if ($request->accion == 'RECHAZAR') {
+                
+                // A. Guardar en historial (Notificación para el usuario)
+                DshVinculacionHistorial::create([
+                    'id_ptar'                => $ptar->id_ptar,
+                    'id_titular_solicitante' => $ptar->id_titular_gestiona,
+                    'fecha_solicitud'        => now(), // Podrías tener una columna real en dsh_ptars si quieres precisión
+                    'fecha_resolucion'       => now(),
+                    'estado_final'           => 'RECHAZADO',
+                    'observacion_rechazo'    => $request->motivo_rechazo,
+                    'visto_por_usuario'      => 0
+                ]);
+
+                // B. Liberar la Planta (Resetear)
+                $ptar->id_titular_gestiona   = null;
+                $ptar->calidad_representante = null;
+                $ptar->estado_gestion        = 'SIN_ASIGNAR';
+                $ptar->save();
+
+                $mensaje = 'Solicitud rechazada. La planta ha sido liberada.';
+
+            } elseif ($request->accion == 'APROBAR') {
+                
+                // A. Aprobar la vinculación
+                $ptar->estado_gestion = 'APROBADO';
+                $ptar->save();
+
+                // Opcional: Aquí podrías enviar un correo de bienvenida/confirmación
+                
+                $mensaje = 'Solicitud aprobada correctamente. El usuario ya tiene acceso.';
+            }
+
+            DB::commit();
+            return back()->with('success', $mensaje);
+
+        } catch (\Exception $e) {
+            DB::rollBack();
+            return back()->with('error', 'Error al procesar: ' . $e->getMessage());
+        }
+    }
+
+
+     public function solicitudesPendientes()
+    {
+        // Usamos Eloquent con with() para cargar las relaciones de forma eficiente.
+        // gestor: Es el titular que está solicitando el acceso.
+        // titularLegal: Es el dueño real de la planta (si ya está registrado).
+        $solicitudes = Ptar::with(['gestor', 'titularLegal']) 
+                        ->where('estado_gestion', 'PENDIENTE')
+                        ->orderBy('id_ptar', 'desc')
+                        ->paginate(20);
+
+        return view('admin-dsh.ptar.solicitudes', compact('solicitudes'));
+    }
 
 
 }
