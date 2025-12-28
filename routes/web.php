@@ -75,6 +75,34 @@ use App\Http\Controllers\AdminDsh\DshPtarController;
 // GRUPO: ADMINISTRACIÓN MODULO DSH
 Route::group(['prefix' => 'admin-dsh', 'middleware' => ['auth', 'admin-dsh', 'dobleFactor']], function () {
 
+   
+   // ... (Rutas de Inventario PTAR) ...
+
+    // 2. MESA DE CONTROL Y REVISIÓN DE PROGRAMACIONES
+    Route::controller(App\Http\Controllers\AdminDsh\DshRevisionController::class)->group(function() {
+        
+        // Bandeja de entrada (Listado general opcional si quieres ver historial)
+        Route::get('/revision-programacion', 'index')
+            ->name('admin.dsh.programacion.index');
+            
+        // Pantalla de Revisión (Split Screen: PDF + Auditoría)
+        Route::get('/revision-programacion/{id}', 'show')
+            ->name('admin.dsh.revision.show');
+            
+        // Acción de Guardar Dictamen (Aprobar/Observar)
+        Route::post('/revision-programacion/{id}', 'updateEstado')
+            ->name('admin.dsh.revision.update');
+
+         // Ruta para el PDF del Cronograma
+    Route::get('/revision-programacion/{id}/pdf', 'imprimirCronograma')
+        ->name('admin.dsh.revision.pdf');    
+    });
+
+    
+
+    // NOTA: Para el PDF (iframe), usamos la ruta de impresión que ya tenías en DshPtarController:
+    // Route::get('/ptar/{id}/imprimir', ...)->name('admin.dsh.ptar.print');
+   
     // 0. Dashboard Principal
     Route::get('/', [App\Http\Controllers\AdminDsh\DshDashboardController::class, 'index'])
         ->name('admin.dsh.dashboard');

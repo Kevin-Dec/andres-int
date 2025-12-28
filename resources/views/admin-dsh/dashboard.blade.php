@@ -1,4 +1,4 @@
-@extends('layouts.template') {{-- CORRECCIÓN: El nombre de tu plantilla es 'template' --}}
+@extends('layouts.template')
 
 @section('pretittle', 'Administración')
 @section('tittle', 'Módulo de Aguas Residuales (DSH)')
@@ -24,7 +24,7 @@
             </a>
         </div>
 
-        {{-- OPCIÓN 2: Solicitudes de Vinculación (¡NUEVO!) --}}
+        {{-- OPCIÓN 2: Solicitudes de Vinculación --}}
         <div class="col-sm-6 col-lg-3">
             <a href="{{ route('admin.dsh.ptar.solicitudes') }}" class="card card-link card-link-pop text-decoration-none h-100">
                 <div class="card-body text-center">
@@ -32,7 +32,7 @@
                         <span class="avatar avatar-xl rounded bg-primary-lt">
                             <i class="fas fa-user-plus fs-2"></i>
                         </span>
-                        @if(isset($stats['pendientes_vinculacion']) && $stats['pendientes_vinculacion'] > 0)
+                        @if($stats['pendientes_vinculacion'] > 0)
                             <span class="badge bg-red badge-notification">{{ $stats['pendientes_vinculacion'] }}</span>
                         @endif
                     </div>
@@ -44,13 +44,14 @@
 
         {{-- OPCIÓN 3: Validación Programación --}}
         <div class="col-sm-6 col-lg-3">
+            {{-- Apunta al index de revisión que definimos en las rutas --}}
             <a href="{{ route('admin.dsh.programacion.index') }}" class="card card-link card-link-pop text-decoration-none h-100">
                 <div class="card-body text-center">
                     <div class="mb-3">
                         <span class="avatar avatar-xl rounded bg-warning-lt">
                             <i class="fas fa-calendar-check fs-2"></i>
                         </span>
-                        @if(isset($stats['pendientes_programacion']) && $stats['pendientes_programacion'] > 0)
+                        @if($stats['pendientes_programacion'] > 0)
                             <span class="badge bg-red badge-notification">{{ $stats['pendientes_programacion'] }}</span>
                         @endif
                     </div>
@@ -108,7 +109,7 @@
             <div class="card">
                 <div class="card-header">
                     <h3 class="card-title">Bandeja de Programaciones Pendientes</h3>
-                    @if(isset($stats['pendientes_programacion']) && $stats['pendientes_programacion'] > 0)
+                    @if($stats['pendientes_programacion'] > 0)
                         <div class="ms-auto">
                             <span class="badge bg-warning text-dark">{{ $stats['pendientes_programacion'] }} pendientes</span>
                         </div>
@@ -120,14 +121,22 @@
                             @forelse($pendientesProgramacion as $prog)
                                 <tr>
                                     <td>
+                                        {{-- Nombre de la PTAR y Año --}}
                                         <div><strong>{{ $prog->ptar->nombre_ptar }} ({{ $prog->anio }})</strong></div>
-                                        <div class="text-muted small">{{ $prog->ptar->titular->TITU_NOMBRE ?? 'Titular no asignado' }}</div>
+                                        {{-- Nombre del Titular --}}
+                                        <div class="text-muted small">
+                                            {{ $prog->ptar->titular->TITU_NOMBRE ?? 'Titular no asignado' }}
+                                        </div>
                                     </td>
                                     <td class="text-muted">
-                                        Presentado: {{ \Carbon\Carbon::parse($prog->fecha_presentacion)->diffForHumans() }}
+                                        {{-- Tiempo relativo (ej. hace 2 horas) --}}
+                                        Enviado: {{ \Carbon\Carbon::parse($prog->fecha_presentacion)->diffForHumans() }}
                                     </td>
                                     <td class="text-end">
-                                        <a href="{{ route('admin.dsh.revision.show', $prog->id_programacion) }}" class="btn btn-primary btn-sm">Revisar</a>
+                                        {{-- Botón para ir a la Revisión Específica --}}
+                                        <a href="{{ route('admin.dsh.revision.show', $prog->id_programacion) }}" class="btn btn-primary btn-sm">
+                                            Revisar
+                                        </a>
                                     </td>
                                 </tr>
                             @empty
@@ -141,6 +150,7 @@
                         </tbody>
                     </table>
                 </div>
+                {{-- Paginación --}}
                 @if($pendientesProgramacion->hasPages())
                     <div class="card-footer d-flex align-items-center">
                         {{ $pendientesProgramacion->links() }}
