@@ -15,7 +15,7 @@
 
             <div class="card-body">
 
-                <h1 class="mt-1">Sistema de evaluación ambiental</h1>
+                <h1 class="mt-1">Sistema de evaluación ambiental.</h1>
 
                 <div class="text-center mb-2">
                     <div class="d-flex aling-items-center">

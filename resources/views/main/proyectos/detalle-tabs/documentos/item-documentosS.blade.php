@@ -6,9 +6,11 @@
                 <div class="col-12">
                     <div class="row">
 
-                            @if ($item->FIRMA_ELECTRONICA == 1)
+                           @if ($item->FIRMA_ELECTRONICA == 1)
                                 <div class="alert alert-info" role="alert">
-                                    <strong>Documento firmado digitalmente (FEC)</strong><img src="https://documentos-varios.s3.amazonaws.com/sea/firmaDigital.png" width="40" height="40">
+                                    <strong>Documento firmado digitalmente (FEC)</strong>
+                                    {{-- Icono de firma (tamaño aumentado a 30px para igualar la imagen anterior) --}}
+                                    <i class="fas fa-file-signature" style="font-size: 30px; margin-left: 10px;"></i>
                                 </div>
                             @endif
 
@@ -137,6 +139,16 @@
                     <div class="col-auto p-2 bd-highlight">
                         <a target="_blank" href="{{ VerDocumento($item->DOCU_ADJUNTO, $item->DOCU_MIGRADO, $item->EVAL_ID, $item->tipo) }}" class="btn btn-outline-secondary"> <i class="text-secundary fas fa-download"></i> &nbsp; Descargar </a>
                     </div>
+
+
+                    {{-- BOTÓN ACUSES DE RECIBO / HISTORIAL --}}
+                        <div class="col-auto p-2 bd-highlight">
+                            <button class="btn btn-info text-white" type="button"
+                                onclick="MakeRequestData('{{ route('documentos.historial-visualizacion', [$item->DOCU_ID]) }}', '#modal-content', true, '#modal-used')">
+                                <i class="fas fa-eye"></i> &nbsp; Acuses de Recibo
+                            </button>
+                        </div>
+
 
                         @if (in_array(24, Session::get('privilegios')))
                         <div class="col-auto p-2 bd-highlight">

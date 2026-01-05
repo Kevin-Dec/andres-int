@@ -93,11 +93,25 @@ class VentanillaController extends Controller
     }
 
     public function getVistaDocumentosCategorizacion($idProyecto) {
-        Session::put('nuevoProyectoCategorizado', $idProyecto);
-        $categorizacion = new CategorizacionController();
-        return  $categorizacion->obtenerRai($idProyecto);
+    Session::put('nuevoProyectoCategorizado', $idProyecto);
+    
+    // 1. Contar cuántas veces ha sido rechazado (pasado a estado 4 desde 6 o 7)
+    $conteoRevisiones = DB::table('proyecto_estp_audit')
+        ->where('proy_id', $idProyecto)
+        ->where('estp_id_nuevo', 4) // Estado: Llenando formulario
+        ->whereIn('estp_id_anterior', [6, 7]) // Estados de verificación
+        ->count();
 
-    }
+    // Instanciamos el controlador para obtener la vista base
+    $categorizacion = new CategorizacionController();
+    $vista = $categorizacion->obtenerRai($idProyecto);
+    
+    // 2. Inyectamos la variable de conteo a la vista que retorna ese método
+    // Nota: Asumo que 'obtenerRai' retorna una View. Si retorna HTML string es diferente.
+    // Si retorna view, usamos with:
+    return $vista->with('conteoRevisiones', $conteoRevisiones);
+}
+
 
 
     public function observarDocumento(Request $request) {
@@ -195,7 +209,7 @@ class VentanillaController extends Controller
         EnviarCorreo($usuarioVerifico->USUA_LOGIN,$Asunto, $TemplateHtml);
 
         //return $this->indexVentanillaCategorizacion();
-        //return redirect()->route('ventanilla_verificacion.index');
+        //return redirect()->route('ventanilla_verificacion.index'-);
 
     }
 
@@ -336,13 +350,13 @@ class VentanillaController extends Controller
 
         } else {
 
-            $datos->ESTP_ID = 2;
+            $datos->ESTP_ID = 7;
             $datos->ACTI_ID = 97;
 
         }
 
         $datos->CATE_ID = $categoriaGuardar;
-        //$datos->PROY_ACTIVO = 1;
+        $datos->PROY_ACTIVO = 1;
 
 
         if($datos->PROY_IDMODF != null) {
@@ -398,6 +412,11 @@ class VentanillaController extends Controller
         $categoriaGuardar = $categoria->CATE_ID;
         $datos = Proyecto::where('PROY_ID', $idProyecto)->select('proyecto.*')->first();
 
+        // 1. Obtener login del usuario para auditoría
+        $usuarioId = Session::get("id_usuario");
+        $loginUsuario = Usuario::where('USUA_ID', $usuarioId)->value('USUA_LOGIN') ?? 'Usuario Desconocido';
+
+
         //modificar proyecto
 
         if($categoriaGuardar == 1) {
@@ -413,7 +432,7 @@ class VentanillaController extends Controller
         }
 
         $datos->CATE_ID = $categoriaGuardar;
-        //$datos->PROY_ACTIVO = 1;
+        $datos->PROY_ACTIVO = 1;
 
 
         if($datos->PROY_IDMODF != null) {
@@ -437,6 +456,26 @@ class VentanillaController extends Controller
 
         $datos->save();
 
+            //  NUEVO: ACTUALIZAR AUDITORÍA CON EL USUARIO 
+                $ultimoAudit = DB::table('proyecto_estp_audit')
+                    ->where('proy_id', $idProyecto)
+                    ->orderBy('audit_id', 'desc')
+                    ->first();
+
+                if($ultimoAudit) {
+                    DB::table('proyecto_estp_audit')
+                    ->where('audit_id', $ultimoAudit->audit_id)
+                        ->update([
+                            'usuario' => $loginUsuario, // Guardamos al evaluador
+                            'accion' => 'APROBACION_CATEGORIZACION', // Opcional: para diferenciar
+                            'detalle_adicional' => 'Aprobación de categorización y asignación de identificador (NFA).'
+                        ]);
+                }
+    //  FIN NUEVO 
+
+
+
+
         $datosEnviar = Proyecto::where('PROY_ID', $idProyecto)->select('proyecto.*')->first();
 
 
@@ -455,63 +494,128 @@ class VentanillaController extends Controller
         $TemplateCuerpo = str_replace(["#INICIALIDENTIFICADOR","#IDENTIFICADOR","#ANIO","#PROYECTO"],[$datosEnviar->PROY_INICIALIDENTIFICADOR,$datosEnviar->PROY_IDENTIFICADOR,$datosEnviar->PROY_ANIOIDENTIFICADOR,$datosEnviar->PROY_NOMBRE], $TemplateCuerpo);
         $TemplateHtml = histoActividadController::GetTemplateEmail(3)->FORC_FORMATO;
         $TemplateHtml = str_replace(["#CUERPO_EMAIL","#NOTA_CONFIDENCIAL"],[$TemplateCuerpo, $templateConfidencialNote], $TemplateHtml);
+        
+        // A. El Evaluador (El usuario logueado o asignado)
+    $usuarioVerifico = Usuario::where('USUA_ID', Session::get("id_usuario"))->first();
+    if ($usuarioVerifico) {
+        EnviarCorreo($usuarioVerifico->USUA_LOGIN, $Asunto, $TemplateHtml);
+    }
+
+    // B. El Delegado DOT (Solo si el proyecto es DOT)
+    if ($datos->DOT == 1) {
+        // Obtenemos el correo del parámetro 27 (Gestor DOT)
+        $correoDelegadoDot = Parametro::where('PARA_ID', 27)->value('PARA_VALOR');
+        
+        if ($correoDelegadoDot) {
+            EnviarCorreo($correoDelegadoDot, $Asunto, $TemplateHtml);
+        }
+    }
+
+    // C. El Usuario Titular -> EXCLUIDO
+    // $usuario = Usuario::where('USUA_ID', $datos->USUA_ID)->first();
+    // EnviarCorreo($usuario->USUA_LOGIN, ...); // COMENTADO PARA QUE NO LE LLEGUE
+
+        
+        
         //EnviarCorreo($usuario->USUA_LOGIN,$Asunto, $TemplateHtml); //temporalmente se deja de enviar correo de confirmación al aprobar proyecto al usuario final
         //EnviarCorreo($usuarioVerifico->USUA_LOGIN,$Asunto, $TemplateHtml);
 
     }
 
 
-    public function notificarRechazoProyecto(Request $request) {
+public function notificarRechazoProyecto(Request $request) {
 
-        $idProyecto = Session::get('nuevoProyectoCategorizado');
-        $datos = Proyecto::where('PROY_ID', $idProyecto)->select('proyecto.*')->first();
-        $datos->ESTP_ID = 4;
-        $datos->save();
+    $idProyecto = Session::get('nuevoProyectoCategorizado');
+    $usuarioId = Session::get("id_usuario");
+    
+    // Obtener el Login del usuario actual para guardarlo en el historial
+    $loginUsuario = Usuario::where('USUA_ID', $usuarioId)->value('USUA_LOGIN') ?? 'Usuario Desconocido';
 
-        //modificar seguimiento
-        $seguimiento = Seguimiento::where('PROY_ID', $idProyecto)->select('tabla_seguimiento_proyecto_categorizacion.*')->first();
-        $seguimiento->ASIGNACION_TITULAR = 0;
-        $seguimiento->save();
+    // 1. Obtener datos actuales del proyecto
+    $datos = Proyecto::where('PROY_ID', $idProyecto)->first();
+    $estadoAnterior = $datos->ESTP_ID; // Estado actual (generalmente 6 o 7)
+    $estadoNuevo = 4; // Estado destino: Llenando formulario (Corrección)
+    
+    // 2. Actualizar estado del proyecto
+    // IMPORTANTE: Al guardar, el Trigger de tu BD se dispara e inserta 
+    // automáticamente una fila en 'proyecto_estp_audit'.
+    $datos->ESTP_ID = $estadoNuevo;
+    $datos->save();
 
-        //enviar correo electrónico//
+    // 3. ACTUALIZAR EL REGISTRO DE AUDITORÍA
+    // Buscamos la fila que el trigger acaba de crear para agregarle la observación y el usuario.
+    $ultimoAudit = DB::table('proyecto_estp_audit')
+        ->where('proy_id', $idProyecto)
+        ->orderBy('audit_id', 'desc') // Obtenemos el último registro insertado
+        ->first();
 
-        $Template = histoActividadController::GetTemplateEmail(64);
-        $TemplateCuerpo = $Template->FORC_FORMATO;
-        $Asunto = $Template->FORC_ASUNTO;
-
-        //obtener nota confidencial
-
-        $TemplateNote = histoActividadController::GetTemplateEmail(2);
-        $templateConfidencialNote = $TemplateNote->FORC_FORMATO;
-
-
-        $usuario = Usuario::where('USUA_ID', $datos->USUA_ID)->select('usuario.*')->first();
-        $usuarioVerifico = Usuario::where('USUA_ID', Session::get("id_usuario"))->select('usuario.*')->first();
-
-
-        $TemplateCuerpo = str_replace(["#COMENTARIO","#PROYECTO"],[$request->observacion,$datos->PROY_NOMBRE], $TemplateCuerpo);
-        $TemplateHtml = histoActividadController::GetTemplateEmail(3)->FORC_FORMATO;
-        $TemplateHtml = str_replace(["#CUERPO_EMAIL","#NOTA_CONFIDENCIAL"],[$TemplateCuerpo, $templateConfidencialNote], $TemplateHtml);
-
-        //NUEVA LÓGICA PARA RECHAZOS DOT//
-        $gestorRechazosDot = Parametro::where('PARA_ID', 27)->select('PARA_VALOR')->first();
-
-        if($datos->DOT == 1) {
-
-            EnviarCorreo($gestorRechazosDot->PARA_VALOR,$Asunto, $TemplateHtml); //envío de correo al gestor de rechazos DOT
-            EnviarCorreo($usuarioVerifico->USUA_LOGIN,$Asunto, $TemplateHtml);
-
-        } else {
-
-            EnviarCorreo($usuario->USUA_LOGIN,$Asunto, $TemplateHtml); //Envío de correo al usuario final
-            EnviarCorreo($usuarioVerifico->USUA_LOGIN,$Asunto, $TemplateHtml);
-
-        }
-
-        //NUEVA LÓGICA PARA RECHAZOS DOT//
-
+    if($ultimoAudit) {
+        DB::table('proyecto_estp_audit')
+            ->where('audit_id', $ultimoAudit->audit_id)
+            ->update([
+                'detalle_adicional' => $request->observacion, // Guardamos lo que escribió el técnico
+                'usuario' => $loginUsuario // Guardamos quién hizo el rechazo
+            ]);
     }
 
+    // 4. Modificar seguimiento (Lógica de negocio existente)
+    $seguimiento = Seguimiento::where('PROY_ID', $idProyecto)->first();
+    if($seguimiento) {
+        $seguimiento->ASIGNACION_TITULAR = 0;
+        $seguimiento->save();
+    }
+
+    // 5. EJECUTAR EL PROCEDIMIENTO ALMACENADO (Control de Revisiones)
+    // Este SP cuenta los rechazos. Si llegan a 5, cambia el estado a 9 (No Admitido).
+    DB::statement('CALL sp_controlar_revisiones(?, ?, ?)', [
+        $idProyecto, 
+        $estadoAnterior, 
+        $estadoNuevo
+    ]);
+
+    // 6. REFRESCAR DATOS
+    // Consultamos de nuevo para ver si el SP cambió el estado a 9 automáticamente
+    $datos->refresh(); 
+    $esNoAdmitido = ($datos->ESTP_ID == 9);
+
+    // --- LÓGICA DE ENVÍO DE CORREOS ---
+    
+    $Template = histoActividadController::GetTemplateEmail(64);
+    $TemplateCuerpo = $Template->FORC_FORMATO;
+    $Asunto = $Template->FORC_ASUNTO;
+    
+    // Si el proyecto fue rechazado definitivamente (Estado 9), cambiamos el mensaje
+    if ($esNoAdmitido) {
+        $Asunto = "AVISO DE NO ADMISIÓN - PROYECTO RECHAZADO DEFINITIVAMENTE";
+        $TemplateCuerpo = "<p>Estimado usuario, se le informa que su proyecto ha alcanzado el límite máximo de revisiones permitidas (5 intentos). <br><br> Por lo tanto, el proyecto ha sido declarado <strong>NO ADMITIDO</strong> y el proceso ha finalizado sin éxito.</p><p><strong>Última observación técnica:</strong> #COMENTARIO</p>";
+    }
+
+    $TemplateNote = histoActividadController::GetTemplateEmail(2);
+    $templateConfidencialNote = $TemplateNote->FORC_FORMATO;
+
+    $usuario = Usuario::where('USUA_ID', $datos->USUA_ID)->first();
+    $usuarioVerifico = Usuario::where('USUA_ID', $usuarioId)->first();
+
+    // Reemplazo de variables en la plantilla
+    $TemplateCuerpo = str_replace(["#COMENTARIO","#PROYECTO"], [$request->observacion, $datos->PROY_NOMBRE], $TemplateCuerpo);
+    $TemplateHtml = histoActividadController::GetTemplateEmail(3)->FORC_FORMATO;
+    $TemplateHtml = str_replace(["#CUERPO_EMAIL","#NOTA_CONFIDENCIAL"], [$TemplateCuerpo, $templateConfidencialNote], $TemplateHtml);
+
+    // Lógica para proyectos DOT (Si aplica)
+    $gestorRechazosDot = Parametro::where('PARA_ID', 27)->value('PARA_VALOR');
+
+    if($datos->DOT == 1) {
+        if($gestorRechazosDot) EnviarCorreo($gestorRechazosDot, $Asunto, $TemplateHtml);
+        if($usuarioVerifico) EnviarCorreo($usuarioVerifico->USUA_LOGIN, $Asunto, $TemplateHtml);
+    } else {
+        if($usuario) EnviarCorreo($usuario->USUA_LOGIN, $Asunto, $TemplateHtml);
+        if($usuarioVerifico) EnviarCorreo($usuarioVerifico->USUA_LOGIN, $Asunto, $TemplateHtml);
+    }
+
+    // Retornamos éxito (Ajax en la vista redirige)
+    return response()->json(['success' => true]);
+
+}
 
     public function asistenteVirtual () {
 

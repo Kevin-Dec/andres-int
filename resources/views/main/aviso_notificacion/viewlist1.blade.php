@@ -46,8 +46,36 @@
 
                 </div>
 
+
+
+                   
+    
+
+
+
+
                 <div class="col-xl-3 col-md-12 cols-sm-12 mt-3">
-                    <a class="btn colorSea"  href="{{ DocMigrado($Noty->ADJUNTO, $Noty->migrado) }}" target="_blank"><i class="fas fa-cloud-download-alt text-white"></i></a>
+                            
+                
+                    {{-- INICIO CORRECCIÓN TRY-CATCH --}}
+                        @php
+                            $urlDescarga = '#';
+                            try {
+                                // Intentamos obtener la URL real (funcionará en Producción)
+                                $urlDescarga = DocMigrado($Noty->ADJUNTO, $Noty->migrado);
+                            } catch (\Throwable $e) {
+                                // Si falla (en Desarrollo), ponemos un enlace vacío para que no rompa la página
+                                $urlDescarga = 'javascript:void(0)'; 
+                            }
+                        @endphp
+
+                        <a class="btn colorSea" href="{{ $urlDescarga }}" target="_blank">
+                            <i class="fas fa-cloud-download-alt text-white"></i>
+                        </a>
+                    {{-- FIN CORRECCIÓN --}}
+
+
+
                     <button class="btn btn-white" onclick="MakeRequestData('{{route('aviso_noti.modal', [$Noty->PROY_ID, 2, $Noty->USUA_ID, $Contador])}}', '#modal-content', true, '#modal-used' )"><i class="fas fa-search"></i></button>
                     <button class="btn btn-success" onclick="MakeRequestData('{{route('aviso_noti.modal', [$Noty->PROY_ID, 1, $Noty->USUA_ID, $Contador])}}', '#modal-content', true, '#modal-used')"><i class="fas fa-thumbs-up"></i></i></button>
                 </div>
