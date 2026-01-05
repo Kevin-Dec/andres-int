@@ -22,6 +22,227 @@ use App\Models\Parametro;
 
 class VentanillaController extends Controller
 {
+
+    
+
+
+
+   public function dictaminarIngreso(Request $request) {
+    try {
+        $idProyecto = $request->id_proyecto;
+        $accion = $request->accion; // 'ADMITIR' o 'NO_ADMITIR'
+        $fechaActual = now()->toDateTimeString();
+
+        // 1. Obtener los modelos
+        $proyecto = Proyecto::find($idProyecto);
+        $evaluacion = Evaluacion::where('PROY_ID', $idProyecto)->where('EVAL_ACTIVO', 1)->first();
+
+        if(!$proyecto || !$evaluacion) {
+            return response()->json(['status' => 'error', 'mensaje' => 'Proyecto o Evaluación no encontrados'], 404);
+        }
+
+        if ($accion == 'NO_ADMITIR') {
+            // --- CASO: NO ADMITIR (Devolver para subsanar) ---
+            
+            $proyecto->ESTP_ID = 8;       // Estado: Categorizado
+            $proyecto->ACTI_ID = 97;      // Actividad: Verificación
+            $proyecto->PROY_FACTIVIDAD = $fechaActual;
+            
+            $evaluacion->ACTI_ID = 97;
+            $evaluacion->EVAL_FECHAACTIVIDAD = $fechaActual;
+
+            // Resetear bandera para obligar a presentar de nuevo
+            $seguimiento = Seguimiento::where('PROY_ID', $idProyecto)->first();
+            if($seguimiento) {
+                $seguimiento->PRESENTAR_INFORMACION = 0; 
+                $seguimiento->save();
+            }
+
+        } else {
+            // --- CASO: ADMITIR (Todo Favorable) ---
+            
+            // A. Actualizar Proyecto
+            $proyecto->ESTP_ID = 1;       // Estado: En Evaluación
+            $proyecto->ACTI_ID = 48;      // Actividad: Evaluación Técnica
+            $proyecto->PROY_FACTIVIDAD = $fechaActual;
+            
+            // B. Actualizar Evaluación
+            $evaluacion->ACTI_ID = 48;
+            $evaluacion->EVAL_FECHAACTIVIDAD = $fechaActual;
+
+            // C. NUEVO: Guardar en Historial Actividad (105)
+            
+            // Obtenemos el ID de Usuario de la sesión
+            $idUsuario = Session::get('id_usuario'); 
+            
+            // Buscamos el ID Técnico asociado a este usuario
+            $tecnico = DB::table('tecnico')->where('USUA_ID', $idUsuario)->select('TECN_ID')->first();
+            $idTecnico = $tecnico ? $tecnico->TECN_ID : null;
+
+            if($idTecnico) {
+                DB::table('historial_actividad')->insert([
+                    'EVAL_ID'             => $evaluacion->EVAL_ID,
+                    'ACTI_ID'             => 105, // <--- Actividad solicitada
+                    'TECN_ID'             => $idTecnico, // <--- ID del técnico que admite
+                    'HISA_FECHAACTIVIDAD' => $fechaActual,
+                    'HISA_COMENTARIOS'    => 'Admisión de documentos de categorización completada.',
+                    'HISA_ACTIVO'         => 1
+                ]);
+            }
+        }
+
+        // Guardar cambios en tablas principales
+        $proyecto->save();
+        $evaluacion->save();
+
+        return response()->json(['status' => 'success', 'mensaje' => 'Expediente actualizado correctamente']);
+
+    } catch (\Exception $e) {
+        return response()->json(['status' => 'error', 'mensaje' => $e->getMessage()], 500);
+    }
+}
+    
+    // Método para cargar la Vista de Revisión
+public function vistaRevisionDocumentos($idProyecto) {
+    
+    // 1. Obtener Datos del Proyecto
+    $proyecto = Proyecto::join('titular', 'proyecto.TITU_ID', '=', 'titular.TITU_ID')
+                ->where('PROY_ID', $idProyecto)
+                ->select('PROY_NOMBRE', 'PROY_ID', 'TITU_NOMBRE')
+                ->first();
+
+    // 2. Obtener Documentos TÉCNICOS (Tabla: tabla_documentos_categorizacion)
+    $docsTecnicos = DB::table('tabla_documentos_categorizacion as dc')
+        ->join('tabla_documentos_tecnicos_categorizacion as dt', 'dc.ID_ASAM', '=', 'dt.ID_DOCAT')
+        ->where('dc.PROY_ID', $idProyecto)
+        // Filtramos solo los que han sido Enviados(3), Rechazados(4) o Admitidos(5)
+        ->whereIn('dc.ID_ESTADO_DOC', [3, 4, 5]) 
+        ->select(
+            'dc.DOC_CAT_ID as ID',
+            'dt.NOMBRE_DOCUMENTO as NOMBRE',
+            'dc.ID_ESTADO_DOC as ESTADO',
+            'dc.RUTA_ARCHIVO',
+            'dc.COMENTARIOS_REVISION',
+            'dc.COMENTARIOS_USUARIO', // <--- Agregado para mostrar en la vista
+            DB::raw('1 as TIPO_TABLA') // 1 = Técnicos
+        )->get();
+
+    // 3. Obtener Documentos LEGALES/ESTUDIOS (Tabla: tabla_requisitos...)
+    $docsLegales = DB::table('tabla_requisitos_documentos_categorizacion as dr')
+        ->join('tabla_tipo_documento_categorizacion as td', 'dr.ID_TIPO_DOC_CATE', '=', 'td.ID_TIPO_DOC_CATE')
+        ->where('dr.PROY_ID', $idProyecto)
+        ->whereIn('dr.ID_ESTADO_DOC', [3, 4, 5])
+        ->select(
+            'dr.ID_REQ_DOC_CATE as ID',
+            'td.TIPO_DOCUMENTO as NOMBRE',
+            'dr.ID_ESTADO_DOC as ESTADO',
+            'dr.RUTA_ARCHIVO',
+            'dr.COMENTARIOS_REVISION',
+            'dr.COMENTARIOS_USUARIO', // <--- Agregado para mostrar en la vista
+            DB::raw('2 as TIPO_TABLA') // 2 = Legales
+        )->get();
+
+    // 4. Unir y Procesar URLs con TRY-CATCH para evitar error en Local
+    $todosLosDocs = $docsTecnicos->merge($docsLegales);
+
+    foreach($todosLosDocs as $doc){
+        $doc->URL_VISUALIZAR = '#'; // Valor por defecto
+        try {
+            if($doc->RUTA_ARCHIVO){
+                // Intentamos obtener la URL real de GCP
+                $objectName = "PROYECTOS" . $doc->RUTA_ARCHIVO;
+                $doc->URL_VISUALIZAR = obtenerDocumentoBucketGoogle($objectName);
+            }
+        } catch (\Throwable $e) {
+            // Si falla (Local), dejamos el link muerto pero no rompemos la página
+            $doc->URL_VISUALIZAR = 'javascript:void(0);'; 
+        }
+    }
+
+    return view('main.ventanilla.revision_documentos', compact('proyecto', 'todosLosDocs'));
+}
+
+
+// Método para Guardar Aprobación/Rechazo
+public function procesarEstadoDocumento(Request $request) {
+    try {
+        $tabla = $request->tipo_tabla; // 1 = Técnico, 2 = Legal
+        $id = $request->id_documento;
+        $estado = $request->estado; // 4 = Rechazado, 5 = Admitido
+        $observacion = $request->observacion; // Texto nuevo
+
+        $fechaHoy = now()->toDateTimeString(); // Para la columna FECHA_VERIFICACION
+        $fechaLog = date('d/m/Y h:i A'); // Para el texto visible: 05/01/2026 10:00 PM
+        $usuario = Session::get('id_usuario');
+
+        // Lógica de Concatenación
+        // Solo concatenamos si el estado es 4 (Rechazo). Si es 5 (Admitir), mantenemos el historial pero no agregamos texto.
+        
+        if($tabla == 1){
+            // --- DOCUMENTOS TÉCNICOS ---
+            
+            // 1. Obtener comentario actual
+            $docActual = DB::table('tabla_documentos_categorizacion')
+                        ->where('DOC_CAT_ID', $id)
+                        ->select('COMENTARIOS_REVISION')
+                        ->first();
+            
+            $historialComentarios = $docActual->COMENTARIOS_REVISION;
+
+            // 2. Si es rechazo, agregar nueva línea con fecha
+            if ($estado == 4) {
+                $separador = empty($historialComentarios) ? "" : "\n\n"; // Doble salto de línea para separar
+                $historialComentarios .= $separador . "[$fechaLog]: " . $observacion;
+            }
+
+            // 3. Actualizar
+            DB::table('tabla_documentos_categorizacion')
+                ->where('DOC_CAT_ID', $id)
+                ->update([
+                    'ID_ESTADO_DOC' => $estado,
+                    'COMENTARIOS_REVISION' => $historialComentarios, // Guardamos el historial completo
+                    'FECHA_VERIFICACION' => $fechaHoy,
+                    'USUARIO_VERIFICO' => $usuario
+                ]);
+
+        } else {
+            // --- REQUISITOS LEGALES ---
+
+            // 1. Obtener comentario actual
+            $docActual = DB::table('tabla_requisitos_documentos_categorizacion')
+                        ->where('ID_REQ_DOC_CATE', $id)
+                        ->select('COMENTARIOS_REVISION')
+                        ->first();
+
+            $historialComentarios = $docActual->COMENTARIOS_REVISION;
+
+            // 2. Si es rechazo, agregar nueva línea con fecha
+            if ($estado == 4) {
+                $separador = empty($historialComentarios) ? "" : "\n\n";
+                $historialComentarios .= $separador . "[$fechaLog]: " . $observacion;
+            }
+
+            // 3. Actualizar
+            DB::table('tabla_requisitos_documentos_categorizacion')
+                ->where('ID_REQ_DOC_CATE', $id)
+                ->update([
+                    'ID_ESTADO_DOC' => $estado,
+                    'COMENTARIOS_REVISION' => $historialComentarios,
+                    'FECHA_VERIFICACION' => $fechaHoy,
+                    'USUARIO_VERIFICO' => $usuario
+                ]);
+        }
+
+        return response()->json(['status' => 'success', 'mensaje' => 'Documento actualizado correctamente']);
+
+    } catch (\Exception $e) {
+        return response()->json(['status' => 'error', 'mensaje' => $e->getMessage()], 500);
+    }
+}
+    
+    
+    
+    
     public function index() {
         $Notificaciones = $this->GetInfo();
         $baseUrl = Session::get('url_docs'). '/PROYECTOS';
