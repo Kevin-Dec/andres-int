@@ -111,23 +111,43 @@ public function vistaRevisionDocumentos($idProyecto) {
                 ->select('PROY_NOMBRE', 'PROY_ID', 'TITU_NOMBRE')
                 ->first();
 
-    // 2. Obtener Documentos TÉCNICOS (Tabla: tabla_documentos_categorizacion)
+    // 2. OBTENER LOS ARCHIVOS TÉCNICOS (Físicos)
     $docsTecnicos = DB::table('tabla_documentos_categorizacion as dc')
-        ->join('tabla_documentos_tecnicos_categorizacion as dt', 'dc.ID_ASAM', '=', 'dt.ID_DOCAT')
+        ->join('tabla_aspecto_ambiental_pia as taap', 'dc.ID_ASAM', '=', 'taap.ID_ASAM')
         ->where('dc.PROY_ID', $idProyecto)
-        // Filtramos solo los que han sido Enviados(3), Rechazados(4) o Admitidos(5)
-        ->whereIn('dc.ID_ESTADO_DOC', [3, 4, 5]) 
+        ->whereIn('dc.ID_ESTADO_DOC', [3, 4, 5])
         ->select(
             'dc.DOC_CAT_ID as ID',
-            'dt.NOMBRE_DOCUMENTO as NOMBRE',
+            'taap.ASPECTO_AMBIENTAL as NOMBRE_ASPECTO', // Nombre del Aspecto General
+            'dc.ID_ASAM', // Necesario para buscar los detalles
             'dc.ID_ESTADO_DOC as ESTADO',
             'dc.RUTA_ARCHIVO',
             'dc.COMENTARIOS_REVISION',
-            'dc.COMENTARIOS_USUARIO', // <--- Agregado para mostrar en la vista
-            DB::raw('1 as TIPO_TABLA') // 1 = Técnicos
+            'dc.COMENTARIOS_USUARIO',
+            DB::raw('1 as TIPO_TABLA')
         )->get();
 
-    // 3. Obtener Documentos LEGALES/ESTUDIOS (Tabla: tabla_requisitos...)
+    // 2.1. OBTENER EL DETALLE DE NOMBRES ESPECÍFICOS (La lista fina)
+    // Esta consulta busca qué documentos específicos activaron ese Aspecto en este proyecto
+    $detallesEspecificos = DB::table('pia_proyecto_detalle as ppd')
+        ->join('tabla_documentos_escenarios_pia as tdep', 'ppd.ID_ESCENARIO', '=', 'tdep.ID_ESCENARIO')
+        ->join('tabla_documentos_tecnicos_categorizacion as tdtc', 'tdep.ID_DOCAT', '=', 'tdtc.ID_DOCAT')
+        ->join('tabla_aspecto_ambiental_escenario_pia as taep', 'ppd.ID_ESCENARIO', '=', 'taep.ID_ESCENARIO')
+        ->where('ppd.PROY_ID', $idProyecto)
+        ->where('ppd.ACTIVO', 1)
+        ->where('tdep.ACTIVO', 1)
+        ->select('taep.ID_ASAM', 'tdtc.NOMBRE_DOCUMENTO')
+        ->distinct()
+        ->get();
+
+    // 2.2. Inyectar la lista de nombres dentro de cada documento técnico
+    foreach($docsTecnicos as $doc) {
+        $doc->NOMBRE = "ASPECTO: " . $doc->NOMBRE_ASPECTO; // Título principal
+        // Filtramos los detalles que corresponden a este aspecto
+        $doc->LISTA_DETALLES = $detallesEspecificos->where('ID_ASAM', $doc->ID_ASAM);
+    }
+
+    // 3. DOCUMENTOS LEGALES (Sin cambios)
     $docsLegales = DB::table('tabla_requisitos_documentos_categorizacion as dr')
         ->join('tabla_tipo_documento_categorizacion as td', 'dr.ID_TIPO_DOC_CATE', '=', 'td.ID_TIPO_DOC_CATE')
         ->where('dr.PROY_ID', $idProyecto)
@@ -135,26 +155,26 @@ public function vistaRevisionDocumentos($idProyecto) {
         ->select(
             'dr.ID_REQ_DOC_CATE as ID',
             'td.TIPO_DOCUMENTO as NOMBRE',
+            DB::raw('NULL as ID_ASAM'),
             'dr.ID_ESTADO_DOC as ESTADO',
             'dr.RUTA_ARCHIVO',
             'dr.COMENTARIOS_REVISION',
-            'dr.COMENTARIOS_USUARIO', // <--- Agregado para mostrar en la vista
-            DB::raw('2 as TIPO_TABLA') // 2 = Legales
+            'dr.COMENTARIOS_USUARIO',
+            DB::raw('2 as TIPO_TABLA')
         )->get();
 
-    // 4. Unir y Procesar URLs con TRY-CATCH para evitar error en Local
+    // 4. Unir y Procesar URLs
     $todosLosDocs = $docsTecnicos->merge($docsLegales);
 
     foreach($todosLosDocs as $doc){
-        $doc->URL_VISUALIZAR = '#'; // Valor por defecto
+        $doc->URL_VISUALIZAR = '#'; 
         try {
             if($doc->RUTA_ARCHIVO){
-                // Intentamos obtener la URL real de GCP
-                $objectName = "PROYECTOS" . $doc->RUTA_ARCHIVO;
+                $rutaLimpia = ltrim($doc->RUTA_ARCHIVO, '/');
+                $objectName = "PROYECTOS/" . $rutaLimpia;
                 $doc->URL_VISUALIZAR = obtenerDocumentoBucketGoogle($objectName);
             }
         } catch (\Throwable $e) {
-            // Si falla (Local), dejamos el link muerto pero no rompemos la página
             $doc->URL_VISUALIZAR = 'javascript:void(0);'; 
         }
     }
