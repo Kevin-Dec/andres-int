@@ -21,10 +21,26 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Redirect;
+use App\Models\LogVisualizacionTitular;
 
 class DocumentoController extends Controller
 {
     //
+
+
+    public function verHistorialVisualizacion($idDocumento)
+    {
+        // Obtenemos el historial
+        $logs = LogVisualizacionTitular::where('DOCU_ID', $idDocumento)
+             ->orderBy('LOGV_FECHA', 'desc')
+                ->get();
+
+        // --- CORRECCIÓN DE LA RUTA DE LA VISTA ---
+        // Antes era: 'main.documentos.modal_historial_visualizacion'
+        // Ahora debe coincidir con tu carpeta:
+        return view('main.proyectos.detalle-tabs.documentos.modal_historial_visualizacion', compact('logs'));
+    }
+
     public function guardar(Request $request){
 
         //return DB::transaction(function() use($request){

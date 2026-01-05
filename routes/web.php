@@ -783,6 +783,11 @@ route::group(['prefix' => 'administrar', 'middleware' => ['auth', 'admin', 'dobl
 
         Route::get('proyectos/documento/configurar/{docuId?}', [DocumentoController::class, 'loadModalConfigDocu'])->name('proyecto-documento.configurar');
         Route::post('proyectos/documento/save/configuracion', [DocumentoController::class, 'saveConfigDocu'])->name('proyecto-documento.save-configurar');
+        
+        Route::get('documentos/historial-visualizacion/{idDocumento?}', [DocumentoController::class, 'verHistorialVisualizacion'])
+        ->name('documentos.historial-visualizacion');
+
+
     });
 
     Route::get('proyectos/detalle-tab-resolucion/tipo-respuesta/{id}', [TipoRespuestaController::class, 'getLstRespuestas'])->name('proyectos.detalle-tab-resolucion-tipo-respuesta');

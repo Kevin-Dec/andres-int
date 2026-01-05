@@ -69,7 +69,7 @@ class GoogleController extends Controller {
 
 
 
-   //SOLICITUD APROBACIONES//
+   //SOLICITUD APROBACIONES-//
 
    public function modalSocilitudAprobacion($basename) {
 

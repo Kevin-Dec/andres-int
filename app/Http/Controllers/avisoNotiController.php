@@ -187,20 +187,86 @@ class avisoNotiController extends Controller
     }
 
     public function GuardarProceso(Request $Data){
-        //return DB::transaction(function() use ($Data){
+        //return DB::transaction(function() use ($Data){.
 
             $Fecha = date('Y-m-d H:i:s');
             $tipoDoc = 'docu';
 
-            if($Data->Tipo == 'NOTA_DE_RESPUESTA'){
 
-                $Documento = Documento::where('DOCU_ID', $Data->Referencia)->first();
-                $Documento->DOCU_NOTA .= "| " . $Data->NAviso;
-                $Documento->ESTD_ID = 3;
-                $Documento->save();
-                $this->EnviarMail($Data->IdProyecto, $Data->Tipo, $Data->Url, $Data->Accion, $Documento->DOCU_NOTA, $Data->EmailAviso, $Data->Usuario, $Data->IdEvaluacion, $Documento->DOCU_ID, $tipoDoc);
-                return '00';
-            }
+                        if($Data->Tipo == 'NOTA_DE_RESPUESTA'){
+
+                            $Documento = Documento::where('DOCU_ID', $Data->Referencia)->first();
+
+                            // 1. Datos Generales
+                            $FechaActual = date('Y-m-d H:i:s'); 
+                            $FechaLegible = date('d/m/Y h:i A'); // Para los mensajes de texto
+                            $idUsuarioActual = Session::get('id_usuario');
+
+                            // 2. Construcción de Bitácora para el Documento
+                            $UserObj = Usuario::where('USUA_ID', $idUsuarioActual)->select('USUA_LOGIN')->first();
+                            $NombreUsuario = $UserObj ? $UserObj->USUA_LOGIN : 'Sistema';
+                            $CorreosDestino = $Data->EmailAviso;
+
+                            $LogAuditoria = " | [Avisado el: " . $FechaLegible . " por: " . $NombreUsuario . " a: " . $CorreosDestino . "]: " . $Data->NAviso;
+                            $Documento->DOCU_NOTA .= $LogAuditoria;
+
+                            // 3. Actualización de Campos de Control de Aviso en Documento
+                            $Documento->DOCU_FECHA_AVISO = $FechaActual;
+                            $Documento->DOCU_USUA_AVISO = $idUsuarioActual;
+                            $Documento->ESTD_ID = 3; 
+
+                            $Documento->save();
+
+                            // =========================================================================
+                            // LÓGICA ESPECIAL: NOTA DE CATEGORIZACION (ID 87)
+                            // =========================================================================
+                            if($Documento->TIPD_ID == 87){
+        
+                                $ID_ACTIVIDAD_DESTINO = 97;
+                                $ID_ESTADO_PROYECTO = 8;
+
+                                // A. Actualizar Tabla EVALUACION
+                                $Evaluacion = Evaluacion::find($Documento->EVAL_ID);
+                                if($Evaluacion){
+                                    $Evaluacion->ACTI_ID = $ID_ACTIVIDAD_DESTINO; 
+                                    $Evaluacion->EVAL_FECHAACTIVIDAD = $FechaActual; 
+                                        $Evaluacion->save();
+                                }
+
+                                // B. Actualizar Tabla PROYECTO
+                                $Proyecto = Proyecto::find($Data->IdProyecto);
+                                if($Proyecto){
+                                    $Proyecto->ACTI_ID = $ID_ACTIVIDAD_DESTINO; 
+                                    $Proyecto->ESTP_ID = $ID_ESTADO_PROYECTO;  
+                                    $Proyecto->PROY_FACTIVIDAD = $FechaActual; 
+                                    $Proyecto->save();
+                                }
+
+                                // C. Guardar en HISTORIAL ACTIVIDAD
+                                $Historial = new HistorialActividad();
+                                // Obtenemos el ID Técnico de la sesión (asumiendo que está seteado como en el resto del controlador)
+                                $Historial->TECN_ID = Session::get('TECN_ID'); 
+                                $Historial->EVAL_ID = $Documento->EVAL_ID;
+                                $Historial->REFE_ID = $Data->Referencia; // Referencia al ID del Documento
+                                $Historial->ACTI_ID = $ID_ACTIVIDAD_DESTINO; // 97
+        
+                                // Mensaje personalizado solicitado
+                                $Historial->HISA_COMENTARIOS = "Nota de categorización avisado en fecha " . $FechaLegible . " por el usuario " . $NombreUsuario;
+        
+                                $Historial->HISA_FECHAACTIVIDAD = $FechaActual;
+                                $Historial->HISA_ACTIVO = 1;
+                                $Historial->save();
+                            }
+                            // =========================================================================
+
+                            // 4. Envío de Correo
+                            $this->EnviarMail($Data->IdProyecto, $Data->Tipo, $Data->Url, $Data->Accion, $Documento->DOCU_NOTA, $Data->EmailAviso, $Data->Usuario, $Data->IdEvaluacion, $Documento->DOCU_ID, $tipoDoc);
+    
+                            return '00';
+                        }
+
+
+
 
             $ACTI_ID = $ACTI_AVISO = $TIPD_ID = $Notas = 0;
 

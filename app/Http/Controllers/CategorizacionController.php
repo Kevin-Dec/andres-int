@@ -1114,111 +1114,147 @@ public function orquestadorView($idProyecto) {
 
     public function obtenerRaiVerificar($idProyecto = 0) {
 
-        if($idProyecto == 0) {
-            $idProyecto = Session::get('nuevoProyectoCategorizado');
+    if($idProyecto == 0) {
+      $idProyecto = Session::get('nuevoProyectoCategorizado');
+    } else {
+      Session::put('nuevoProyectoCategorizado', $idProyecto);
+    }
 
-        } else {
-            Session::put('nuevoProyectoCategorizado', $idProyecto);
-        }
+    // =======================================================================
+    // NUEVO BLOQUE: AUDITORÍA Y CONTROL DE REVISIONES
+    // =======================================================================
+    
+    // 1. Contar cuántas veces el proyecto ha sido devuelto a subsanar (Estado 4)
+    // Esto sirve para mostrar la alerta de "Strike 5" en la vista.
+    $conteoRevisiones = DB::table('proyecto_estp_audit')
+        ->where('proy_id', $idProyecto)
+        ->where('estp_id_nuevo', 4) 
+        ->whereIn('estp_id_anterior', [6, 7]) // Desde verificación
+        ->count();
 
-        $valoresCompletados = $this->validarCategoriasPia();
+    // 2. Obtener TODO EL HISTORIAL DE OBSERVACIONES
+    // Traemos todos los rechazos (a estado 4 o 9) que tengan comentario.
+    // Usamos get() para recorrerlos en el foreach de la vista.
+    $historialObservaciones = DB::table('proyecto_estp_audit')
+        ->where('proy_id', $idProyecto)
+        ->whereIn('estp_id_nuevo', [4, 9]) // Estados: Subsanar o No Admitido
+        ->whereNotNull('detalle_adicional') // Que tenga comentario guardado
+        ->orderBy('fecha_ejecucion', 'desc') // El más reciente primero
+        ->get();
 
-        if($valoresCompletados == 0) {
+    // =======================================================================
 
-            return 0;
+    $valoresCompletados = $this->validarCategoriasPia();
 
-        } else {
+    if($valoresCompletados == 0) {
 
-            $datosGenerales = Proyecto::where('PROY_ID', $idProyecto)->select('PROY_NOMBRE','PROY_MONTO','PROY_DESCRIPCION','PROY_UBICACION','PROY_DIRECCION','MUNI_ID','AREA','PROY_ID','ESTP_ID','PROY_INICIALIDENTIFICADOR','PROY_IDENTIFICADOR','PROY_ANIOIDENTIFICADOR','COD_ANALISIS','PROY_IDMODF','RCONSTRUCCION','RPREPARACION_TERRENO','CIERRE')->first();
-            $municipio = Municipio::where('MUNI_ID',$datosGenerales->MUNI_ID)->select('MUNI_NOMBRE','DEPA_ID')->first();
-            $departamento = Departamento::where('DEPA_ID', $municipio->DEPA_ID)->select('DEPA_NOMBRE')->first();
-            $actividadesInaSeleccionadas = $this->obtenerActividadesInaSeleccionadas($idProyecto);
-            $subActividadesGuardadas = $this->obtenerSubActividadesSeleccinadas($idProyecto);
-            $categoriasIsa = $this->obtenerActividadesIsa($idProyecto);
-            $inaProyecto = $this->calcularInaFinal($idProyecto);
-            $piaProyecto = $this->calcularPiaFinal($idProyecto);
-            $isaProyecto = $this->calcularIsaFinal($idProyecto);
-            $detalleIna = $this->obtenerIndicesPorInaDetalle($idProyecto);
-            $detallePia = $this->obtenerIndicesPorPiaDetalle($idProyecto);
-            $detalleIsa = $this->obtenerIndicesPorIsaDetalle($idProyecto);
-            $conservanIsa = $detalleIsa['conservan'];
-            $noConservanIsa = $detalleIsa['noConservan'];
-            $documentosTecnicos = [];
+      return 0;
 
-            if($datosGenerales->ESTP_ID == 4 || $datosGenerales->ESTP_ID == 7) {
-                $documentosTecnicos = $this->mostrarDocumentosAntesGuardar($idProyecto);
-            } else {
-                $documentosTecnicos = $this->mostrarDocumentosPorProyecto($idProyecto);
-            }
+    } else {
 
-            $requisitosLegalesFactibilidades = $this->obtenerRequisitosDocumentos($idProyecto, 0);
-            $estudioImpactoAmbiental = $this->obtenerRequisitosDocumentos($idProyecto, 1);
+      $datosGenerales = Proyecto::where('PROY_ID', $idProyecto)->select('PROY_NOMBRE','PROY_MONTO','PROY_DESCRIPCION','PROY_UBICACION','PROY_DIRECCION','MUNI_ID','AREA','PROY_ID','ESTP_ID','PROY_INICIALIDENTIFICADOR','PROY_IDENTIFICADOR','PROY_ANIOIDENTIFICADOR','COD_ANALISIS','PROY_IDMODF','RCONSTRUCCION','RPREPARACION_TERRENO','CIERRE')->first();
+      $municipio = Municipio::where('MUNI_ID',$datosGenerales->MUNI_ID)->select('MUNI_NOMBRE','DEPA_ID')->first();
+      $departamento = Departamento::where('DEPA_ID', $municipio->DEPA_ID)->select('DEPA_NOMBRE')->first();
+      $actividadesInaSeleccionadas = $this->obtenerActividadesInaSeleccionadas($idProyecto);
+      $subActividadesGuardadas = $this->obtenerSubActividadesSeleccinadas($idProyecto);
+      $categoriasIsa = $this->obtenerActividadesIsa($idProyecto);
+      $inaProyecto = $this->calcularInaFinal($idProyecto);
+      $piaProyecto = $this->calcularPiaFinal($idProyecto);
+      $isaProyecto = $this->calcularIsaFinal($idProyecto);
+      $detalleIna = $this->obtenerIndicesPorInaDetalle($idProyecto);
+      $detallePia = $this->obtenerIndicesPorPiaDetalle($idProyecto);
+      $detalleIsa = $this->obtenerIndicesPorIsaDetalle($idProyecto);
+      $conservanIsa = $detalleIsa['conservan'];
+      $noConservanIsa = $detalleIsa['noConservan'];
+      $documentosTecnicos = [];
 
-            $ria = $inaProyecto + $piaProyecto + $isaProyecto;
+      if($datosGenerales->ESTP_ID == 4 || $datosGenerales->ESTP_ID == 7) {
+        $documentosTecnicos = $this->mostrarDocumentosAntesGuardar($idProyecto);
+      } else {
+        $documentosTecnicos = $this->mostrarDocumentosPorProyecto($idProyecto);
+      }
 
-            $categorizacion = $this->calcularCategorizacionFinal($ria);
+      $requisitosLegalesFactibilidades = $this->obtenerRequisitosDocumentos($idProyecto, 0);
+      $estudioImpactoAmbiental = $this->obtenerRequisitosDocumentos($idProyecto, 1);
 
-            //guardando seguimiento de proyecto en tabla de valores generales
-            $valorCate = 0;
-            $datosGeneral = CategorizacionPorProyecto::where('PROY_ID',$idProyecto)->select('categorizacion_por_proyecto.*')->first();
-            $datosGeneral->valorISA = $isaProyecto;
-            $datosGeneral->valorRAI = $ria;
+      $ria = $inaProyecto + $piaProyecto + $isaProyecto;
 
-            switch($categorizacion) {
+      $categorizacion = $this->calcularCategorizacionFinal($ria);
 
-                case 'N1' :
-                    $valorCate = 1;
-                    break;
+      // Guardando seguimiento de proyecto en tabla de valores generales
+      $valorCate = 0;
+      $datosGeneral = CategorizacionPorProyecto::where('PROY_ID',$idProyecto)->select('categorizacion_por_proyecto.*')->first();
+      $datosGeneral->valorISA = $isaProyecto;
+      $datosGeneral->valorRAI = $ria;
 
-                case 'N2' :
-                    $valorCate= 7;
-                    break;
+      switch($categorizacion) {
+        case 'N1' :
+          $valorCate = 1;
+          break;
+        case 'N2' :
+          $valorCate= 7;
+          break;
+        case 'N3' :
+          $valorCate = 3;
+          break;
+      }
 
-                case 'N3' :
-                    $valorCate = 3;
-                    break;
+      $datosGeneral->CATE_ID = $valorCate;
+      $datosGeneral->save();
 
-            }
+      // Generando Seguimiento de proceso
+       $datosSeguimiento = Seguimiento::where('PROY_ID', Session::get('nuevoProyectoCategorizado'))->select('ID_SEGUIMIENTO')->first();
+       $seguimientoActualizar = Seguimiento::where('ID_SEGUIMIENTO', $datosSeguimiento->ID_SEGUIMIENTO)->first();
 
-            $datosGeneral->CATE_ID = $valorCate;
-            $datosGeneral->save();
+       if($seguimientoActualizar->PIA != 1) {
+        $seguimientoActualizar->PIA = 1;
+        $seguimientoActualizar->save();
+       }
 
-            //Generando Seguimiento de proceso
-             $datosSeguimiento = Seguimiento::where('PROY_ID', Session::get('nuevoProyectoCategorizado'))->select('ID_SEGUIMIENTO')->first();
-             $seguimientoActualizar = Seguimiento::where('ID_SEGUIMIENTO', $datosSeguimiento->ID_SEGUIMIENTO)->first();
+      $seguimientoCategorizacion = Seguimiento::where('PROY_ID', $idProyecto)->select('tabla_seguimiento_proyecto_categorizacion.*')->first();
 
-             if($seguimientoActualizar->PIA != 1) {
-                $seguimientoActualizar->PIA = 1;
-                $seguimientoActualizar->save();
-             }
+      // Obteniendo datos si el proyecto es una modificación
+      if($datosGenerales->PROY_IDMODF != null) {
+        $proyectoModificacion = Proyecto::where('PROY_ID', $datosGenerales->PROY_IDMODF)->select('PROY_INICIALIDENTIFICADOR','PROY_IDENTIFICADOR','PROY_ANIOIDENTIFICADOR','PROY_ID','PROY_IDMODF')->first();;
+      } else {
+        $proyectoModificacion = (object) [
+          'PROY_INICIALIDENTIFICADOR' => null,
+          'PROY_IDENTIFICADOR' => null,
+          'PROY_ANIOIDENTIFICADOR' => null,
+          'PROY_ID' => 0,
+          'PROY_IDMODF' => 0,
+        ];
+      }
 
-            $seguimientoCategorizacion = Seguimiento::where('PROY_ID', $idProyecto)->select('tabla_seguimiento_proyecto_categorizacion.*')->first();
-
-            //obteniendo datos si el proyecto es una modificación
-
-            if($datosGenerales->PROY_IDMODF != null) {
-
-                $proyectoModificacion = Proyecto::where('PROY_ID', $datosGenerales->PROY_IDMODF)->select('PROY_INICIALIDENTIFICADOR','PROY_IDENTIFICADOR','PROY_ANIOIDENTIFICADOR','PROY_ID','PROY_IDMODF')->first();;
-
-            } else {
-
-                $proyectoModificacion = (object) [
-                    'PROY_INICIALIDENTIFICADOR' => null,
-                    'PROY_IDENTIFICADOR' => null,
-                    'PROY_ANIOIDENTIFICADOR' => null,
-                    'PROY_ID' => 0,
-                    'PROY_IDMODF' => 0,
-                ];
-
-            }
-
-            return view('rai.index', compact('seguimientoCategorizacion','proyectoModificacion','datosGenerales','inaProyecto','piaProyecto','isaProyecto','ria',
-             'categorizacion', 'categoriasIsa','municipio','departamento','actividadesInaSeleccionadas','subActividadesGuardadas',
-             'detalleIna','detallePia','conservanIsa','noConservanIsa','documentosTecnicos','requisitosLegalesFactibilidades','estudioImpactoAmbiental'));
-
-        }
+      // RETORNO DE LA VISTA CON VARIABLES ADICIONALES
+      return view('rai.index', compact(
+          'seguimientoCategorizacion',
+          'proyectoModificacion',
+          'datosGenerales',
+          'inaProyecto',
+          'piaProyecto',
+          'isaProyecto',
+          'ria',
+          'categorizacion', 
+          'categoriasIsa',
+          'municipio',
+          'departamento',
+          'actividadesInaSeleccionadas',
+          'subActividadesGuardadas',
+          'detalleIna',
+          'detallePia',
+          'conservanIsa',
+          'noConservanIsa',
+          'documentosTecnicos',
+          'requisitosLegalesFactibilidades',
+          'estudioImpactoAmbiental',
+          'conteoRevisiones', // Variable: Cantidad de intentos (INT)
+          'historialObservaciones' // Variable: Colección de todas las observaciones (ARRAY/COLLECTION)
+      ));
 
     }
+
+  }
 
 
     public function obtenerRequisitosDocumentos($idProyecto, $tipo) {
@@ -2677,7 +2713,7 @@ public function orquestadorView($idProyecto) {
                 $proyectoActualizar->ESTP_ID = 6;
             } else {
                $proyectoActualizar->ACTI_ID = 97;
-               $proyectoActualizar->ESTP_ID = 2;
+               $proyectoActualizar->ESTP_ID = 7;
             }
 
 
@@ -2747,7 +2783,7 @@ public function orquestadorView($idProyecto) {
                 $proyectoActualizar->ESTP_ID = 6;
             } else {
                $proyectoActualizar->ACTI_ID = 97;
-               $proyectoActualizar->ESTP_ID = 2;
+               $proyectoActualizar->ESTP_ID = 7;
             }
 
             $proyectoActualizar->SECT_ID = 125; //nuevo sector agregado para categorizacion
@@ -3137,119 +3173,187 @@ public function orquestadorView($idProyecto) {
 
 
         //Método que genera la evaluación y documentación al aprobar proyecto internamente
-        public function generarDocumentacion($idProyecto, $categoria,$categoriaMod = 0) {
+        public function generarDocumentacion($idProyecto, $categoria, $categoriaMod = 0) {
 
-            if($categoria == 1) {
-                $acti_id =100;
-            }else {
-                $acti_id = 97 ;
-            }
+    // Definir la actividad y categoría
+    if($categoria == 1) {
+        $acti_id = 100;
+    } else {
+        $acti_id = 97;
+    }
 
-            if($categoriaMod !=0){
-                $categoriaGuardar = $categoriaMod;
-            } else {
-                $categoriaGuardar = $categoria;
-            }
+    if($categoriaMod != 0){
+        $categoriaGuardar = $categoriaMod;
+    } else {
+        $categoriaGuardar = $categoria;
+    }
 
-            $evaluacion = DB::table('evaluacion')->insertGetId([
-                'PROY_ID' => $idProyecto,
-                'CATE_ID' => $categoriaGuardar,
-                'EVAL_FECHACATEGORIZACION' => now()->toDateTimeString(),
-                'EVAL_FECHAACTIVIDAD' => now()->toDateTimeString(),
-                'ACTI_ID' => $acti_id,
-                'EVAL_ACTIVO' => 1,
-            ]);
+    // Obtener ID de usuario para buscar al técnico
+    $usuarioId = auth()->id();
 
-            // Agregar Documentación Técnica
-            $aspectosDocumentos = $this->obtenerAspectosPorProyecto($idProyecto);
-
-            foreach ($aspectosDocumentos as $aspecto) {
-                DocumentoCategorizacion::create([
-                    'PROY_ID' => $idProyecto,
-                    'EVAL_ID' => $evaluacion,
-                    'ID_ASAM' => $aspecto->ID_ASAM,
-                    'ID_ESTADO_DOC' => 1,
-                    'URL_DOCUMENTO' => null
-                ]);
-            }
-
-            // Generar requisitos técnicos si aplica
-            $this->requisitosDocumentosCategorizacion($categoria, $evaluacion, $idProyecto);
-
-            return response()->json(['message' => 'Documentación técnica generada correctamente.']);
-        }
-
-
-    public function generarDocumentacionIdentificador($idProyecto, $categoria, $categoriaMod = 0)
-{
-    $acti_id = ($categoria == 1) ? 100 : 103;
-    $categoriaGuardar = ($categoriaMod != 0) ? $categoriaMod : $categoria;
-
-    DB::beginTransaction(); // Inicia la transacción
+    DB::beginTransaction();
     try {
-        $proyecto = Proyecto::findOrFail($idProyecto);
-        $identificadorCompleto = $proyecto->PROY_INICIALIDENTIFICADOR . '' . $proyecto->PROY_IDENTIFICADOR . '-' . $proyecto->PROY_ANIOIDENTIFICADOR;
-        $nombreDocumento = "Nota de categorización: " . $identificadorCompleto . " - " . $proyecto->PROY_NOMBRE;
 
-        // 1. Crea la evaluación con Query Builder
+        // 1. Crear Evaluación
         $evaluacionId = DB::table('evaluacion')->insertGetId([
-            'PROY_ID' => $idProyecto, 'CATE_ID' => $categoriaGuardar,
-            'EVAL_FECHACATEGORIZACION' => now(), 'EVAL_FECHAACTIVIDAD' => now(),
-            'ACTI_ID' => $acti_id, 'EVAL_ACTIVO' => 1,
+            'PROY_ID' => $idProyecto,
+            'CATE_ID' => $categoriaGuardar,
+            'EVAL_FECHACATEGORIZACION' => now()->toDateTimeString(),
+            'EVAL_FECHAACTIVIDAD' => now()->toDateTimeString(),
+            'ACTI_ID' => $acti_id,
+            'EVAL_ACTIVO' => 1,
+            'created_at' => now(),
+            'updated_at' => now()
         ]);
 
-        // 2. Crea el documento con Query Builder
-        $documentoId = DB::table('documento')->insertGetId([
-            'EVAL_ID' => $evaluacionId, 'TIPD_ID' => 87, 'DOCU_NOTA' => $nombreDocumento,
-            'created_at' => now(), 'updated_at' => now(), 'REFE_ID' => 0,
-            'DOCU_ADJUNTO' => 0, 'DOCU_ESTADO' => 1, 'FIRMA_ELECTRONICA' => 1,
-            'COD_CORRESPONDENCIA' => '-', 'DOCU_PLAZO' => '365',
-        ]);
+        // ▼▼▼ NUEVO: INSERTAR EN HISTORIAL_ACTIVIDAD ▼▼▼
         
-        // 3. Crea el registro de firma con Query Builder
-        $solicitudId = DB::table('SOLICITUD_FIRMA_GOOGLE')->insertGetId([
-            'DOCU_ID' => $documentoId, 'ID_USUARIO_SOLICITANTE' => auth()->id(),
-            'ID_TIPO_DOCUMENTO_GOOGLE' => 9, 'NOMBRE_DOCUMENTO' => $nombreDocumento,
-            'COMENTARIOS' => 'Nota de categorización, registro automatico', 'FECHA_CREACION' => now(),
-            'TOTAL_FIRMANTES' => 0, 'FIRMANTES_COMPLETADOS' => 0, 'VALIDADO' => 0,
-            'SOLICITUD_COMPLETADA' => 0, 'ACTIVO' => 1,
-        ]);
+        // Buscamos el ID del técnico asociado al usuario logueado
+        $tecnicoId = DB::table('tecnico')
+            ->where('USUA_ID', $usuarioId)
+            ->value('TECN_ID');
 
-        // 4. Agregar Documentación Técnica con Query Builder
+        // VALIDACIÓN IMPORTANTE: 
+        // Si el usuario logueado no es técnico (ej. es Administrador puro), 
+        // necesitamos un ID válido para que no falle la llave foránea.
+        // Asumimos 0 o 1 si es null, pero asegúrate que exista ese ID en tu tabla 'tecnico'.
+        $tecnicoId = $tecnicoId ?? 0; 
+
+        DB::table('historial_actividad')->insert([
+            'TECN_ID' => $tecnicoId,
+            'ACTI_ID' => 58, // Actividad: Comentarios
+            'EVAL_ID' => $evaluacionId,
+            'PROY_ID' => $idProyecto,
+            'HISA_COMENTARIOS' => 'Validación técnica del formulario ambiental completada satisfactoriamente. Se procede con la categorización oficial.',
+            'HISA_FECHAACTIVIDAD' => now(),
+            'HISA_ACTIVO' => 1,
+            'created_at' => now(),
+            'updated_at' => now()
+        ]);
+        // ▲▲▲ FIN NUEVO ▲▲▲
+
+        // 2. Agregar Documentación Técnica
         $aspectosDocumentos = $this->obtenerAspectosPorProyecto($idProyecto);
+
         foreach ($aspectosDocumentos as $aspecto) {
-            DB::table('tabla_documentos_categorizacion')->insert([ // Asegúrate que el nombre 'tabla_documentos_categorizacion' sea correcto
+            DB::table('tabla_documentos_categorizacion')->insert([
                 'PROY_ID' => $idProyecto,
-                'EVAL_ID' => $evaluacionId, // Corrección: Usar $evaluacionId, no $evaluacion
+                'EVAL_ID' => $evaluacionId,
                 'ID_ASAM' => $aspecto->ID_ASAM,
                 'ID_ESTADO_DOC' => 1,
                 'RUTA_ARCHIVO' => null
             ]);
         }
 
-        // 5. Generar requisitos
+        // 3. Generar requisitos técnicos si aplica
         $this->requisitosDocumentosCategorizacion($categoria, $evaluacionId, $idProyecto);
 
-        // Si todo va bien, confirma los cambios en la base de datos
         DB::commit();
 
-        // --- PUNTO DE DEPURACIÓN FINAL ---
-        // Si llegamos hasta aquí, toda la transacción fue exitosa.
-        dd('¡ÉXITO! La transacción se completó y todos los registros fueron creados.');
-
-        return response()->json(['message' => 'Documentación generada correctamente.']);
+        return response()->json(['message' => 'Documentación técnica generada correctamente.']);
 
     } catch (\Exception $e) {
-        // Si algo falla, se revierte todo
         DB::rollBack();
-        Log::error('Error al generar documentación: ' . $e->getMessage() . "\n" . $e->getTraceAsString());
-        
-        // Muestra el error detallado en la pantalla
+        // Log para depurar si falla la llave foránea del técnico u otro error
+        Log::error('Error en generarDocumentacion: ' . $e->getMessage()); 
         throw $e;
     }
 }
 
 
+        public function generarDocumentacionIdentificador($idProyecto, $categoria, $categoriaMod = 0)
+{
+    $acti_id = ($categoria == 1) ? 100 : 103;
+    $categoriaGuardar = ($categoriaMod != 0) ? $categoriaMod : $categoria;
+    
+    // Obtenemos el ID del usuario logueado (Tabla usuario)
+    $usuarioId = auth()->id(); 
+
+    DB::beginTransaction(); 
+    try {
+        $proyecto = Proyecto::findOrFail($idProyecto);
+        $identificadorCompleto = $proyecto->PROY_INICIALIDENTIFICADOR . '' . $proyecto->PROY_IDENTIFICADOR . '-' . $proyecto->PROY_ANIOIDENTIFICADOR;
+        $nombreDocumento = "Nota de categorización: " . $identificadorCompleto . " - " . $proyecto->PROY_NOMBRE;
+
+        // 1. Crea la evaluación
+        $evaluacionId = DB::table('evaluacion')->insertGetId([
+            'PROY_ID' => $idProyecto, 
+            'CATE_ID' => $categoriaGuardar,
+            'EVAL_FECHACATEGORIZACION' => now(), 
+            'EVAL_FECHAACTIVIDAD' => now(),
+            'ACTI_ID' => $acti_id, 
+            'EVAL_ACTIVO' => 1,
+            'created_at' => now(),
+            'updated_at' => now()
+        ]);
+
+        // ▼▼▼ NUEVO: INSERTAR EN HISTORIAL_ACTIVIDAD ▼▼▼
+        
+        // Buscamos el ID del técnico asociado al usuario logueado en la tabla 'tecnico'
+        $tecnicoId = DB::table('tecnico')
+            ->where('USUA_ID', $usuarioId)
+            ->value('TECN_ID');
+
+        // Si por alguna razón el usuario logueado no tiene registro en la tabla 'tecnico', 
+        // asignamos 0 o manejamos el error para no detener la transacción.
+        $tecnicoId = $tecnicoId ?? 0; 
+
+        DB::table('historial_actividad')->insert([
+            'TECN_ID' => $tecnicoId,
+            'ACTI_ID' => 58, // Actividad: Comentarios
+            'EVAL_ID' => $evaluacionId,
+            'PROY_ID' => $idProyecto,
+            // Texto mejorado y profesional
+            'HISA_COMENTARIOS' => 'Validación técnica del formulario ambiental completada satisfactoriamente. Se procede con la categorización oficial y emisión de documentos.',
+            'HISA_FECHAACTIVIDAD' => now(),
+            'HISA_ACTIVO' => 1,
+            'created_at' => now(),
+            'updated_at' => now()
+        ]);
+        //  FIN NUEVO 
+
+        // 2. Crea el documento
+        $documentoId = DB::table('documento')->insertGetId([
+            'EVAL_ID' => $evaluacionId, 'TIPD_ID' => 87, 'DOCU_NOTA' => $nombreDocumento,
+            'created_at' => now(), 'updated_at' => now(), 'REFE_ID' => 0,
+            'DOCU_ADJUNTO' => 0, 'DOCU_ESTADO' => 1, 'FIRMA_ELECTRONICA' => 1,
+            'COD_CORRESPONDENCIA' => '-', 'DOCU_PLAZO' => '365',
+        ]);
+         
+        // 3. Crea solicitud de firma
+        DB::table('SOLICITUD_FIRMA_GOOGLE')->insert([
+            'DOCU_ID' => $documentoId, 'ID_USUARIO_SOLICITANTE' => $usuarioId,
+            'ID_TIPO_DOCUMENTO_GOOGLE' => 9, 'NOMBRE_DOCUMENTO' => $nombreDocumento,
+            'COMENTARIOS' => 'Nota de categorización, registro automatico', 'FECHA_CREACION' => now(),
+            'TOTAL_FIRMANTES' => 0, 'FIRMANTES_COMPLETADOS' => 0, 'VALIDADO' => 0,
+            'SOLICITUD_COMPLETADA' => 0, 'ACTIVO' => 1,
+        ]);
+
+        // 4. Documentación Técnica
+        $aspectosDocumentos = $this->obtenerAspectosPorProyecto($idProyecto);
+        foreach ($aspectosDocumentos as $aspecto) {
+            DB::table('tabla_documentos_categorizacion')->insert([
+                'PROY_ID' => $idProyecto,
+                'EVAL_ID' => $evaluacionId,
+                'ID_ASAM' => $aspecto->ID_ASAM,
+                'ID_ESTADO_DOC' => 1,
+                'RUTA_ARCHIVO' => null
+            ]);
+        }
+
+        // 5. Requisitos
+        $this->requisitosDocumentosCategorizacion($categoria, $evaluacionId, $idProyecto);
+
+        DB::commit();
+
+        return response()->json(['message' => 'Documentación generada correctamente.']);
+
+    } catch (\Exception $e) {
+        DB::rollBack();
+        Log::error('Error categorización: ' . $e->getMessage());
+        throw $e;
+    }
+}
 
     public function visualizadorProyectosCategorizacion($idProyecto) {
 

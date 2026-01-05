@@ -25,6 +25,7 @@ use Illuminate\Support\Facades\Session;
 use League\CommonMark\Node\Block\Document;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Redirect;
+use App\Models\LogVisualizacionTitular;
 
 class titularCont extends Controller
 {
@@ -46,7 +47,62 @@ class titularCont extends Controller
         return view('main.titulares.descargar-file', compact('Evaluacion', 'Url', 'IdDoc','Email', 'tipo'));
     }
 
-    private function UrlDocumento($url, $documento, $tipoDocumento = 'docu'){
+
+
+
+            private function UrlDocumento($url, $documento, $tipoDocumento = 'docu'){
+
+                $TipoDoc = explode('-', $url);
+                $Url = str_replace('-','/',$url);
+                $migrado = explode('_', $Url);
+                $Url = $migrado[0];
+
+                try{
+                    switch($TipoDoc[2]){
+                        case 'DOCUMENTOS';
+                            $this->InfoDoc = Documento::find($documento);
+                            break;
+                        case 'RESOLUCIONES';
+                            $this->InfoDoc = Evaluacion::where('eval_id', $documento)
+                            ->join('tipo_respuesta as tr', 'tr.TIPR_ID', 'evaluacion.TIPR_ID')
+                            ->select('EVAL_FECHAESTADODOCUMENTO AS ESTD_FECHA', 'EVAL_MIGRADO AS DOCU_MIGRADO',
+                            DB::raw('concat(TIPR_RESPUESTA, ": ", EVAL_NOTA) as DOCU_NOTA'), DB::raw('"RESOLUCION_DEL_PROYECTO" as DOCU_NOMBRE'))->first();
+                            break;
+                        case 'FIANZAS':
+                            $this->InfoDoc = SolicitudFianza::where('solf_id', $documento)->select('SOLF_NOTAS as DOCU_NOTA', 'SOLF_FESTADODOC AS ESTD_FECHA', 'SOLF_MIGRADA AS DOCU_MIGRADO')->first();
+                            $this->InfoDoc->DOCU_NOMBRE = ($tipoDocumento == 'solf' ? 'NOTA_SOLICITUD_DE_FIANZA' : 'NOTA_CORRECCION_DE_FIANZA');
+                            break;
+                        case 'CONSULTA_PUBLICA':
+                        case 'CONSULTAPUBLICA':
+                            $this->InfoDoc = ConsultaPublica::where('conp_id', $documento)->select('CONP_FESTADODOC as ESTD_FECHA', 'CONP_MIGRADO as DOCU_MIGRADO', 'CONP_ADJUNTO',
+                            DB::raw('concat("Tipo de consulta publica ", CONP_TIPO , ": " , CONP_NOTAS) as DOCU_NOTA'), DB::raw('"NOTA_DE_CONSULTA_PUBLICA" as DOCU_NOMBRE'))->first();
+                            $Url = $this->InfoDoc->CONP_ADJUNTO;
+                            break;
+                        case 'OBSERVACIONES':
+                            $this->InfoDoc = Observacion::where('obse_id', $documento)
+                            ->join('tipo_observacion as tp', 'tp.tipo_id', 'observacion.tipo_id')->select(DB::raw('concat(TIPO_OBSERVACION , ": " , OBSE_NOTAS) AS DOCU_NOTA'),
+                            'OBSE_FESTADO AS ESTD_FECHA', DB::raw('"NOTA_DE_OBSERVACIONES" as DOCU_NOMBRE'), 'OBSE_MIGRADO AS DOCU_MIGRADO')->first();
+                        }
+                }catch(Exception $ex){
+                    $this->InfoDoc = Documento::find($documento);
+                }
+
+                Session::put('url_docs', Parametro::find(3)->PARA_VALOR);
+
+                // --- CORRECCIÓN AQUÍ ---
+                try {
+                    // Intentamos generar la URL firmada (Funcionará en Producción)
+                    return DocMigrado($Url, $this->InfoDoc->DOCU_MIGRADO ?? 0);
+                } catch (\Throwable $e) {
+                    // Si falla (en Desarrollo por falta de credenciales JSON), retornamos un link falso
+                    // para que el proceso de guardado en base de datos continúe sin error.
+                    Log::error("Error local generando URL: " . $e->getMessage());
+                    return '#'; 
+                }
+                // -----------------------
+            }
+
+    /* private function UrlDocumento($url, $documento, $tipoDocumento = 'docu'){
 
         $TipoDoc = explode('-', $url);
         $Url = str_replace('-','/',$url);
@@ -85,9 +141,58 @@ class titularCont extends Controller
 
         Session::put('url_docs', Parametro::find(3)->PARA_VALOR);
         return DocMigrado($Url, $this->InfoDoc->DOCU_MIGRADO ?? 0);
+    } */
+
+
+
+
+public function GuardarProceso(Request $request){
+    // 1. Obtener URL Real
+    $Url = $this->UrlDocumento($request->Url, $request->IdDocumento, $request->tipoDocumento);
+    $FechaHoraActual = date('Y-m-d H:i:s');
+
+    // 2. Guardar en ConfirmaDocumento (Acuse de recibo legal)
+    $doc = new ConfirmaDocumento();
+    $doc->COND_FLECTURA = $FechaHoraActual;
+    $doc->DOCU_ID = $request->IdDocumento;
+    $doc->COND_TIPO = 'DUI';
+    $doc->COND_NOMBRE = $request->nombre;
+    $doc->COND_DOCUMENTO = $request->dui;
+    $doc->COND_IPADDRESS = $request->ip();
+    $doc->COND_COMFIRMLECTURA = 1;
+    $doc->COND_COORDENADAS = '0,0,1';
+    $doc->COND_URLDOC = $Url;
+    $doc->COND_CORREOENVIADO = $request->mail;
+    $doc->save();
+
+    // 3. Guardar en la Nueva Tabla de Bitácora (LogVisualizacionTitular)
+    try {
+        $log = new LogVisualizacionTitular();
+        $log->DOCU_ID     = $request->IdDocumento;
+        $log->EVAL_ID     = $request->evaluacion;
+        $log->LOGV_NOMBRE = $request->nombre;
+        $log->LOGV_DUI    = $request->dui;
+        $log->LOGV_FECHA  = $FechaHoraActual;
+        $log->LOGV_IP     = $request->ip();
+        $log->save();
+    } catch (\Exception $e) {
+        Log::error("Error guardando bitácora de visualización titular: " . $e->getMessage());
     }
 
-    public function GuardarProceso(Request $request){
+    // 4. Definir la variable $Nota (RESTAURADA)
+    $Nota = "Se confirma que el documento avisado por correo electrónico fue notificado y recibido por : " . $doc->COND_NOMBRE . "con número de documento: " . $doc->COND_DOCUMENTO . " con fecha de notificación: " . $doc->COND_FLECTURA . " y notificado a los correos: ". $request->mail;
+
+    // 5. Envío de Correo
+    $this->MailLecturaDoc($request->mail, $request->evaluacion, $this->InfoDoc, $request->nombre, $doc->COND_TIPO, $doc->COND_FLECTURA, $doc->COND_DOCUMENTO);
+
+    // 6. Guardar en Historial General (RESTAURADO)
+    // Nota: Corregí "$request->documento" por "$request->IdDocumento" ya que en tu formulario el input se llama "IdDocumento"
+    histoActividadController::RegistroActividad(308, 58, $request->evaluacion, $Nota, $doc->COND_FLECTURA, $request->IdDocumento);
+
+    return $Url;
+}
+
+    /* public function GuardarProceso(Request $request){
         $Url = $this->UrlDocumento($request->Url, $request->IdDocumento, $request->tipoDocumento);
 
         $doc = new ConfirmaDocumento();
@@ -108,7 +213,7 @@ class titularCont extends Controller
         histoActividadController::RegistroActividad( 308, 58, $request->evaluacion, $Nota, $doc->COND_FLECTURA, $request->documento);
 
         return $Url;
-    }
+    } */
 
     private function MailLecturaDoc($EmailDoc, $IdEval, $InfoDoc, $Nombre, $TipoDoc, $Fecha, $Doc) {
         try{

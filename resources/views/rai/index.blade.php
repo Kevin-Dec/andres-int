@@ -95,7 +95,7 @@
 
 
 
-         function AceptarCategorizacion_dev() { // Ya no necesitamos el parámetro 'url'
+         function AceptarCategorizacion_dev() { // Ya no necesitamos el parámetro 'url-'
     Swal.fire({
         title: '¿Está seguro de aceptar esta categorización?',
         text: 'Esta acción es definitiva. El sistema procederá a:\n\n- Asignar el Identificador Oficial del Proyecto (NFA).\n- Generar la Nota de Categorización y prepararla para el proceso de firma electrónica.',
@@ -194,55 +194,85 @@
             }
 
 
-            function RechazarProyectoCategoria(url) {
-                Swal.fire({
-                    title: '¿Está seguro?',
-                    text: 'Al rechazar el proyecto se le enviará al usuario la observación que escribas en el cuadro de abajo y se le habilitará el proyecto para que edite de acuerdo a la observación',
-                    icon: 'warning',
-                    input: 'textarea',
-                    inputLabel: 'Observación',
-                    inputPlaceholder: 'Ingrese la razón del rechazo...',
-                    inputAttributes: {
-                        'aria-label': 'Ingrese la razón del rechazo'
-                    },
-                    showCancelButton: true,
-                    confirmButtonColor: '#3085d6',
-                    cancelButtonColor: '#d33',
-                    confirmButtonText: 'Sí, continuar',
-                    cancelButtonText: 'Cancelar',
-                    preConfirm: (observacion) => {
-                        if (!observacion) {
-                            Swal.showValidationMessage('Debe ingresar una observación');
-                        }
-                        return observacion;
-                    }
-                }).then((result) => {
-                    if (result.isConfirmed) {
-                        LoadingAlert();
-                        $.ajax({
-                            url: url,
-                            method: 'POST',
-                            data: {
-                                observacion: result.value,
-                                _token: $('meta[name="csrf-token"]').attr('content') // Laravel CSRF token
-                            },
-                            success: function (response) {
-                                Swal.close();
-                                window.location.href = redireccion;
+             // Obtenemos el conteo desde PHP
+    var revisionesActuales = {{ $conteoRevisiones ?? 0 }};
+    var maxRevisiones = 5;
 
-                                Swal.fire({
-                                    title: 'Éxito',
-                                    text: '¡Proceso realizado correctamente!',
-                                    icon: 'success'
-                                });
-                            },
-                            error: function () {
-                                Swal.fire('Error', 'Ocurrió un problema al procesar la solicitud.', 'error');
-                            }
+    function RechazarProyectoCategoria(url) {
+        
+        let titulo = '¿Está seguro de rechazar?';
+        let texto = 'Al rechazar el proyecto se le enviará al usuario la observación y se habilitará la edición.';
+        let icono = 'warning';
+        let confirmColor = '#3085d6';
+        let confirmText = 'Sí, enviar observaciones';
+
+        // LÓGICA CRÍTICA: Si ya tiene 4 o más revisiones, la siguiente (la 5ta) bloquea el proyecto.
+        if (revisionesActuales >= (maxRevisiones - 1)) {
+            titulo = '¡ADVERTENCIA DE NO ADMISIÓN!';
+            texto = 'ATENCIÓN: Este proyecto ha alcanzado el límite de revisiones. \n\nAl realizar este rechazo, el sistema marcará el proyecto automáticamente como "NO ADMITIDO" (Estado 9). \n\nEsta acción NO se puede deshacer y el usuario deberá iniciar un trámite nuevo.';
+            icono = 'error'; // Icono rojo
+            confirmColor = '#d33'; // Botón rojo
+            confirmText = 'Sí, NO ADMITIR PROYECTO';
+        }
+
+        Swal.fire({
+            title: titulo,
+            text: texto,
+            icon: icono,
+            input: 'textarea',
+            inputLabel: 'Observación técnica',
+            inputPlaceholder: 'Ingrese detalladamente las razones...',
+            inputAttributes: {
+                'aria-label': 'Ingrese la razón del rechazo'
+            },
+            showCancelButton: true,
+            confirmButtonColor: confirmColor,
+            cancelButtonColor: '#6c757d',
+            confirmButtonText: confirmText,
+            cancelButtonText: 'Cancelar',
+            preConfirm: (observacion) => {
+                if (!observacion) {
+                    Swal.showValidationMessage('Es obligatorio ingresar una observación');
+                }
+                return observacion;
+            }
+        }).then((result) => {
+            if (result.isConfirmed) {
+                LoadingAlert();
+                $.ajax({
+                    url: url,
+                    method: 'POST',
+                    data: {
+                        observacion: result.value,
+                        _token: $('meta[name="csrf-token"]').attr('content')
+                    },
+                    success: function (response) {
+                        Swal.close();
+                        
+                        // Mensaje diferenciado según el resultado
+                        let msgTitulo = 'Observaciones enviadas';
+                        let msgTexto = 'El proyecto ha sido devuelto para subsanación.';
+                        
+                        if (revisionesActuales >= (maxRevisiones - 1)) {
+                            msgTitulo = 'Proyecto NO ADMITIDO';
+                            msgTexto = 'Se ha ejecutado el bloqueo automático del proyecto por límite de revisiones.';
+                        }
+
+                        Swal.fire({
+                            title: msgTitulo,
+                            text: msgTexto,
+                            icon: 'success'
+                        }).then(() => {
+                             window.location.href = redireccion;
                         });
+                    },
+                    error: function () {
+                        Swal.fire('Error', 'Ocurrió un problema al procesar la solicitud.', 'error');
                     }
                 });
             }
+        });
+    }
 
         </script>
 
@@ -300,6 +330,23 @@
             });
         </script>
 
+
+<style>
+    /* Rotación del icono al abrir/cerrar */
+        .btn[aria-expanded="true"] .transition-icon {
+            transform: rotate(180deg);
+            transition: transform 0.3s ease;
+    }
+    .btn[aria-expanded="false"] .transition-icon {
+        transform: rotate(0deg);
+        transition: transform 0.3s ease;
+    }
+
+    /* Efecto hover suave en el encabezado */
+    .card-header button:hover {
+        background-color: #f8f9fa;
+    }
+</style>
 
 @endsection
 
@@ -395,10 +442,56 @@
                 <div class="font-weight-bold justify-content-end">
                     @if( $datosGenerales->ESTP_ID == 7)
 
-                        {{-- ▼▼▼ NUEVO BOTÓN (MODIFICADO PARA DEPURACIÓN) ▼▼▼ --}}
+                        
+                    
+                    
+                        
 
 
-                        {{-- ▼▼▼ NUEVO BOTÓN ▼▼▼ --}}
+
+                            <!-- Alerta de Conteo (Ya la tienes) -->
+<!-- ACORDEÓN MEJORADO -->
+<!-- BLOQUE COMPACTO: ALERTA + BOTÓN MODAL -->
+@if(isset($conteoRevisiones) && $conteoRevisiones > 0)
+    <div class="alert {{ $conteoRevisiones >= 4 ? 'alert-danger' : 'alert-warning' }} shadow-sm d-flex justify-content-between align-items-center mb-4" role="alert" style="border-radius: 10px;">
+        
+        <!-- Lado Izquierdo: Información Crítica -->
+        <div class="d-flex align-items-center">
+            <div class="mr-3 p-2 bg-white rounded-circle text-{{ $conteoRevisiones >= 4 ? 'danger' : 'warning' }}">
+                <i class="fas fa-history fa-2x"></i>
+            </div>
+            <div>
+                <h5 class="alert-heading font-weight-bold mb-0">
+                    Historial de Revisiones: {{ $conteoRevisiones }} / 5
+                </h5>
+                <p class="mb-0 small">
+                    @if($conteoRevisiones >= 4)
+                        <strong>¡ADVERTENCIA CRÍTICA!</strong> El próximo rechazo resultará en la <u>NO ADMISIÓN</u> del proyecto.
+                    @else
+                        El proyecto ha sido devuelto para subsanación {{ $conteoRevisiones }} veces.
+                    @endif
+                </p>
+            </div>
+        </div>
+
+        <!-- Lado Derecho: Botón para abrir Modal -->
+        <div>
+            <button type="button" class="btn btn-{{ $conteoRevisiones >= 4 ? 'light' : 'dark' }} btn-sm font-weight-bold px-3 py-2 rounded-pill shadow-sm" 
+                    data-bs-toggle="modal" 
+                    data-bs-target="#modalHistorialRechazos">
+                <i class="fas fa-eye mr-1"></i> Ver Detalles
+            </button>
+        </div>
+    </div>
+@endif
+
+
+
+
+                    {{-- ▼▼▼ NUEVO BOTÓN (MODIFICADO PARA DEPURACIÓN) ▼▼▼ --}}
+
+
+                        {{-- ▼▼▼ NUEVO BOTÓN. ▼▼▼ --}}
                         <button class="btn btn-primary text-white rounded-3" style="border-radius: 20px; display:none"
                             onclick="AceptarCategorizacion('{{ route('categorizacion.aceptar-asignar') }}')">
                             Aceptar categorización
@@ -1429,6 +1522,88 @@
             </div>
         </div>
     </div>
+
+
+    <!-- MODAL DE HISTORIAL DE RECHAZOS -->
+<div class="modal fade" id="modalHistorialRechazos" tabindex="-1" role="dialog" aria-labelledby="modalHistorialLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable" role="document">
+        <div class="modal-content" style="border-radius: 15px; border: none;">
+            
+            <!-- Encabezado del Modal -->
+            <div class="modal-header bg-primary text-white" style="background-color: #030F4F !important; border-top-left-radius: 15px; border-top-right-radius: 15px;">
+                <h5 class="modal-title font-weight-bold" id="modalHistorialLabel">
+                    <i class="fas fa-clipboard-list mr-2"></i> Historial Técnico de Devoluciones
+                </h5>
+                <button type="button" class="close text-white" data-bs-dismiss="modal" aria-label="Close" style="opacity: 1;">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+
+            <!-- Cuerpo del Modal (Aquí va el Acordeón) -->
+            <div class="modal-body bg-light">
+                @if(isset($historialObservaciones) && count($historialObservaciones) > 0)
+                    <div class="accordion" id="accordionModal">
+                        @foreach($historialObservaciones as $index => $obs)
+                            @php
+                                $usuarioLimpio = str_replace('@%', '', $obs->usuario ?? 'Sistema');
+                                $fechaFormato = \Carbon\Carbon::parse($obs->fecha_ejecucion)->format('d/m/Y h:i A');
+                                $numeroRechazo = count($historialObservaciones) - $index;
+                            @endphp
+
+                            <div class="card border-0 mb-2 shadow-sm" style="border-radius: 8px;">
+                                <!-- Encabezado de la Tarjeta -->
+                                <div class="card-header bg-white p-0" id="headingModal{{ $index }}">
+                                    <h2 class="mb-0">
+                                        <button class="btn btn-block text-left p-3 text-decoration-none shadow-none" 
+                                                type="button" 
+                                                data-bs-toggle="collapse" 
+                                                data-bs-target="#collapseModal{{ $index }}" 
+                                                aria-expanded="{{ $index == 0 ? 'true' : 'false' }}" 
+                                                aria-controls="collapseModal{{ $index }}">
+                                            
+                                            <div class="d-flex justify-content-between align-items-center w-100">
+                                                <div class="d-flex align-items-center">
+                                                    <span class="badge bg-danger text-white mr-3" style="font-size: 0.85em;">Rechazo #{{ $numeroRechazo }}</span>
+                                                    <span class="text-dark font-weight-bold small">
+                                                        <i class="far fa-calendar-alt text-muted"></i> {{ $fechaFormato }}
+                                                    </span>
+                                                </div>
+                                                <i class="fas fa-chevron-down text-muted"></i>
+                                            </div>
+                                        </button>
+                                    </h2>
+                                </div>
+
+                                <!-- Contenido de la Observación -->
+                                <div id="collapseModal{{ $index }}" class="collapse {{ $index == 0 ? 'show' : '' }}" aria-labelledby="headingModal{{ $index }}" data-parent="#accordionModal">
+                                    <div class="card-body p-3">
+                                        <div class="d-flex justify-content-between mb-2">
+                                            <small class="text-muted font-weight-bold">OBSERVACIÓN TÉCNICA:</small>
+                                            <small class="text-primary"><i class="fas fa-user"></i> {{ $usuarioLimpio }}</small>
+                                        </div>
+                                        <div class="p-3 rounded" style="background-color: #f8f9fa; border-left: 4px solid #dc3545;">
+                                            <p class="mb-0 text-dark small" style="white-space: pre-line;">{{ $obs->detalle_adicional ?? 'Sin detalle registrado.' }}</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        @endforeach
+                    </div>
+                @else
+                    <div class="text-center py-5">
+                        <i class="fas fa-folder-open fa-3x text-gray-300 mb-3"></i>
+                        <p class="text-muted">No hay detalles históricos registrados.</p>
+                    </div>
+                @endif
+            </div>
+
+            <!-- Pie del Modal -->
+            <div class="modal-footer bg-white">
+                <button type="button" class="btn btn-secondary rounded-pill px-4" data-bs-dismiss="modal">Cerrar</button>
+            </div>
+        </div>
+    </div>
+</div>
 
 
     <style>
