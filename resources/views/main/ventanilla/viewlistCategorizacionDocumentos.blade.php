@@ -19,12 +19,12 @@
         </td>
 
         {{-- Acciones --}}
-        <td>
+        <!-- <td>
             {{-- Puedes personalizar los botones según lo que necesites --}}
             <a class="btn btn-primary" href="{{ route('documentos.proyecto', $proyecto->PROY_ID) }}" title="Ver Detalles">
                 <i class="fas fa-eye"></i>
             </a>
-        </td>
+        </td> -->
         <td>
             {{-- Botón actualizado para ir a la nueva pantalla de revisión --}}
                 <a class="btn btn-primary" href="{{ route('ventanilla.revision.view', $proyecto->PROY_ID) }}" title="Revisar Documentos">
