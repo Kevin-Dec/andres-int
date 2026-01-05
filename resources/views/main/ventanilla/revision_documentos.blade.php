@@ -95,9 +95,22 @@
                             @endif
                         </td>
 
-                        {{-- Columna Nombre, Archivo y Comentarios --}}
+                        {{-- Columna Nombre, Detalles y Archivo --}}
                         <td style="min-width: 250px;">
+                            {{-- Título Principal --}}
                             <div class="fw-bold text-dark">{{ $doc->NOMBRE }}</div>
+
+                            {{-- LISTA DE DETALLES ESPECÍFICOS (Solo para Técnicos) --}}
+                            @if(isset($doc->LISTA_DETALLES) && count($doc->LISTA_DETALLES) > 0)
+                                <div class="mt-2 mb-2 bg-light p-2 rounded border border-light">
+                                    <small class="text-muted fw-bold d-block mb-1 text-uppercase" style="font-size: 0.7rem;">Contenido Requerido:</small>
+                                    <ul class="mb-0 ps-3 small text-secondary" style="font-size: 0.85rem;">
+                                        @foreach($doc->LISTA_DETALLES as $detalle)
+                                            <li>{{ $detalle->NOMBRE_DOCUMENTO }}</li>
+                                        @endforeach
+                                    </ul>
+                                </div>
+                            @endif
 
                             {{-- Comentario del Usuario --}}
                             @if($doc->COMENTARIOS_USUARIO)
