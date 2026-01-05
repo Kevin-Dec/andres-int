@@ -410,6 +410,16 @@ route::group(['prefix'=> 'administrar','middleware' => ['auth','admin' , 'dobleF
 
         Route::get('documentos/categorizacion/documento/notificar/observaciones', [VentanillaController::class, 'notificarObservacionesUsuario'])->name('notificar.observaciones-documentacion');
         Route::get('documentos/categorizacion/documento/notificar/aprobacion/documentos', [VentanillaController::class, 'notificarProcesoEvaluacionUsuario'])->name('notificar.aprobacion-documentacion');
+        // --- INICIO: NUEVAS RUTAS DE REVISIÓN TÉCNICA ---
+        Route::get('/ventanilla/revision-documentos/{idProyecto?}', [VentanillaController::class, 'vistaRevisionDocumentos'])
+        ->name('ventanilla.revision.view');
+
+        Route::post('/ventanilla/procesar-documento', [VentanillaController::class, 'procesarEstadoDocumento'])
+        ->name('ventanilla.documento.procesar');
+
+        Route::post('/ventanilla/dictaminar-ingreso', [VentanillaController::class, 'dictaminarIngreso'])
+        ->name('ventanilla.dictaminar.ingreso');
+        // --- FIN NUEVAS RUTAS ---
 
 
        //Ventanilla verificación de proyectos///

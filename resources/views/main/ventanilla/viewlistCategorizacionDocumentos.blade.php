@@ -25,6 +25,12 @@
                 <i class="fas fa-eye"></i>
             </a>
         </td>
+        <td>
+            {{-- Botón actualizado para ir a la nueva pantalla de revisión --}}
+                <a class="btn btn-primary" href="{{ route('ventanilla.revision.view', $proyecto->PROY_ID) }}" title="Revisar Documentos">
+                  <i class="fas fa-file-contract"></i> {{-- Icono cambiado para diferenciar --}}
+                </a>
+        </td>
     </tr>
 @endforeach
 
