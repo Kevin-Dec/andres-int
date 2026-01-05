@@ -133,25 +133,25 @@
                         @if(isset($data_req->TITU_ADJUNTO_DUI))
                         <li class="list-group-item d-flex justify-content-between align-items-center px-0">
                             <div><div class="data-value">{{ $data_req->TITU_DUI ?? 'No especificado' }}</div><div class="data-label">DUI</div></div>
-                            <a class="btn btn-sm btn-outline-secondary" href="{{ DocMigrado("$data_req->TITU_ID/$data_req->TITU_ADJUNTO_DUI", $data_req->TITU_MIGRADO, 'ENTIDADES/', 'docs-titular',$data_req->TITU_ITEM_VUC)}}" target="_blank"><i class="fas fa-eye me-1"></i> Ver Documento</a>
+                            <a class="btn btn-sm btn-outline-secondary" href="{{ rescue(fn() => DocMigrado("$data_req->TITU_ID/$data_req->TITU_ADJUNTO_DUI", $data_req->TITU_MIGRADO, 'ENTIDADES/', 'docs-titular',$data_req->TITU_ITEM_VUC), '#') }}" target="_blank"><i class="fas fa-eye me-1"></i> Ver Documento</a>
                         </li>
                         @endif
                         @if(isset($data_req->TITU_NITADJUNTO) || isset($data_req->TITU_NIT))
                         <li class="list-group-item d-flex justify-content-between align-items-center px-0">
                             <div><div class="data-value">{{ $data_req->TITU_NIT ?? 'No especificado' }}</div><div class="data-label">NIT</div></div>
                             @if(isset($data_req->TITU_NITADJUNTO))
-                            <a class="btn btn-sm btn-outline-secondary" href="{{ DocMigrado("$data_req->TITU_ID/$data_req->TITU_NITADJUNTO", $data_req->TITU_MIGRADO, 'ENTIDADES/', 'docs-titular',$data_req->TITU_ITEM_VUC) }}" target="_blank"><i class="fas fa-eye me-1"></i> Ver NIT</a>
+                            <a class="btn btn-sm btn-outline-secondary" href="{{ rescue(fn() => DocMigrado("$data_req->TITU_ID/$data_req->TITU_NITADJUNTO", $data_req->TITU_MIGRADO, 'ENTIDADES/', 'docs-titular',$data_req->TITU_ITEM_VUC), '#') }}" target="_blank"><i class="fas fa-eye me-1"></i> Ver NIT</a>
                             @endif
                         </li>
                         @endif
                         @if (isset($data_req->TITU_ADJUNTO_PASAPORTE))
-                            <li class="list-group-item d-flex justify-content-between align-items-center px-0"><span class="data-value">Pasaporte del Titular</span><a class="btn btn-sm btn-outline-secondary" href="{{ DocMigrado("$data_req->TITU_ID/$data_req->TITU_ADJUNTO_PASAPORTE", $data_req->TITU_MIGRADO, 'ENTIDADES/', 'docs-titular',$data_req->TITU_ITEM_VUC) }}" target="_blank"><i class="fas fa-eye me-1"></i> Ver Documento</a></li>
+                            <li class="list-group-item d-flex justify-content-between align-items-center px-0"><span class="data-value">Pasaporte del Titular</span><a class="btn btn-sm btn-outline-secondary" href="{{ rescue(fn() => DocMigrado("$data_req->TITU_ID/$data_req->TITU_ADJUNTO_PASAPORTE", $data_req->TITU_MIGRADO, 'ENTIDADES/', 'docs-titular',$data_req->TITU_ITEM_VUC), '#') }}" target="_blank"><i class="fas fa-eye me-1"></i> Ver Documento</a></li>
                         @endif
                         @if (isset($data_req->TITU_ADJUNTO_ESCRITURA))
-                            <li class="list-group-item d-flex justify-content-between align-items-center px-0"><span class="data-value">Escritura de Constitución</span><a class="btn btn-sm btn-outline-secondary" href="{{ DocMigrado("$data_req->TITU_ID/$data_req->TITU_ADJUNTO_ESCRITURA", $data_req->TITU_MIGRADO, 'ENTIDADES/', 'docs-titular',$data_req->TITU_ITEM_VUC) }}" target="_blank"><i class="fas fa-eye me-1"></i> Ver Documento</a></li>
+                            <li class="list-group-item d-flex justify-content-between align-items-center px-0"><span class="data-value">Escritura de Constitución</span><a class="btn btn-sm btn-outline-secondary" href="{{ rescue(fn() => DocMigrado("$data_req->TITU_ID/$data_req->TITU_ADJUNTO_ESCRITURA", $data_req->TITU_MIGRADO, 'ENTIDADES/', 'docs-titular',$data_req->TITU_ITEM_VUC), '#') }}" target="_blank"><i class="fas fa-eye me-1"></i> Ver Documento</a></li>
                         @endif
                         @if (isset($data_req->TITU_MODIFICACION))
-                            <li class="list-group-item d-flex justify-content-between align-items-center px-0"><span class="data-value">Modificación a Escritura</span><a class="btn btn-sm btn-outline-secondary" href="{{ DocMigrado("$data_req->TITU_ID/$data_req->TITU_MODIFICACION", $data_req->TITU_MIGRADO, 'ENTIDADES/', 'docs-titular',$data_req->TITU_ITEM_VUC) }}" target="_blank"><i class="fas fa-eye me-1"></i> Ver Documento</a></li>
+                            <li class="list-group-item d-flex justify-content-between align-items-center px-0"><span class="data-value">Modificación a Escritura</span><a class="btn btn-sm btn-outline-secondary" href="{{ rescue(fn() => DocMigrado("$data_req->TITU_ID/$data_req->TITU_MODIFICACION", $data_req->TITU_MIGRADO, 'ENTIDADES/', 'docs-titular',$data_req->TITU_ITEM_VUC), '#') }}" target="_blank"><i class="fas fa-eye me-1"></i> Ver Documento</a></li>
                         @endif
                     </ul>
                 </div>
@@ -180,30 +180,27 @@
                             @if(isset($item->TITD_ADJUNTO_DUI))
                                 <li class="list-group-item d-flex justify-content-between align-items-center px-0">
                                     <div>DUI: <span class="fw-bold">{{ $item->TITD_DUI ?? $NullVal }}</span></div>
-                                    <a class="btn btn-sm btn-outline-secondary" href="{{ $item->TEMPORAL_ID == NULL ? DocMigrado("$data_req->TITU_ID/$item->TITD_ADJUNTO_DUI", $data_req->TITU_MIGRADO, 'ENTIDADES/', 'docs-titular',$data_req->TITU_ITEM_VUC) : route("obtener.documentosTitularesAWS", ['IdTitular'=>$data_req->TITU_ID, 'urlArchivo'=>$item->TITD_ADJUNTO_DUI]) }}" target="_blank"><i class="fas fa-eye me-1"></i> Ver DUI</a>
+                                    <a class="btn btn-sm btn-outline-secondary" href="{{ $item->TEMPORAL_ID == NULL ? rescue(fn() => DocMigrado("$data_req->TITU_ID/$item->TITD_ADJUNTO_DUI", $data_req->TITU_MIGRADO, 'ENTIDADES/', 'docs-titular',$data_req->TITU_ITEM_VUC), '#') : route("obtener.documentosTitularesAWS", ['IdTitular'=>$data_req->TITU_ID, 'urlArchivo'=>$item->TITD_ADJUNTO_DUI]) }}" target="_blank"><i class="fas fa-eye me-1"></i> Ver DUI</a>
                                 </li>
                             @endif
                             @if (isset($item->TITD_ADJUNTO_NIT))
                                 <li class="list-group-item d-flex justify-content-between align-items-center px-0">
                                     <div>NIT: <span class="fw-bold">{{ $item->TITD_NIT ?? $NullVal }}</span></div>
-                                    <a class="btn btn-sm btn-outline-secondary" href="{{ $item->TEMPORAL_ID == NULL ? DocMigrado("$data_req->TITU_ID/$item->TITD_ADJUNTO_NIT", $data_req->TITU_MIGRADO, 'ENTIDADES/', 'docs-titular',$data_req->TITU_ITEM_VUC) : route("obtener.documentosTitularesAWS", ['IdTitular'=>$data_req->TITU_ID, 'urlArchivo'=>$item->TITD_ADJUNTO_NIT]) }}" target="_blank"><i class="fas fa-eye me-1"></i> Ver NIT</a>
+                                    <a class="btn btn-sm btn-outline-secondary" href="{{ $item->TEMPORAL_ID == NULL ? rescue(fn() => DocMigrado("$data_req->TITU_ID/$item->TITD_ADJUNTO_NIT", $data_req->TITU_MIGRADO, 'ENTIDADES/', 'docs-titular',$data_req->TITU_ITEM_VUC), '#') : route("obtener.documentosTitularesAWS", ['IdTitular'=>$data_req->TITU_ID, 'urlArchivo'=>$item->TITD_ADJUNTO_NIT]) }}" target="_blank"><i class="fas fa-eye me-1"></i> Ver NIT</a>
                                 </li>
                             @endif
 
-                            {{-- ▼▼▼ BLOQUE DE APODERADO (SOLO SI TITDA_ID == 3) ▼▼▼ --}}
-                            @if ($item->tipo_titular_datos->TITDA_ID == 3 && isset($item->TITD_ADJUNTO_CREDENCIAL))
+                            {{-- ▼▼▼ BLOQUE DE APODERADO / REPRESENTANTE ▼▼▼ --}}
+                            @if (in_array($item->tipo_titular_datos->TITDA_ID, [2, 3]) && isset($item->TITD_ADJUNTO_CREDENCIAL))
                                 <li class="list-group-item d-flex justify-content-between align-items-center px-0">
                                     <div class="d-flex flex-column">
-                                        {{-- TIPO DE PODER --}}
                                         <span class="fw-bold text-uppercase text-primary" style="font-size: 0.85em;">
-                                            {{ $item->CREDENCIAL_TIPO_APODERADO ?? 'Poder del Apoderado' }}
+                                            {{ $item->CREDENCIAL_TIPO_APODERADO ?? ($item->tipo_titular_datos->TITDA_ID == 2 ? 'Credencial de Representante' : 'Poder del Apoderado') }}
                                         </span>
-                                        {{-- VIGENCIA --}}
                                         @if(isset($item->VIGENCIA_CREDENTIAL))
                                             <span class="text-muted small">
                                                 <i class="far fa-calendar-alt me-1"></i>
                                                 Vigencia: {{ \Carbon\Carbon::parse($item->VIGENCIA_CREDENTIAL)->format('d/m/Y') }}
-                                                
                                                 @if(\Carbon\Carbon::parse($item->VIGENCIA_CREDENTIAL)->isPast())
                                                     <span class="badge bg-danger ms-1" style="font-size: 0.7em;">VENCIDO</span>
                                                 @endif
@@ -212,19 +209,19 @@
                                             <span class="text-muted small">Sin fecha de vigencia</span>
                                         @endif
                                     </div>
-                                    <a class="btn btn-sm btn-outline-secondary" href="{{ $item->TEMPORAL_ID == NULL ? DocMigrado("$data_req->TITU_ID/$item->TITD_ADJUNTO_CREDENCIAL", $data_req->TITU_MIGRADO, 'ENTIDADES/', 'docs-titular',$data_req->TITU_ITEM_VUC) : route("obtener.documentosTitularesAWS", ['IdTitular'=>$data_req->TITU_ID, 'urlArchivo'=>$item->TITD_ADJUNTO_CREDENCIAL]) }}" target="_blank"><i class="fas fa-eye me-1"></i> Ver Poder</a>
+                                    <a class="btn btn-sm btn-outline-secondary" href="{{ $item->TEMPORAL_ID == NULL ? rescue(fn() => DocMigrado("$data_req->TITU_ID/$item->TITD_ADJUNTO_CREDENCIAL", $data_req->TITU_MIGRADO, 'ENTIDADES/', 'docs-titular',$data_req->TITU_ITEM_VUC), '#') : route("obtener.documentosTitularesAWS", ['IdTitular'=>$data_req->TITU_ID, 'urlArchivo'=>$item->TITD_ADJUNTO_CREDENCIAL]) }}" target="_blank"><i class="fas fa-eye me-1"></i> Ver Documento</a>
                                 </li>
                             @endif
-                            {{-- ▲▲▲ FIN BLOQUE APODERADO ▲▲▲ --}}
+                            {{-- ▲▲▲ FIN BLOQUE APODERADO / REPRESENTANTE ▲▲▲ --}}
 
                             @if (isset($item->TITD_ADJUNTO_LEYCREACION))
-                                <li class="list-group-item d-flex justify-content-between align-items-center px-0">Ley de Creación <a class="btn btn-sm btn-outline-secondary" href="{{ $item->TEMPORAL_ID == NULL ? DocMigrado("$data_req->TITU_ID/$item->TITD_ADJUNTO_LEYCREACION", $data_req->TITU_MIGRADO, 'ENTIDADES/', 'docs-titular',$data_req->TITU_ITEM_VUC) : route("obtener.documentosTitularesAWS", ['IdTitular'=>$data_req->TITU_ID, 'urlArchivo'=>$item->TITD_ADJUNTO_LEYCREACION]) }}" target="_blank"><i class="fas fa-eye me-1"></i> Ver Documento</a></li>
+                                <li class="list-group-item d-flex justify-content-between align-items-center px-0">Ley de Creación <a class="btn btn-sm btn-outline-secondary" href="{{ $item->TEMPORAL_ID == NULL ? rescue(fn() => DocMigrado("$data_req->TITU_ID/$item->TITD_ADJUNTO_LEYCREACION", $data_req->TITU_MIGRADO, 'ENTIDADES/', 'docs-titular',$data_req->TITU_ITEM_VUC), '#') : route("obtener.documentosTitularesAWS", ['IdTitular'=>$data_req->TITU_ID, 'urlArchivo'=>$item->TITD_ADJUNTO_LEYCREACION]) }}" target="_blank"><i class="fas fa-eye me-1"></i> Ver Documento</a></li>
                             @endif
                             @if (isset($item->TITD_AUTORIZACION))
-                                <li class="list-group-item d-flex justify-content-between align-items-center px-0">Autorización <a class="btn btn-sm btn-outline-secondary" href="{{ $item->TEMPORAL_ID == NULL ? DocMigrado("$data_req->TITU_ID/$item->TITD_AUTORIZACION", $data_req->TITU_MIGRADO, 'ENTIDADES/', 'docs-titular',$data_req->TITU_ITEM_VUC) : route("obtener.documentosTitularesAWS", ['IdTitular'=>$data_req->TITU_ID, 'urlArchivo'=>$item->TITD_AUTORIZACION]) }}" target="_blank"><i class="fas fa-eye me-1"></i> Ver Documento</a></li>
+                                <li class="list-group-item d-flex justify-content-between align-items-center px-0">Autorización <a class="btn btn-sm btn-outline-secondary" href="{{ $item->TEMPORAL_ID == NULL ? rescue(fn() => DocMigrado("$data_req->TITU_ID/$item->TITD_AUTORIZACION", $data_req->TITU_MIGRADO, 'ENTIDADES/', 'docs-titular',$data_req->TITU_ITEM_VUC), '#') : route("obtener.documentosTitularesAWS", ['IdTitular'=>$data_req->TITU_ID, 'urlArchivo'=>$item->TITD_AUTORIZACION]) }}" target="_blank"><i class="fas fa-eye me-1"></i> Ver Documento</a></li>
                             @endif
                             @if (isset($item->TITD_ADJUNTO_MODIFICACION))
-                                <li class="list-group-item d-flex justify-content-between align-items-center px-0">Modificación <a class="btn btn-sm btn-outline-secondary" href="{{ $item->TEMPORAL_ID == NULL ? DocMigrado("$data_req->TITU_ID/$item->TITD_ADJUNTO_MODIFICACION", $data_req->TITU_MIGRADO, 'ENTIDADES/', 'docs-titular',$data_req->TITU_ITEM_VUC) : route("obtener.documentosTitularesAWS", ['IdTitular'=>$data_req->TITU_ID, 'urlArchivo'=>$item->TITD_ADJUNTO_MODIFICACION]) }}" target="_blank"><i class="fas fa-eye me-1"></i> Ver Documento</a></li>
+                                <li class="list-group-item d-flex justify-content-between align-items-center px-0">Modificación <a class="btn btn-sm btn-outline-secondary" href="{{ $item->TEMPORAL_ID == NULL ? rescue(fn() => DocMigrado("$data_req->TITU_ID/$item->TITD_ADJUNTO_MODIFICACION", $data_req->TITU_MIGRADO, 'ENTIDADES/', 'docs-titular',$data_req->TITU_ITEM_VUC), '#') : route("obtener.documentosTitularesAWS", ['IdTitular'=>$data_req->TITU_ID, 'urlArchivo'=>$item->TITD_ADJUNTO_MODIFICACION]) }}" target="_blank"><i class="fas fa-eye me-1"></i> Ver Documento</a></li>
                             @endif
                         </ul>
                     </div>
@@ -246,22 +243,22 @@
                             @if (isset($item->TITD_ADJUNTO_DUI))
                                 <li class="list-group-item d-flex justify-content-between align-items-center px-0">
                                     <div>DUI: <span class="fw-bold">{{ $item->TITD_DUI ?? $NullVal }}</span></div>
-                                    <a class="btn btn-sm btn-outline-secondary" href="{{ $item->TEMPORAL_ID == NULL ? DocMigrado("$data_req->TITU_ID/$item->TITD_ADJUNTO_DUI", $data_req->TITU_MIGRADO, 'ENTIDADES/', 'docs-titular',$data_req->TITU_ITEM_VUC) : route("obtener.documentosTitularesAWS", ['IdTitular'=>$data_req->TITU_ID, 'urlArchivo'=>$item->TITD_ADJUNTO_DUI]) }}" target="_blank"><i class="fas fa-eye me-1"></i> Ver DUI</a>
+                                    <a class="btn btn-sm btn-outline-secondary" href="{{ $item->TEMPORAL_ID == NULL ? rescue(fn() => DocMigrado("$data_req->TITU_ID/$item->TITD_ADJUNTO_DUI", $data_req->TITU_MIGRADO, 'ENTIDADES/', 'docs-titular',$data_req->TITU_ITEM_VUC), '#') : route("obtener.documentosTitularesAWS", ['IdTitular'=>$data_req->TITU_ID, 'urlArchivo'=>$item->TITD_ADJUNTO_DUI]) }}" target="_blank"><i class="fas fa-eye me-1"></i> Ver DUI</a>
                                 </li>
                             @endif
                             @if (isset($item->TITD_ADJUNTO_NIT))
                                 <li class="list-group-item d-flex justify-content-between align-items-center px-0">
                                     <div>NIT: <span class="fw-bold">{{ $item->TITD_NIT ?? $NullVal }}</span></div>
-                                    <a class="btn btn-sm btn-outline-secondary" href="{{ $item->TEMPORAL_ID == NULL ? DocMigrado("$data_req->TITU_ID/$item->TITD_ADJUNTO_NIT", $data_req->TITU_MIGRADO, 'ENTIDADES/', 'docs-titular',$data_req->TITU_ITEM_VUC) : route("obtener.documentosTitularesAWS", ['IdTitular'=>$data_req->TITU_ID, 'urlArchivo'=>$item->TITD_ADJUNTO_NIT]) }}" target="_blank"><i class="fas fa-eye me-1"></i> Ver NIT</a>
+                                    <a class="btn btn-sm btn-outline-secondary" href="{{ $item->TEMPORAL_ID == NULL ? rescue(fn() => DocMigrado("$data_req->TITU_ID/$item->TITD_ADJUNTO_NIT", $data_req->TITU_MIGRADO, 'ENTIDADES/', 'docs-titular',$data_req->TITU_ITEM_VUC), '#') : route("obtener.documentosTitularesAWS", ['IdTitular'=>$data_req->TITU_ID, 'urlArchivo'=>$item->TITD_ADJUNTO_NIT]) }}" target="_blank"><i class="fas fa-eye me-1"></i> Ver NIT</a>
                                 </li>
                             @endif
 
-                            {{-- ▼▼▼ BLOQUE DE APODERADO (SOLO SI TITDA_ID == 3) TAMBIÉN AQUÍ POR SI ACASO ▼▼▼ --}}
-                            @if ($item->tipo_titular_datos->TITDA_ID == 3 && isset($item->TITD_ADJUNTO_CREDENCIAL))
+                            {{-- ▼▼▼ BLOQUE DE APODERADO / REPRESENTANTE ▼▼▼ --}}
+                            @if (in_array($item->tipo_titular_datos->TITDA_ID, [2, 3]) && isset($item->TITD_ADJUNTO_CREDENCIAL))
                                 <li class="list-group-item d-flex justify-content-between align-items-center px-0">
                                     <div class="d-flex flex-column">
                                         <span class="fw-bold text-uppercase text-primary" style="font-size: 0.85em;">
-                                            {{ $item->CREDENCIAL_TIPO_APODERADO ?? 'Poder del Apoderado' }}
+                                            {{ $item->CREDENCIAL_TIPO_APODERADO ?? ($item->tipo_titular_datos->TITDA_ID == 2 ? 'Credencial de Representante' : 'Poder del Apoderado') }}
                                         </span>
                                         @if(isset($item->VIGENCIA_CREDENTIAL))
                                             <span class="text-muted small">
@@ -275,13 +272,19 @@
                                             <span class="text-muted small">Sin fecha de vigencia</span>
                                         @endif
                                     </div>
-                                    <a class="btn btn-sm btn-outline-secondary" href="{{ $item->TEMPORAL_ID == NULL ? DocMigrado("$data_req->TITU_ID/$item->TITD_ADJUNTO_CREDENCIAL", $data_req->TITU_MIGRADO, 'ENTIDADES/', 'docs-titular',$data_req->TITU_ITEM_VUC) : route("obtener.documentosTitularesAWS", ['IdTitular'=>$data_req->TITU_ID, 'urlArchivo'=>$item->TITD_ADJUNTO_CREDENCIAL]) }}" target="_blank"><i class="fas fa-eye me-1"></i> Ver Poder</a>
+                                    <a class="btn btn-sm btn-outline-secondary" href="{{ $item->TEMPORAL_ID == NULL ? rescue(fn() => DocMigrado("$data_req->TITU_ID/$item->TITD_ADJUNTO_CREDENCIAL", $data_req->TITU_MIGRADO, 'ENTIDADES/', 'docs-titular',$data_req->TITU_ITEM_VUC), '#') : route("obtener.documentosTitularesAWS", ['IdTitular'=>$data_req->TITU_ID, 'urlArchivo'=>$item->TITD_ADJUNTO_CREDENCIAL]) }}" target="_blank"><i class="fas fa-eye me-1"></i> Ver Documento</a>
                                 </li>
                             @endif
-                            {{-- ▲▲▲ FIN BLOQUE APODERADO ▲▲▲ --}}
+                            {{-- ▲▲▲ FIN BLOQUE APODERADO / REPRESENTANTE ▲▲▲ --}}
 
+                            @if (isset($item->TITD_ADJUNTO_LEYCREACION))
+                                <li class="list-group-item d-flex justify-content-between align-items-center px-0">Ley de Creación <a class="btn btn-sm btn-outline-secondary" href="{{ $item->TEMPORAL_ID == NULL ? rescue(fn() => DocMigrado("$data_req->TITU_ID/$item->TITD_ADJUNTO_LEYCREACION", $data_req->TITU_MIGRADO, 'ENTIDADES/', 'docs-titular',$data_req->TITU_ITEM_VUC), '#') : route("obtener.documentosTitularesAWS", ['IdTitular'=>$data_req->TITU_ID, 'urlArchivo'=>$item->TITD_ADJUNTO_LEYCREACION]) }}" target="_blank"><i class="fas fa-eye me-1"></i> Ver Documento</a></li>
+                            @endif
                             @if (isset($item->TITD_AUTORIZACION))
-                                <li class="list-group-item d-flex justify-content-between align-items-center px-0">Autorización <a class="btn btn-sm btn-outline-secondary" href="{{ $item->TEMPORAL_ID == NULL ? DocMigrado("$data_req->TITU_ID/$item->TITD_AUTORIZACION", $data_req->TITU_MIGRADO, 'ENTIDADES/', 'docs-titular',$data_req->TITU_ITEM_VUC) : route("obtener.documentosTitularesAWS", ['IdTitular'=>$data_req->TITU_ID, 'urlArchivo'=>$item->TITD_AUTORIZACION]) }}" target="_blank"><i class="fas fa-eye me-1"></i> Ver Documento</a></li>
+                                <li class="list-group-item d-flex justify-content-between align-items-center px-0">Autorización <a class="btn btn-sm btn-outline-secondary" href="{{ $item->TEMPORAL_ID == NULL ? rescue(fn() => DocMigrado("$data_req->TITU_ID/$item->TITD_AUTORIZACION", $data_req->TITU_MIGRADO, 'ENTIDADES/', 'docs-titular',$data_req->TITU_ITEM_VUC), '#') : route("obtener.documentosTitularesAWS", ['IdTitular'=>$data_req->TITU_ID, 'urlArchivo'=>$item->TITD_AUTORIZACION]) }}" target="_blank"><i class="fas fa-eye me-1"></i> Ver Documento</a></li>
+                            @endif
+                            @if (isset($item->TITD_ADJUNTO_MODIFICACION))
+                                <li class="list-group-item d-flex justify-content-between align-items-center px-0">Modificación <a class="btn btn-sm btn-outline-secondary" href="{{ $item->TEMPORAL_ID == NULL ? rescue(fn() => DocMigrado("$data_req->TITU_ID/$item->TITD_ADJUNTO_MODIFICACION", $data_req->TITU_MIGRADO, 'ENTIDADES/', 'docs-titular',$data_req->TITU_ITEM_VUC), '#') : route("obtener.documentosTitularesAWS", ['IdTitular'=>$data_req->TITU_ID, 'urlArchivo'=>$item->TITD_ADJUNTO_MODIFICACION]) }}" target="_blank"><i class="fas fa-eye me-1"></i> Ver Documento</a></li>
                             @endif
                         </ul>
                     </div>
