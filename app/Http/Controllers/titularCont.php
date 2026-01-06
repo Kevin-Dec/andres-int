@@ -277,10 +277,11 @@ public function GuardarProceso(Request $request){
         ])->findOrFail($id);
 
         // 2. Obtener los datos de contacto asociados al titular.
-        $Contactos = Titular_Datos::with('tipo_titular_datos')
-            ->where('TITU_ID', $id)
-            ->where('ESTADO', 1)
-            ->get();
+       $Contactos = Titular_Datos::with('tipo_titular_datos')
+        ->where('TITU_ID', $id)
+        ->where('ESTADO', 1)
+        ->orderBy('fecha_insert', 'desc') // <--- AGREGA ESTA LÍNEA
+        ->get();
 
         // 3. Inicializar variables para las URLs de documentos y el manejo de errores.
         $documentUrls = [];
