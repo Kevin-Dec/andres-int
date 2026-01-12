@@ -326,10 +326,86 @@
             <div class="col-12 small"><b>Descripción</b></div>
             <div class="col-12 small">{{$datosGenerales->PROY_DESCRIPCION}}</div>
         </div>
+        
         <div class="col-xl-6 col-md-6 col-sm-12 mb-3">
-            <div class="col-12 small"><b>Coordenadas</b></div>
-            <div class="col-12 small">{{$datosGenerales->PROY_UBICACION}}</div>
+    <div class="col-12 small"><b>Ubicación Geoespacial (Vértices)</b></div>
+    <div class="col-12 small">
+        @php
+            // 1. Limpieza y preparación de datos
+            $cadenaLimpia = str_replace(['(', ')', ' '], '', $datosGenerales->PROY_UBICACION);
+            $arrayDatos = explode(',', $cadenaLimpia);
+            
+            // Calcular cuántos pares de coordenadas existen
+            $totalComponentes = count($arrayDatos);
+            $totalVertices = floor($totalComponentes / 2); 
+            
+            // Límite para mostrar lista completa (Ej: 10 para vista web para no ocupar mucho espacio)
+            $limiteVisualizacion = 10; 
+            $esListaCompleta = ($totalVertices <= $limiteVisualizacion);
+        @endphp
+
+        {{-- Tabla compacta para la vista web --}}
+        <div class="table-responsive" style="max-height: 200px; overflow-y: auto; border: 1px solid #eee;">
+            <table class="table table-sm table-striped mb-0" style="font-size: 0.8rem;">
+                <thead class="table-light" style="position: sticky; top: 0;">
+                    <tr>
+                        <th>Punto</th>
+                        <th>Latitud</th>
+                        <th>Longitud</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if($esListaCompleta)
+                        {{-- CASO 1: Pocos vértices (Casa/Terreno) --}}
+                        @for ($i = 0; $i < $totalVertices; $i++)
+                            @php
+                                $lat = $arrayDatos[$i * 2] ?? '-';
+                                $lon = $arrayDatos[($i * 2) + 1] ?? '-';
+                            @endphp
+                            <tr>
+                                <td>{{ $i + 1 }}</td>
+                                <td>{{ trim($lat) }}</td>
+                                <td>{{ trim($lon) }}</td>
+                            </tr>
+                        @endfor
+                    @else
+                        {{-- CASO 2: Muchos vértices (Carretera) - Muestreo --}}
+                        @php
+                            $indices = [
+                                0 => "Inicio",
+                                floor($totalVertices * 0.25) => "25%",
+                                floor($totalVertices * 0.50) => "Centro",
+                                floor($totalVertices * 0.75) => "75%",
+                                $totalVertices - 1 => "Fin"
+                            ];
+                        @endphp
+
+                        @foreach($indices as $indice => $label)
+                            @php
+                                $lat = $arrayDatos[$indice * 2] ?? '-';
+                                $lon = $arrayDatos[($indice * 2) + 1] ?? '-';
+                            @endphp
+                            <tr>
+                                <td><strong>{{ $label }}</strong></td>
+                                <td>{{ trim($lat) }}</td>
+                                <td>{{ trim($lon) }}</td>
+                            </tr>
+                        @endforeach
+                    @endif
+                </tbody>
+            </table>
         </div>
+        
+        {{-- Nota informativa --}}
+        <div class="mt-1 text-muted" style="font-size: 0.75rem;">
+            <em>Total vértices: {{ number_format($totalVertices) }}. 
+            @if(!$esListaCompleta) Se muestra resumen equidistante. @endif
+            </em>
+        </div>
+    </div>
+</div>
+    
+    
     </div>
 </div>
 

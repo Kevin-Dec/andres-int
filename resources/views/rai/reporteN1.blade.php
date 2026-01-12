@@ -515,7 +515,109 @@
         @endforelse
     </div>
 
-    <p><strong style="color: #030F4F">Coordenadas:</strong> {{ $datosGenerales->PROY_UBICACION }}</p>
+    {{-- INICIO DEL BLOQUE DE COORDENADAS DINÁMICAS --}}
+<div style="margin-top: 15px; margin-bottom: 15px;">
+    <strong style="color: #030F4F">Ubicación Geoespacial y Vértices del Polígono:</strong>
+
+    @php
+        // 1. Limpieza y preparación de datos
+        // Eliminamos paréntesis y espacios en blanco para evitar errores de array
+        $cadenaLimpia = str_replace(['(', ')', ' '], '', $datosGenerales->PROY_UBICACION);
+        $arrayDatos = explode(',', $cadenaLimpia);
+        
+        // Calcular cuántos pares de coordenadas existen
+        $totalComponentes = count($arrayDatos);
+        $totalVertices = floor($totalComponentes / 2); 
+        
+        // DEFINICIÓN DEL LÍMITE (THRESHOLD)
+        // Si tiene 20 vértices o menos, los mostramos todos. Si tiene más, resumimos.
+        $limiteVisualizacion = 20; 
+        $esListaCompleta = ($totalVertices <= $limiteVisualizacion);
+    @endphp
+
+    <table style="width: 100%; border-collapse: collapse; font-size: 10px; margin-top: 5px;">
+        <thead style="background-color: #f4f4f4; color: #030F4F;">
+            <tr>
+                <th style="border: 1px solid #ddd; padding: 4px; width: 40%;">Descripción / Punto</th>
+                <th style="border: 1px solid #ddd; padding: 4px;">Latitud</th>
+                <th style="border: 1px solid #ddd; padding: 4px;">Longitud</th>
+            </tr>
+        </thead>
+        <tbody>
+            @if($esListaCompleta)
+                {{-- CASO 1: POCOS VÉRTICES (Casa, Terreno) - MOSTRAR TODOS --}}
+                @for ($i = 0; $i < $totalVertices; $i++)
+                    @php
+                        $posLat = $i * 2;
+                        $posLon = $posLat + 1;
+                        $lat = $arrayDatos[$posLat] ?? '-';
+                        $lon = $arrayDatos[$posLon] ?? '-';
+                        
+                        // Determinamos etiqueta
+                        $etiqueta = "Vértice " . ($i + 1);
+                        if($i == 0) $etiqueta .= " (Inicio)";
+                        if($i == $totalVertices - 1) $etiqueta .= " (Cierre)";
+                    @endphp
+                    <tr>
+                        <td style="border: 1px solid #ddd; padding: 4px;">{{ $etiqueta }}</td>
+                        <td style="border: 1px solid #ddd; padding: 4px;">{{ trim($lat) }}</td>
+                        <td style="border: 1px solid #ddd; padding: 4px;">{{ trim($lon) }}</td>
+                    </tr>
+                @endfor
+            @else
+                {{-- CASO 2: MUCHOS VÉRTICES (Carretera) - MOSTRAR MUESTRA ESTRATÉGICA --}}
+                @php
+                    $indices = [
+                        0,                              // Inicio
+                        floor($totalVertices * 0.25),   // 25%
+                        floor($totalVertices * 0.50),   // Mitad
+                        floor($totalVertices * 0.75),   // 75%
+                        $totalVertices - 1              // Final
+                    ];
+                    $etiquetas = [
+                        "Vértice Inicial (Punto 0)",
+                        "Referencia al 25% del trazo",
+                        "Referencia al 50% (Punto Medio)",
+                        "Referencia al 75% del trazo",
+                        "Vértice de Cierre (Polígono Cerrado)"
+                    ];
+                @endphp
+
+                @foreach($indices as $k => $indice)
+                    @php
+                        $posLat = $indice * 2;
+                        $posLon = $posLat + 1;
+                        $lat = $arrayDatos[$posLat] ?? '-';
+                        $lon = $arrayDatos[$posLon] ?? '-';
+                    @endphp
+                    <tr>
+                        <td style="border: 1px solid #ddd; padding: 4px;"><strong>{{ $etiquetas[$k] }}</strong></td>
+                        <td style="border: 1px solid #ddd; padding: 4px;">{{ trim($lat) }}</td>
+                        <td style="border: 1px solid #ddd; padding: 4px;">{{ trim($lon) }}</td>
+                    </tr>
+                @endforeach
+            @endif
+        </tbody>
+    </table>
+
+    {{-- NOTA LEGAL DINÁMICA --}}
+    <p style="font-size: 9px; color: #555; text-align: justify; margin-top: 5px; border-top: 1px solid #eee; padding-top: 5px;">
+        <strong>Nota Técnica:</strong> 
+        El polígono del proyecto está constituido por un total de <strong>{{ number_format($totalVertices) }} vértices</strong>.
+        
+        @if(!$esListaCompleta)
+            {{-- Texto para Carreteras/Polígonos Grandes --}}
+            Debido a la alta complejidad y extensión del trazo (ej. infraestructura lineal o polígonos complejos), 
+            la tabla anterior presenta una <strong>muestra representativa y equidistante</strong> para identificación legal. 
+            La geometría completa se encuentra resguardada digitalmente en el expediente del Sistema de Evaluación Ambiental (SEA).
+        @else
+            {{-- Texto para Casas/Terrenos Simples --}}
+            Se detalla la totalidad de los vértices que componen el área del proyecto declarado.
+        @endif
+    </p>
+</div>
+{{-- FIN DEL BLOQUE --}}
+
 
     <div class="section page-break">
         <h2>Áreas ISA Interceptadas por Polígono</h2>
