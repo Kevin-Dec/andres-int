@@ -18,6 +18,7 @@ use Illuminate\Support\Facades\Session;
 use PDF;
 use Google\Client;
 use Google\Service\Drive;
+use Google\Service\Drive\Permission;
 
 
 use App\Models\InaProyecto;
@@ -3365,14 +3366,73 @@ public function orquestadorView($idProyecto) {
     }
 
 
-    public function exportarGoogleDoc()
+public function exportarGoogleDoc()
 {
     try {
-        // =============================================================
-        // PASO A: RECOPILACIÓN DE DATOS (COMPLETO)
-        // =============================================================
         $idProyecto = Session::get('nuevoProyectoCategorizado');
+        
+        // Obtenemos el usuario actual para compartirle el archivo
+        // Asumo que USUA_LOGIN es el correo, si tienes un campo USUA_EMAIL, úsalo.
+         // ---------------------------------------------------------
+        
+        // 1. Intentamos obtener el usuario de la autenticación de Laravel (Más seguro)
+        $user = auth()->user();
 
+        // 2. Si falla, intentamos obtenerlo de la sesión personalizada (Legacy)
+        if (!$user) {
+            $user = Session::get('User');
+        }
+
+        // 3. Validación final para evitar el error "on null"
+        if (!$user) {
+            throw new \Exception("No se pudo identificar al usuario logueado. Por favor recargue la página e inicie sesión nuevamente.");
+        }
+
+        $userEmail = $user->USUA_LOGIN;
+        // ----------
+        // 1. BUSCAR SI YA EXISTE UN DOCUMENTO REGISTRADO
+        $registroCategorizacion = CategorizacionPorProyecto::where('PROY_ID', $idProyecto)->first();
+        $docIdExistente = $registroCategorizacion->GOOGLE_DOC_ID;
+
+        // Configuración del Cliente Google
+        $client = new Client();
+        $client->setClientId(env('GOOGLE_DRIVE_CLIENT_ID'));
+        $client->setClientSecret(env('GOOGLE_DRIVE_CLIENT_SECRET'));
+        $client->setAccessType('offline');
+        $accessToken = $client->fetchAccessTokenWithRefreshToken(env('GOOGLE_DRIVE_REFRESH_TOKEN'));
+        
+        if (array_key_exists('error', $accessToken)) {
+            throw new \Exception("Error token Google: " . join(', ', $accessToken));
+        }
+        $client->setAccessToken($accessToken);
+        $driveService = new Drive($client);
+
+        // 2. VERIFICAR SI EL ARCHIVO EXISTE REALMENTE EN DRIVE
+        if ($docIdExistente) {
+            try {
+                // Intentamos obtener el archivo de Google
+                $archivoExistente = $driveService->files->get($docIdExistente, ['fields' => 'webViewLink, id']);
+                
+                // Si llegamos aquí, el archivo EXISTE.
+                
+                // A) Compartimos acceso con el usuario actual (por si es otro usuario diferente al que lo creó)
+                $this->compartirArchivoGoogle($driveService, $archivoExistente->id, $userEmail);
+
+                // B) Redirigimos al archivo existente (NO LO CREAMOS DE NUEVO)
+                return redirect()->away($archivoExistente->webViewLink);
+
+            } catch (\Exception $e) {
+                // Si da error (ej. 404), significa que alguien lo borró manualmente en Drive.
+                // Entonces dejamos que el código continúe para crear uno nuevo.
+                $docIdExistente = null; 
+            }
+        }
+
+        // =============================================================
+        // SI NO EXISTE, PROCEDEMOS A GENERAR EL CONTENIDO Y CREARLO
+        // =============================================================
+
+        // ... (Tu lógica de recopilación de datos existente) ...
         $datosGenerales = Proyecto::where('PROY_ID', $idProyecto)->select('proyecto.*')->first();
         $municipio = Municipio::where('MUNI_ID', $datosGenerales->MUNI_ID)->select('MUNI_NOMBRE', 'DEPA_ID')->first();
         $departamento = Departamento::where('DEPA_ID', $municipio->DEPA_ID)->select('DEPA_NOMBRE')->first();
@@ -3399,72 +3459,76 @@ public function orquestadorView($idProyecto) {
         $requisitosLegalesFactibilidades = $this->obtenerRequisitosDocumentos($idProyecto, 0);
         $estudioImpactoAmbiental = $this->obtenerRequisitosDocumentos($idProyecto, 1);
 
-        // =============================================================
-        // PASO B: DECIDIR LA PLANTILLA Y RENDERIZAR EL HTML
-        // =============================================================
+        // Renderizar HTML
         $plantilla = "";
         switch ($seguimientoProyecto->CATE_ID) {
             case 1: $plantilla = "rai.reporteN1"; break;
             case 7: $plantilla = "rai.reporteN2"; break;
             case 3: $plantilla = "rai.reporteN3"; break;
-            default: throw new \Exception("Categoría de proyecto no válida para generar reporte.");
+            default: throw new \Exception("Categoría no válida.");
         }
 
-        $htmlContent = view($plantilla, compact(
-            'datosGenerales', 'titular', 'municipio', 'departamento',
-            'inaProyecto', 'piaProyecto', 'isaProyecto', 'ria', 'categorizacion',
-            'actividadesInaSeleccionadas', 'subActividadesGuardadas',
-            'documentosTecnicos', 'detalleIna', 'detallePia',
-            'conservanIsa', 'noConservanIsa', 'categoriasIsa',
-            'requisitosLegalesFactibilidades', 'estudioImpactoAmbiental'
-        ))->render();
+        // ---------------------------------------------------------------
+// AGREGA 'esGoogleDoc' => true AL ARRAY DE DATOS
+// ---------------------------------------------------------------
+$htmlContent = view($plantilla, compact(
+    'datosGenerales', 'titular', 'municipio', 'departamento',
+    'inaProyecto', 'piaProyecto', 'isaProyecto', 'ria', 'categorizacion',
+    'actividadesInaSeleccionadas', 'subActividadesGuardadas',
+    'documentosTecnicos', 'detalleIna', 'detallePia',
+    'conservanIsa', 'noConservanIsa', 'categoriasIsa',
+    'requisitosLegalesFactibilidades', 'estudioImpactoAmbiental'
+) + ['esGoogleDoc' => true])->render(); // <--- OJO AL + ['esGoogleDoc' => true]
 
-        // =============================================================
-        // PASO C: UTILIZAR LA API DE GOOGLE DRIVE PARA CREAR EL DOCUMENTO
-        // =============================================================
-        $client = new Client();
-        $client->setClientId(env('GOOGLE_DRIVE_CLIENT_ID'));
-        $client->setClientSecret(env('GOOGLE_DRIVE_CLIENT_SECRET'));
-        $client->setAccessType('offline');
 
-        // Obtiene el token de acceso usando el refresh token y lo establece en el cliente
-        $accessToken = $client->fetchAccessTokenWithRefreshToken(env('GOOGLE_DRIVE_REFRESH_TOKEN'));
-        
-        // Verifica si hubo un error al obtener el token
-        if (array_key_exists('error', $accessToken)) {
-            throw new \Exception("Error al refrescar token de Google: " . join(', ', $accessToken));
-        }
-
-        $client->setAccessToken($accessToken);
-        
-        $driveService = new Drive($client);
-
-        // Define los metadatos del nuevo archivo
+        // Crear Metadata del archivo
         $fileMetadata = new \Google\Service\Drive\DriveFile([
-            'name'      => 'Reporte Categorización - ' . $datosGenerales->PROY_NOMBRE,
-            'parents'   => [env('GOOGLE_DRIVE_FOLDER_ID')],
-            'mimeType'  => 'application/vnd.google-apps.document' // Tipo de archivo final: Google Doc
+            'name'   => 'Reporte Categorización - ' . $datosGenerales->PROY_NOMBRE,
+            'parents'  => [env('GOOGLE_DRIVE_FOLDER_ID')],
+            'mimeType' => 'application/vnd.google-apps.document'
         ]);
 
-        // Sube el contenido HTML y lo convierte a Google Doc
+        // Subir archivo
         $createdFile = $driveService->files->create($fileMetadata, [
             'data' => $htmlContent,
-            'mimeType' => 'text/html', // Le decimos que nuestro contenido fuente es HTML
+            'mimeType' => 'text/html',
             'uploadType' => 'multipart',
-            'fields' => 'id, webViewLink' // Pedimos que nos devuelva el ID y el enlace del documento
+            'fields' => 'id, webViewLink'
         ]);
 
-        // =============================================================
-        // PASO D: REDIRIGIR AL USUARIO AL NUEVO DOCUMENTO
-        // =============================================================
+        // 3. GUARDAR EL ID EN LA BASE DE DATOS (Para no duplicar después)
+        $registroCategorizacion->GOOGLE_DOC_ID = $createdFile->id;
+        $registroCategorizacion->save();
+
+        // 4. COMPARTIR EL ARCHIVO CON EL USUARIO SOLICITANTE
+        $this->compartirArchivoGoogle($driveService, $createdFile->id, $userEmail);
+
         return redirect()->away($createdFile->webViewLink);
 
     } catch (\Exception $e) {
-        // Manejo de errores: lo registra en el log y muestra un mensaje claro.
-        Log::error("Error al generar Google Doc: " . $e->getMessage() . " en " . $e->getFile() . " línea " . $e->getLine());
-        return "Error al generar el Google Doc: " . $e->getMessage() . ". Revisa los logs para más detalles.";
+        Log::error("Error Google Doc: " . $e->getMessage());
+        return "Error: " . $e->getMessage();
     }
 }
 
+/**
+ * Función auxiliar para compartir archivos en Drive
+ */
+private function compartirArchivoGoogle($driveService, $fileId, $email) {
+    try {
+        // Crear permiso de escritura (Writer)
+        $userPermission = new Permission();
+        $userPermission->setType('user');
+        $userPermission->setRole('writer'); // O 'reader' si solo quieres que lea
+        $userPermission->setEmailAddress($email);
+
+        $driveService->permissions->create($fileId, $userPermission, ['fields' => 'id']);
+        
+    } catch (\Exception $e) {
+        // A veces falla si el usuario ya tiene permiso o el email es inválido.
+        // Lo logueamos pero no detenemos el proceso.
+        Log::warning("No se pudo compartir el archivo con $email: " . $e->getMessage());
+    }
+}
 
 }
