@@ -7,38 +7,56 @@
 @section("scripts")
         <script src="{{ asset("js/index.js") }}" type="text/javascript"></script>
         <script>
-            function redirigirMapa() {
-                const coorTexto = document.getElementById('CoorProyecto').innerText.trim();
+  function redirigirMapa() {
+    // ------------------------------------------
+    // 1. PREPARAR DATOS
+    // ------------------------------------------
+    
+    // A) Para el Reporte: COD_ANALISIS
+    const codigoAnalisis = "{{ $datosGenerales->COD_ANALISIS ?? '' }}";
 
-                if (!coorTexto) {
-                    alert('No hay coordenadas disponibles.');
-                    return;
-                }
+    // B) Para el Mapa: Coordenadas crudas
+    const coorTextoElement = document.getElementById('CoorProyecto');
+    const coorTexto = coorTextoElement ? coorTextoElement.innerText.trim() : '';
 
-                const coordenadas = coorTexto
-                    .replaceAll('(', '')
-                    .replaceAll(')', '')
-                    .split(',')
-                    .map(coord => coord.trim());
+    if (!codigoAnalisis) { alert('Falta el Código de Análisis.'); return; }
+    if (!coorTexto) { alert('Faltan las coordenadas.'); return; }
 
-                if (coordenadas.length % 2 !== 0) {
-                    alert('Formato de coordenadas inválido.');
-                    return;
-                }
+    // ------------------------------------------
+    // 2. PROCESAR COORDENADAS (Lat,Long -> Long,Lat)
+    // ------------------------------------------
+    const coordenadas = coorTexto.replaceAll('(', '').replaceAll(')', '').split(',').map(c => c.trim());
+    
+    if (coordenadas.length % 2 !== 0) { alert('Error en formato de coordenadas.'); return; }
 
-                const pares = [];
-                for (let i = 0; i < coordenadas.length; i += 2) {
-                    const lat = coordenadas[i];
-                    const lng = coordenadas[i + 1];
-                    pares.push(`${lng},${lat}`);
-                }
+    const pares = [];
+    for (let i = 0; i < coordenadas.length; i += 2) {
+      pares.push(`${coordenadas[i+1]},${coordenadas[i]}`); // Invertir orden
+    }
+    const wherestr = pares.join(',');
 
-                const wherestr = pares.join(',');
-                const url = `https://visorsima.ambiente.gob.sv/map?wherestr=${wherestr}&gtype=polygon`;
+    // ------------------------------------------
+    // 3. URLs
+    // ------------------------------------------
+    //const urlReporte = `https://simacc.ambiente.gob.sv/reporte-analisis?codigo=${codigoAnalisis}`;
+    const urlMapa = `https://simacc.ambiente.gob.sv/map?wherestr=${wherestr}&gtype=polygon`;
 
-                window.open(url, '_blank');
-            }
-            </script>
+    // ------------------------------------------
+    // 4. EJECUTAR APERTURA
+    // ------------------------------------------
+    
+    
+    // Abrimos el Mapa inmediatamente
+    var win2 = window.open(urlMapa, '_blank');
+    // Abrimos el Reporte
+    //var win1 = window.open(urlReporte, '_blank');
+    
+    // 5. DETECTAR BLOQUEO
+    //if (!win1 || !win2 || win1.closed || win2.closed) {
+        //alert("⚠️ ATENCIÓN: El navegador bloqueó una de las ventanas.\n\nPor favor, busque el ícono de 'Ventana bloqueada' en la barra de direcciones (arriba a la derecha) y seleccione 'Permitir siempre'.");
+    //}
+  }
+</script>
 
 
         <script>
@@ -431,7 +449,7 @@
             </div>
         @endif
 
-        <div class="col-xl-3 col-md-6 col-sm-12 mb-3">
+        <div class="col-xl-3 col-md-6 col-sm-12 mb-3" style="display:none" >
             <div class="col-12 small"><b>Abrir VIGEA</b></div>
             <a class="btn colorSea text-white" target="_blank" href="http://mapas.marn.gob.sv/VIGEA/nepamap.aspx?wherestr={{$Coordenadas}}&searchtype=geom&gtype=polygon&srs=4326">VIGEA</a>
         </div>

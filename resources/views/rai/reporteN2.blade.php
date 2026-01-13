@@ -476,7 +476,6 @@
     </div>
 
     
-    
     {{-- INICIO DEL BLOQUE DE COORDENADAS DINÁMICAS --}}
 <div style="margin-top: 15px; margin-bottom: 15px;">
     <strong style="color: #030F4F">Ubicación Geoespacial y Vértices del Polígono:</strong>
