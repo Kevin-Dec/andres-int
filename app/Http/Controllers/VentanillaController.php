@@ -684,27 +684,35 @@ public function procesarEstadoDocumento(Request $request) {
     }
 
 
-    public function getProyectosVerificar($palabra = "") {
+        public function getProyectosVerificar($palabra = "") {
 
-        $info = Proyecto::where('proyecto.ESTP_ID',7)->where('CATEGORIZACION', 1)
-            ->join('municipio', 'proyecto.MUNI_ID', 'municipio.MUNI_ID')
-            ->join('tabla_seguimiento_proyecto_categorizacion as tspc' , 'proyecto.PROY_ID', 'tspc.PROY_ID')
-            ->join('titular', 'proyecto.TITU_ID', 'titular.TITU_ID')
-            ->join('estado_proyecto', 'proyecto.ESTP_ID', 'estado_proyecto.ESTP_ID')
-            ->join('actividad', 'proyecto.ACTI_ID', 'actividad.ACTI_ID')
-            ->join('categorizacion_por_proyecto', 'proyecto.PROY_ID', 'categorizacion_por_proyecto.PROY_ID')
-            ->select('proyecto.*', 'municipio.*', 'tspc.*', 'titular.*','actividad.*','estado_proyecto.*','categorizacion_por_proyecto.CATE_ID as NIVEL');
+    // CAMBIO IMPORTANTE AQUÍ:
+    // Antes: ->where('proyecto.ESTP_ID', 7)
+    // Ahora: ->whereIn('proyecto.ESTP_ID', [7, 10])  <-- Permite estado 7 (Verificación) y 10 (Aprobado)
+    
+    $info = Proyecto::whereIn('proyecto.ESTP_ID', [7, 10]) 
+        ->where('CATEGORIZACION', 1)
+        ->join('municipio', 'proyecto.MUNI_ID', 'municipio.MUNI_ID')
+        ->join('tabla_seguimiento_proyecto_categorizacion as tspc' , 'proyecto.PROY_ID', 'tspc.PROY_ID')
+        ->join('titular', 'proyecto.TITU_ID', 'titular.TITU_ID')
+        ->join('estado_proyecto', 'proyecto.ESTP_ID', 'estado_proyecto.ESTP_ID')
+        ->join('actividad', 'proyecto.ACTI_ID', 'actividad.ACTI_ID')
+        ->join('categorizacion_por_proyecto', 'proyecto.PROY_ID', 'categorizacion_por_proyecto.PROY_ID')
+        ->select('proyecto.*', 'municipio.*', 'tspc.*', 'titular.*','actividad.*','estado_proyecto.*','categorizacion_por_proyecto.CATE_ID as NIVEL')
+        // Ordenamos para que los pendientes (7) salgan primero, y luego los aprobados (10)
+        ->orderBy('proyecto.ESTP_ID', 'asc') 
+        ->orderBy('proyecto.PROY_FCREACION', 'desc');
 
-
-            if ($palabra) {
-                $info->where(function($query) use ($palabra) {
-                    $query->where('PROY_NOMBRE', 'like', "%$palabra%");
-                });
-            }
-
-        return $info->paginate(25)->withPath(route('buscar-ventanilla-categorizacion-proyectos', [$palabra]));
-
+    if ($palabra) {
+        $info->where(function($query) use ($palabra) {
+            $query->where('PROY_NOMBRE', 'like', "%$palabra%");
+            // Agregamos búsqueda por identificador también por si acaso
+            $query->orWhere(DB::raw("concat(PROY_INICIALIDENTIFICADOR, PROY_IDENTIFICADOR, '-', PROY_ANIOIDENTIFICADOR)"), 'like', "%$palabra%");
+        });
     }
+
+    return $info->paginate(25)->withPath(route('buscar-ventanilla-categorizacion-proyectos', [$palabra]));
+}
 
 
     public function buscarCategorizacionProyectos($palabra = "") {
@@ -805,12 +813,12 @@ public function procesarEstadoDocumento(Request $request) {
 
         if($categoriaGuardar == 1) {
 
-            $datos->ESTP_ID = 6;
+            $datos->ESTP_ID = 10;
             $datos->ACTI_ID = 100;
 
         } else {
 
-            $datos->ESTP_ID = 7;
+            $datos->ESTP_ID = 10;
             $datos->ACTI_ID = 103;
 
         }

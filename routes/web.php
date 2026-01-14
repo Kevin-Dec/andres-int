@@ -383,6 +383,13 @@ route::group(['prefix'=> 'administrar','middleware' => ['auth','admin' , 'dobleF
 
         ///Subir Documento////
         Route::post('documentos/categorizacion/documento/subir', [CategorizacionController::class, 'subirDocumento'])->name('documento.subir');
+        //Rutas de anulación
+        Route::post('documentos/categorizacion/documento/solicitar-anulacion', [CategorizacionController::class, 'solicitarAnulacionDocumento'])->name('documento.solicitar-anulacion');
+        Route::post('documentos/categorizacion/documento/procesar-anulacion', [CategorizacionController::class, 'procesarAnulacionDocumento'])->name('documento.procesar-anulacion');
+        
+        // ______________________________________
+        
+        
         Route::get('/proyecto/reporte/pdf', [CategorizacionController::class, 'exportarPDF'])->name('reporte.pdf');
 
         Route::get('documentos/categorizacion/documento/verDocumento/{identificador?}/{tipo?}', [CategorizacionController::class, 'showDocument'])->name('show.document');

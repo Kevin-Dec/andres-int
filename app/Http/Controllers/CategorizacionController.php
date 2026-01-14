@@ -1268,6 +1268,10 @@ public function orquestadorView($idProyecto) {
             ->whereIn('rdc.ID_TIPO_DOC_CATE', $tiposFiltrados)
             ->select(
                 'rdc.ID_REQ_DOC_CATE',
+                'rdc.MOTIVO_ANULACION',           // <--- AGREGADO 
+                'rdc.USUARIO_SOLICITO_ANULACION', // <--- AGREGADO 
+                'rdc.PROY_ID',
+                'rdc.ID_ESTADO_DOC',
                 'rdc.PROY_ID',
                 'rdc.ID_ESTADO_DOC',
                 'tdc.TIPO_DOCUMENTO',
@@ -1457,65 +1461,90 @@ public function orquestadorView($idProyecto) {
 
     public function mostrarDocumentosAntesGuardar($idProyecto) {
 
-        $escenariosDocumentos = DB::table('pia_proyecto_detalle as ppd')
-            ->join('tabla_documentos_escenarios_pia as tdep', 'ppd.ID_ESCENARIO', '=', 'tdep.ID_ESCENARIO')
-            ->join('tabla_documentos_tecnicos_categorizacion as tdtc', 'tdep.ID_DOCAT', '=', 'tdtc.ID_DOCAT')
-            ->join('tabla_aspecto_ambiental_escenario_pia as taep', 'ppd.ID_ESCENARIO', '=', 'taep.ID_ESCENARIO')
-            ->join('tabla_aspecto_ambiental_pia as taap', 'taep.ID_ASAM', '=', 'taap.ID_ASAM')
-            ->where('ppd.ACTIVO', 1)
-            ->where('tdep.ACTIVO', 1)
-            ->where('ppd.PROY_ID', $idProyecto)
-            ->select(
-                'ppd.ID_ESCENARIO',
-                'taep.ID_ASAM',
-                'taep.LETRA',
-                'tdtc.NOMBRE_DOCUMENTO',
-                'taap.ASPECTO_AMBIENTAL',
-                'tdep.ID_DOCAT',
-                DB::raw("CONCAT(taep.ID_ASAM, '-', taep.LETRA, '-',ppd.ID_ESCENARIO, '-', tdep.ID_DOCAT) as CODIGO")
-            )
-            ->distinct()
-            ->get()
-            ->groupBy('ASPECTO_AMBIENTAL');
+    $escenariosDocumentos = DB::table('pia_proyecto_detalle as ppd')
+        ->join('tabla_documentos_escenarios_pia as tdep', 'ppd.ID_ESCENARIO', '=', 'tdep.ID_ESCENARIO')
+        ->join('tabla_documentos_tecnicos_categorizacion as tdtc', 'tdep.ID_DOCAT', '=', 'tdtc.ID_DOCAT')
+        ->join('tabla_aspecto_ambiental_escenario_pia as taep', 'ppd.ID_ESCENARIO', '=', 'taep.ID_ESCENARIO')
+        ->join('tabla_aspecto_ambiental_pia as taap', 'taep.ID_ASAM', '=', 'taap.ID_ASAM')
+        //  JOIN AGREGADO PARA CORREGIR EL ERROR 
+        ->leftJoin('tabla_documentos_categorizacion as tdc', function ($join) use ($idProyecto) {
+            $join->on('taep.ID_ASAM', '=', 'tdc.ID_ASAM')
+                 ->where('tdc.PROY_ID', '=', $idProyecto);
+        })
+        // FIN DEL JOIN AGREGADO 
+        ->where('ppd.ACTIVO', 1)
+        ->where('tdep.ACTIVO', 1)
+        ->where('ppd.PROY_ID', $idProyecto)
+        ->select(
+            'tdc.DOC_CAT_ID',
+            'tdc.MOTIVO_ANULACION',
+            'tdc.USUARIO_SOLICITO_ANULACION',
+            'tdc.ID_ESTADO_DOC',
+            'tdc.COMENTARIOS_USUARIO',
+            'tdc.COMENTARIOS_REVISION',
+            'tdc.FECHA_CARGA',
+            'ppd.ID_ESCENARIO',
+            'taep.ID_ASAM',
+            'taep.LETRA',
+            'tdtc.NOMBRE_DOCUMENTO',
+            'taap.ASPECTO_AMBIENTAL',
+            'tdep.ID_DOCAT',
+            DB::raw("CONCAT(taep.ID_ASAM, '-', taep.LETRA, '-',ppd.ID_ESCENARIO, '-', tdep.ID_DOCAT) as CODIGO")
+        )
+        ->distinct()
+        ->get()
+        ->groupBy('ASPECTO_AMBIENTAL');
 
-        return $escenariosDocumentos;
-    }
+    return $escenariosDocumentos;
+}
 
 
     public function mostrarDocumentosPorProyecto($idProyecto) {
 
-        $escenariosDocumentos = DB::table('pia_proyecto_detalle as ppd')
-            ->join('tabla_documentos_escenarios_pia as tdep', 'ppd.ID_ESCENARIO', '=', 'tdep.ID_ESCENARIO')
-            ->join('tabla_documentos_tecnicos_categorizacion as tdtc', 'tdep.ID_DOCAT', '=', 'tdtc.ID_DOCAT')
-            ->join('tabla_aspecto_ambiental_escenario_pia as taep', 'ppd.ID_ESCENARIO', '=', 'taep.ID_ESCENARIO')
-            ->join('tabla_aspecto_ambiental_pia as taap', 'taep.ID_ASAM', '=', 'taap.ID_ASAM')
-            ->leftJoin('tabla_documentos_categorizacion as tdc', function ($join) use ($idProyecto) {
-                $join->on('taep.ID_ASAM', '=', 'tdc.ID_ASAM')
-                    ->where('tdc.PROY_ID', '=', $idProyecto);
-            })
-            ->where('ppd.ACTIVO', 1)
-            ->where('tdep.ACTIVO', 1)
-            ->where('ppd.PROY_ID', $idProyecto)
-            ->select(
-                'ppd.ID_ESCENARIO',
-                'taep.ID_ASAM',
-                'taep.LETRA',
-                'tdtc.NOMBRE_DOCUMENTO',
-                'taap.ASPECTO_AMBIENTAL',
-                'tdep.ID_DOCAT',
-                'tdc.ID_ESTADO_DOC',
-                'tdc.COMENTARIOS_USUARIO',
-                'tdc.COMENTARIOS_REVISION',
-                'tdc.FECHA_CARGA',
-                DB::raw("CONCAT(taep.ID_ASAM, '-', taep.LETRA, '-', ppd.ID_ESCENARIO, '-', tdep.ID_DOCAT) as CODIGO")
-            )
-            ->distinct()
-            ->get()
-            ->groupBy('ASPECTO_AMBIENTAL');
+    $escenariosDocumentos = DB::table('pia_proyecto_detalle as ppd')
+        ->join('tabla_documentos_escenarios_pia as tdep', 'ppd.ID_ESCENARIO', '=', 'tdep.ID_ESCENARIO')
+        ->join('tabla_documentos_tecnicos_categorizacion as tdtc', 'tdep.ID_DOCAT', '=', 'tdtc.ID_DOCAT')
+        ->join('tabla_aspecto_ambiental_escenario_pia as taep', 'ppd.ID_ESCENARIO', '=', 'taep.ID_ESCENARIO')
+        ->join('tabla_aspecto_ambiental_pia as taap', 'taep.ID_ASAM', '=', 'taap.ID_ASAM')
+        
+        // JOIN CON LA NUEVA TABLA DE HISTORIAL DE EXENCIONES
+        // Usamos el ID_ASAM como referencia
+        ->leftJoin('tabla_historial_exenciones_documentos as hist', function ($join) use ($idProyecto) {
+            $join->on('taep.ID_ASAM', '=', 'hist.ID_REFERENCIA')
+                 ->where('hist.PROY_ID', '=', $idProyecto)
+                 ->where('hist.TIPO_DOCUMENTO', '=', 1); // 1 = Documento Técnico
+        })
 
-            return $escenariosDocumentos;
+        ->where('ppd.ACTIVO', 1)
+        ->where('tdep.ACTIVO', 1)
+        ->where('ppd.PROY_ID', $idProyecto)
+        ->select(
+            'ppd.ID_ESCENARIO',
+            'taep.ID_ASAM',
+            'taep.LETRA',
+            'tdtc.NOMBRE_DOCUMENTO',
+            'taap.ASPECTO_AMBIENTAL',
+            'tdep.ID_DOCAT',
+            
+            // CAMPOS CALCULADOS
+            // El ID real del documento será NULL en esta etapa
+            DB::raw('NULL as DOC_CAT_ID'), 
+            
+            // Si hay historial, usamos su estado (6 o 7). Si no, por defecto 1 (Pendiente).
+            DB::raw('COALESCE(hist.ID_ESTADO, 1) as ID_ESTADO_DOC'),
+            
+            'hist.MOTIVO_ANULACION',
+            'hist.ID_USUARIO_SOLICITA as USUARIO_SOLICITO_ANULACION',
+            'hist.OBSERVACIONES_REVISION as COMENTARIOS_REVISION',
+            
+            DB::raw("CONCAT(taep.ID_ASAM, '-', taep.LETRA, '-', ppd.ID_ESCENARIO, '-', tdep.ID_DOCAT) as CODIGO")
+        )
+        ->distinct()
+        ->get()
+        ->groupBy('ASPECTO_AMBIENTAL');
 
-    }
+    return $escenariosDocumentos;
+}
 
 
     public function obtenerAspectosPorProyecto($idProyecto) {
@@ -3176,26 +3205,22 @@ public function orquestadorView($idProyecto) {
         //Método que genera la evaluación y documentación al aprobar proyecto internamente
         public function generarDocumentacion($idProyecto, $categoria, $categoriaMod = 0) {
 
-    // Definir la actividad y categoría
-    if($categoria == 1) {
-        $acti_id = 100;
-    } else {
-        $acti_id = 97;
-    }
-
-    if($categoriaMod != 0){
-        $categoriaGuardar = $categoriaMod;
-    } else {
-        $categoriaGuardar = $categoria;
-    }
-
-    // Obtener ID de usuario para buscar al técnico
+    // 1. Configuración de Variables
+    $acti_id = ($categoria == 1) ? 100 : 97; // O 103 según tu lógica de negocio para NFA
+    $categoriaGuardar = ($categoriaMod != 0) ? $categoriaMod : $categoria;
     $usuarioId = auth()->id();
 
     DB::beginTransaction();
     try {
+        // Obtener datos del proyecto para construir el Nombre del Documento
+        $proyecto = Proyecto::findOrFail($idProyecto);
+        // Construimos el identificador (ej: PROY-2023-123)
+        $identificadorCompleto = $proyecto->PROY_INICIALIDENTIFICADOR . '' . $proyecto->PROY_IDENTIFICADOR . '-' . $proyecto->PROY_ANIOIDENTIFICADOR;
+        $nombreDocumento = "Nota de categorización: " . $identificadorCompleto . " - " . $proyecto->PROY_NOMBRE;
 
-        // 1. Crear Evaluación
+        // ---------------------------------------------------------
+        // 2. CREAR EVALUACIÓN
+        // ---------------------------------------------------------
         $evaluacionId = DB::table('evaluacion')->insertGetId([
             'PROY_ID' => $idProyecto,
             'CATE_ID' => $categoriaGuardar,
@@ -3207,56 +3232,100 @@ public function orquestadorView($idProyecto) {
             'updated_at' => now()
         ]);
 
-        // ▼▼▼ NUEVO: INSERTAR EN HISTORIAL_ACTIVIDAD ▼▼▼
-        
-        // Buscamos el ID del técnico asociado al usuario logueado
-        $tecnicoId = DB::table('tecnico')
-            ->where('USUA_ID', $usuarioId)
-            ->value('TECN_ID');
-
-        // VALIDACIÓN IMPORTANTE: 
-        // Si el usuario logueado no es técnico (ej. es Administrador puro), 
-        // necesitamos un ID válido para que no falle la llave foránea.
-        // Asumimos 0 o 1 si es null, pero asegúrate que exista ese ID en tu tabla 'tecnico'.
-        $tecnicoId = $tecnicoId ?? 0; 
+        // ---------------------------------------------------------
+        // 3. REGISTRAR HISTORIAL
+        // ---------------------------------------------------------
+        $tecnicoId = DB::table('tecnico')->where('USUA_ID', $usuarioId)->value('TECN_ID') ?? 0;
 
         DB::table('historial_actividad')->insert([
             'TECN_ID' => $tecnicoId,
-            'ACTI_ID' => 58, // Actividad: Comentarios
+            'ACTI_ID' => 58, 
             'EVAL_ID' => $evaluacionId,
             'PROY_ID' => $idProyecto,
-            'HISA_COMENTARIOS' => 'Validación técnica del formulario ambiental completada satisfactoriamente. Se procede con la categorización oficial.',
+            'HISA_COMENTARIOS' => 'Categorización oficial generada. Se inicia proceso de firma y solicitud de documentación.',
             'HISA_FECHAACTIVIDAD' => now(),
             'HISA_ACTIVO' => 1,
             'created_at' => now(),
             'updated_at' => now()
         ]);
-        // ▲▲▲ FIN NUEVO ▲▲▲
 
-        // 2. Agregar Documentación Técnica
+        // ---------------------------------------------------------
+        // 4. CREAR DOCUMENTO (NOTA DE CATEGORIZACIÓN - TIPO 87)
+        // ---------------------------------------------------------
+        $documentoId = DB::table('documento')->insertGetId([
+            'EVAL_ID' => $evaluacionId, 
+            'TIPD_ID' => 87, 
+            'DOCU_NOTA' => $nombreDocumento,
+            'created_at' => now(), 
+            'updated_at' => now(), 
+            'REFE_ID' => 0,
+            'DOCU_ADJUNTO' => 0, 
+            'DOCU_ESTADO' => 1, 
+            'FIRMA_ELECTRONICA' => 1,
+            'COD_CORRESPONDENCIA' => '-', 
+            'DOCU_PLAZO' => '365',
+        ]);
+
+        // ---------------------------------------------------------
+        // 5. INICIAR SOLICITUD DE FIRMA GOOGLE
+        // ---------------------------------------------------------
+        DB::table('SOLICITUD_FIRMA_GOOGLE')->insert([
+            'DOCU_ID' => $documentoId, 
+            'ID_USUARIO_SOLICITANTE' => $usuarioId,
+            'ID_TIPO_DOCUMENTO_GOOGLE' => 9, 
+            'NOMBRE_DOCUMENTO' => $nombreDocumento,
+            'COMENTARIOS' => 'Generación automática por aprobación de categorización.', 
+            'FECHA_CREACION' => now(),
+            'TOTAL_FIRMANTES' => 0, 
+            'FIRMANTES_COMPLETADOS' => 0, 
+            'VALIDADO' => 0,
+            'SOLICITUD_COMPLETADA' => 0, 
+            'ACTIVO' => 1,
+        ]);
+
+        // ---------------------------------------------------------
+        // 6. GENERAR DOCUMENTACIÓN TÉCNICA (CON FILTRADO DE ANULADOS)
+        // ---------------------------------------------------------
+        
+        // A) Obtener "Lista Negra" (Exenciones Aprobadas - Estado 7)
+        $exencionesTecnicas = DB::table('tabla_historial_exenciones_documentos')
+            ->where('PROY_ID', $idProyecto)
+            ->where('TIPO_DOCUMENTO', 1) // 1 = Técnico
+            ->where('ID_ESTADO', 7) // 7 = Aprobado para anular
+            ->pluck('ID_REFERENCIA')
+            ->toArray();
+
+        // B) Obtener aspectos
         $aspectosDocumentos = $this->obtenerAspectosPorProyecto($idProyecto);
 
         foreach ($aspectosDocumentos as $aspecto) {
+            // SI ESTÁ ANULADO, NO INSERTAR
+            if (in_array($aspecto->ID_ASAM, $exencionesTecnicas)) {
+                continue; 
+            }
+
+            // Insertar
             DB::table('tabla_documentos_categorizacion')->insert([
                 'PROY_ID' => $idProyecto,
                 'EVAL_ID' => $evaluacionId,
                 'ID_ASAM' => $aspecto->ID_ASAM,
-                'ID_ESTADO_DOC' => 1,
+                'ID_ESTADO_DOC' => 1, // Pendiente
                 'RUTA_ARCHIVO' => null
             ]);
         }
 
-        // 3. Generar requisitos técnicos si aplica
-        $this->requisitosDocumentosCategorizacion($categoria, $evaluacionId, $idProyecto);
+        // ---------------------------------------------------------
+        // 7. GENERAR REQUISITOS LEGALES (CON FILTRADO DE ANULADOS)
+        // ---------------------------------------------------------
+        $this->generarRequisitosFiltrados($categoriaGuardar, $evaluacionId, $idProyecto);
 
         DB::commit();
 
-        return response()->json(['message' => 'Documentación técnica generada correctamente.']);
+        return response()->json(['message' => 'Proceso completado exitosamente.']);
 
     } catch (\Exception $e) {
         DB::rollBack();
-        // Log para depurar si falla la llave foránea del técnico u otro error
-        Log::error('Error en generarDocumentacion: ' . $e->getMessage()); 
+        Log::error('Error en generarDocumentacion: ' . $e->getMessage());
         throw $e;
     }
 }
@@ -3530,5 +3599,131 @@ private function compartirArchivoGoogle($driveService, $fileId, $email) {
         Log::warning("No se pudo compartir el archivo con $email: " . $e->getMessage());
     }
 }
+
+// Método auxiliar para obtener permisos del usuario actual
+// Método auxiliar privado para obtener el ROL del usuario actual
+private function getRolUsuario() {
+    $idUsuario = Session::get('User')->USUA_ID;
+    
+    // Consulta a la tabla correcta 'usuario'
+    $datosUsuario = DB::table('usuario')
+                ->where('USUA_ID', $idUsuario)
+                ->select('ROL_ID') 
+                ->first();
+
+    // Retorna el ID del rol (Ej: 36 o 37) o 0 si no encuentra nada
+    return $datosUsuario ? $datosUsuario->ROL_ID : 0;
+}
+
+// ----------------------------------------------------------------------
+// 1. SOLICITAR ANULACIÓN 
+// (Permitido para ROL 36 "Técnico" y ROL 37 "Coordinador" si desea auto-solicitar)
+// ----------------------------------------------------------------------
+// SOLICITAR ANULACIÓN (Guarda en Historial)
+public function solicitarAnulacionDocumento(Request $request) {
+    $rolID = $this->getRolUsuario();
+    // Validar permisos...
+
+    $idProyecto = Session::get('nuevoProyectoCategorizado');
+    
+    DB::table('tabla_historial_exenciones_documentos')->updateOrInsert(
+        [
+            'PROY_ID' => $idProyecto,
+            'TIPO_DOCUMENTO' => $request->tipo, // 1:Tec, 2:Req, 3:Est
+            'ID_REFERENCIA' => $request->identificador
+        ],
+        [
+            'MOTIVO_ANULACION' => $request->motivo,
+            'ID_USUARIO_SOLICITA' => Session::get('User')->USUA_ID,
+            'FECHA_SOLICITUD' => now(),
+            'ID_ESTADO' => 6 // Estado 6: Solicitud Pendiente
+        ]
+    );
+
+    return response()->json(['status' => 'success', 'message' => 'Solicitud registrada en historial.']);
+}
+
+
+// ----------------------------------------------------------------------
+// 2. PROCESAR ANULACIÓN 
+// (Exclusivo para ROL 37 "Coordinación Técnica")
+// ----------------------------------------------------------------------
+public function procesarAnulacionDocumento(Request $request) {
+    $rolID = $this->getRolUsuario();
+
+    // Validación estricta: Solo Coordinador (37) aprueba
+    if ($rolID != 37) {
+        return response()->json(['status' => 'error', 'message' => 'Acción exclusiva para Coordinación Técnica.']);
+    }
+
+    $tipo = $request->tipo;
+    $idRow = $request->identificador;
+    
+    // Si aprueba: Estado 7 (Anulado/Exento). Si rechaza: Estado 1 (Vuelve a Pendiente)
+    $nuevoEstado = ($request->accion == 'aprobar') ? 7 : 1; 
+
+    $datosActualizar = [
+        'ID_ESTADO_DOC' => $nuevoEstado,
+        'USUARIO_VERIFICO' => Session::get('User')->USUA_ID, // El coordinador que aprobó
+        'FECHA_VERIFICACION' => now()
+    ];
+
+    if ($tipo == 1) {
+        DB::table('tabla_documentos_categorizacion')->where('DOC_CAT_ID', $idRow)->update($datosActualizar);
+    } else {
+        DB::table('tabla_requisitos_documentos_categorizacion')->where('ID_REQ_DOC_CATE', $idRow)->update($datosActualizar);
+    }
+
+    return response()->json(['status' => 'success', 'message' => 'Documento procesado correctamente.']);
+}
+
+
+ // ----------------------------------------------------------------------
+    // MÉTODO AUXILIAR PARA FILTRAR Y GENERAR REQUISITOS LEGALES
+    // ----------------------------------------------------------------------
+    private function generarRequisitosFiltrados($categoria, $evaluacion, $proyecto) {
+        
+        // 1. Definir qué documentos aplican según la categoría (Regla de Negocio)
+        $documentos = [];
+        
+        // Caso N2 (ID 7 en tu base de datos) -> Requiere documentos tipo 1 y 2
+        if($categoria == 7) { 
+            $documentos = [1, 2]; 
+        }
+        
+        // Caso N3 (ID 3 en tu base de datos) -> Requiere documentos tipo 1, 2 y 3
+        if($categoria == 3) { 
+            $documentos = [1, 2, 3]; 
+        }
+
+        // 2. Consultar el Historial para obtener la "Lista Negra" (Exenciones Aprobadas)
+        // Buscamos TIPO_DOCUMENTO 2 (Legal) o 3 (Estudio) con estado 7 (Aprobado/Excluido)
+        $exencionesLegales = DB::table('tabla_historial_exenciones_documentos')
+            ->where('PROY_ID', $proyecto)
+            ->whereIn('TIPO_DOCUMENTO', [2, 3]) 
+            ->where('ID_ESTADO', 7) 
+            ->pluck('ID_REFERENCIA') // Esto nos devuelve los ID_TIPO_DOC_CATE excluidos
+            ->toArray();
+
+        // 3. Recorrer la lista de documentos requeridos e insertar FILTRANDO
+        foreach($documentos as $tipodoc) {
+            
+            // SI el tipo de documento está en la lista negra, saltamos la inserción
+            if (in_array($tipodoc, $exencionesLegales)) {
+                continue; 
+            }
+
+            // Si no está excluido, lo insertamos como Pendiente (Estado 1)
+            DB::table('tabla_requisitos_documentos_categorizacion')->insert([
+                'PROY_ID' => $proyecto,
+                'EVAL_ID' => $evaluacion,
+                'ID_ESTADO_DOC' => 1,
+                'ID_TIPO_DOC_CATE' => $tipodoc,
+                'FECHA_CARGA' => null,
+                'RUTA_ARCHIVO' => null
+            ]);
+        }
+    }
+
 
 }
