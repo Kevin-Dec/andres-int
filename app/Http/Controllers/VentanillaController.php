@@ -798,121 +798,158 @@ public function procesarEstadoDocumento(Request $request) {
 
     public function AsignarIdentificador() {
 
+    try {
+        // 1. Obtener datos de sesión y modelos necesarios
         $idProyecto = Session::get('nuevoProyectoCategorizado');
+        $usuarioId = Session::get("id_usuario");
+        
         $categorizacion = new CategorizacionController();
         $categoria = CategorizacionPorProyecto::where('PROY_ID', $idProyecto)->select('CATE_ID')->first();
-        $categoriaGuardar = $categoria->CATE_ID;
-        $datos = Proyecto::where('PROY_ID', $idProyecto)->select('proyecto.*')->first();
+        
+        // Validar que exista categorización (seguridad)
+        if (!$categoria) {
+            return response()->json(['status' => 'error', 'mensaje' => 'No hay categoría asignada.'], 404);
+        }
 
-        // 1. Obtener login del usuario para auditoría
-        $usuarioId = Session::get("id_usuario");
+        $categoriaGuardar = $categoria->CATE_ID;
+        $datos = Proyecto::where('PROY_ID', $idProyecto)->first();
+        
+        // Obtener login del usuario actual para la auditoría
         $loginUsuario = Usuario::where('USUA_ID', $usuarioId)->value('USUA_LOGIN') ?? 'Usuario Desconocido';
 
+        // ---------------------------------------------------------
+        // 2. DEFINICIÓN DE ESTADOS Y ACTIVIDADES (LÓGICA ACTUALIZADA)
+        // ---------------------------------------------------------
 
-        //modificar proyecto
-
-        if($categoriaGuardar == 1) {
-
-            $datos->ESTP_ID = 10;
-            $datos->ACTI_ID = 100;
-
+        // A) Definir ACTIVIDAD según el Nivel de Categoría
+        if ($categoriaGuardar == 1) {
+            $datos->ACTI_ID = 100; // Notificación
         } else {
+            $datos->ACTI_ID = 103; // Resolución
+        }
 
-            $datos->ESTP_ID = 10;
-            $datos->ACTI_ID = 103;
-
+        // B) Definir ESTADO según si es DOT o SEA
+        if ($datos->DOT == 1) {
+            // Si es Proyecto DOT, se mantiene en Estado 8
+            $datos->ESTP_ID = 8; 
+        } else {
+            // Si es Proyecto SEA (Normal), finaliza en Estado 10 (Aprobado)
+            $datos->ESTP_ID = 10; 
         }
 
         $datos->CATE_ID = $categoriaGuardar;
         $datos->PROY_ACTIVO = 1;
 
+        // ---------------------------------------------------------
+        // 3. ASIGNACIÓN DE IDENTIFICADOR Y DOCUMENTACIÓN
+        // ---------------------------------------------------------
 
-        if($datos->PROY_IDMODF != null) {
-
-            $proyectoAnterior = Proyecto::where('PROY_ID', $datos->PROY_IDMODF)->select('proyecto.*')->first();
-            $datos->PROY_INICIALIDENTIFICADOR = $proyectoAnterior->PROY_INICIALIDENTIFICADOR;
-            $datos->PROY_IDENTIFICADOR = $proyectoAnterior->PROY_IDENTIFICADOR;
-            $datos->PROY_ANIOIDENTIFICADOR = $proyectoAnterior->PROY_ANIOIDENTIFICADOR;
-            $datos->CATE_ID = 5;
-            //generar documentacion
-            $categorizacion->generarDocumentacionIdentificador($idProyecto,$categoriaGuardar,5);
+        if ($datos->PROY_IDMODF != null) {
+            // Caso: Es una Modificación de un proyecto existente
+            $proyectoAnterior = Proyecto::where('PROY_ID', $datos->PROY_IDMODF)->first();
+            
+            if ($proyectoAnterior) {
+                $datos->PROY_INICIALIDENTIFICADOR = $proyectoAnterior->PROY_INICIALIDENTIFICADOR;
+                $datos->PROY_IDENTIFICADOR = $proyectoAnterior->PROY_IDENTIFICADOR;
+                $datos->PROY_ANIOIDENTIFICADOR = $proyectoAnterior->PROY_ANIOIDENTIFICADOR;
+            }
+            
+            // Generar documentación (NFA Modificación)
+            // Nota: Se envía '5' como tercer parámetro según tu lógica original para mods
+            $categorizacion->generarDocumentacionIdentificador($idProyecto, $categoriaGuardar, 5);
 
         } else {
-            //Generar NFA para el proyecto aprobado
+            // Caso: Es un Proyecto Nuevo
+            // Ejecutar Procedimiento Almacenado para generar el NFA
             DB::beginTransaction();
             DB::statement('CALL sea.asignar_identificador_proyecto(?)', [$idProyecto]);
             DB::commit();
-            //generar documentacion
-            $categorizacion->generarDocumentacionIdentificador($idProyecto,$categoriaGuardar);
+
+            // Generar documentación (NFA Nuevo)
+            $categorizacion->generarDocumentacionIdentificador($idProyecto, $categoriaGuardar);
         }
 
+        // Guardar cambios en la tabla Proyecto
+        // (Esto dispara el Trigger que inserta en proyecto_estp_audit)
         $datos->save();
 
-            //  NUEVO: ACTUALIZAR AUDITORÍA CON EL USUARIO 
-                $ultimoAudit = DB::table('proyecto_estp_audit')
-                    ->where('proy_id', $idProyecto)
-                    ->orderBy('audit_id', 'desc')
-                    ->first();
+        // ---------------------------------------------------------
+        // 4. ACTUALIZACIÓN DE AUDITORÍA
+        // ---------------------------------------------------------
+        
+        // Buscamos el último registro de auditoría creado por el Trigger
+        $ultimoAudit = DB::table('proyecto_estp_audit')
+            ->where('proy_id', $idProyecto)
+            ->orderBy('audit_id', 'desc')
+            ->first();
 
-                if($ultimoAudit) {
-                    DB::table('proyecto_estp_audit')
-                    ->where('audit_id', $ultimoAudit->audit_id)
-                        ->update([
-                            'usuario' => $loginUsuario, // Guardamos al evaluador
-                            'accion' => 'APROBACION_CATEGORIZACION', // Opcional: para diferenciar
-                            'detalle_adicional' => 'Aprobación de categorización y asignación de identificador (NFA).'
-                        ]);
-                }
-    //  FIN NUEVO 
+        if ($ultimoAudit) {
+            DB::table('proyecto_estp_audit')
+                ->where('audit_id', $ultimoAudit->audit_id)
+                ->update([
+                    'usuario' => $loginUsuario, // Guardamos al evaluador real
+                    'accion' => 'APROBACION_CATEGORIZACION',
+                    'detalle_adicional' => 'Aprobación de categorización y asignación de identificador (NFA).'
+                ]);
+        }
 
+        // ---------------------------------------------------------
+        // 5. ENVÍO DE CORREOS
+        // ---------------------------------------------------------
 
-
-
-        $datosEnviar = Proyecto::where('PROY_ID', $idProyecto)->select('proyecto.*')->first();
-
-
-        //enviarCorreo
-        $Template = histoActividadController::GetTemplateEmail(63);
+        // Preparar Plantillas
+        $Template = histoActividadController::GetTemplateEmail(63); // Plantilla Aprobación
         $TemplateCuerpo = $Template->FORC_FORMATO;
         $Asunto = $Template->FORC_ASUNTO;
 
-        //obtener nota confidencial
-        $TemplateNote = histoActividadController::GetTemplateEmail(2);
+        $TemplateNote = histoActividadController::GetTemplateEmail(2); // Nota Confidencial
         $templateConfidencialNote = $TemplateNote->FORC_FORMATO;
-
-        $usuario = Usuario::where('USUA_ID', $datos->USUA_ID)->select('usuario.*')->first();
-        $usuarioVerifico = Usuario::where('USUA_ID', Session::get("id_usuario"))->select('usuario.*')->first();
-
-        $TemplateCuerpo = str_replace(["#INICIALIDENTIFICADOR","#IDENTIFICADOR","#ANIO","#PROYECTO"],[$datosEnviar->PROY_INICIALIDENTIFICADOR,$datosEnviar->PROY_IDENTIFICADOR,$datosEnviar->PROY_ANIOIDENTIFICADOR,$datosEnviar->PROY_NOMBRE], $TemplateCuerpo);
-        $TemplateHtml = histoActividadController::GetTemplateEmail(3)->FORC_FORMATO;
-        $TemplateHtml = str_replace(["#CUERPO_EMAIL","#NOTA_CONFIDENCIAL"],[$TemplateCuerpo, $templateConfidencialNote], $TemplateHtml);
         
-        // A. El Evaluador (El usuario logueado o asignado)
-    $usuarioVerifico = Usuario::where('USUA_ID', Session::get("id_usuario"))->first();
-    if ($usuarioVerifico) {
-        EnviarCorreo($usuarioVerifico->USUA_LOGIN, $Asunto, $TemplateHtml);
-    }
+        $TemplateBase = histoActividadController::GetTemplateEmail(3); // Base HTML
+        $TemplateHtml = $TemplateBase->FORC_FORMATO;
 
-    // B. El Delegado DOT (Solo si el proyecto es DOT)
-    if ($datos->DOT == 1) {
-        // Obtenemos el correo del parámetro 27 (Gestor DOT)
-        $correoDelegadoDot = Parametro::where('PARA_ID', 27)->value('PARA_VALOR');
-        
-        if ($correoDelegadoDot) {
-            EnviarCorreo($correoDelegadoDot, $Asunto, $TemplateHtml);
+        // Reemplazar variables
+        // Refrescamos datos para asegurar que enviamos el NFA recién generado
+        $datos->refresh(); 
+
+        $TemplateCuerpo = str_replace(
+            ["#INICIALIDENTIFICADOR", "#IDENTIFICADOR", "#ANIO", "#PROYECTO"],
+            [$datos->PROY_INICIALIDENTIFICADOR, $datos->PROY_IDENTIFICADOR, $datos->PROY_ANIOIDENTIFICADOR, $datos->PROY_NOMBRE],
+            $TemplateCuerpo
+        );
+
+        $TemplateFinal = str_replace(
+            ["#CUERPO_EMAIL", "#NOTA_CONFIDENCIAL"],
+            [$TemplateCuerpo, $templateConfidencialNote],
+            $TemplateHtml
+        );
+
+        // A. Enviar al Evaluador (Usuario logueado)
+        $usuarioVerifico = Usuario::find($usuarioId);
+        if ($usuarioVerifico && filter_var($usuarioVerifico->USUA_LOGIN, FILTER_VALIDATE_EMAIL)) {
+            EnviarCorreo($usuarioVerifico->USUA_LOGIN, $Asunto, $TemplateFinal);
         }
-    }
 
-    // C. El Usuario Titular -> EXCLUIDO
-    // $usuario = Usuario::where('USUA_ID', $datos->USUA_ID)->first();
-    // EnviarCorreo($usuario->USUA_LOGIN, ...); // COMENTADO PARA QUE NO LE LLEGUE
+        // B. Enviar al Gestor DOT (Solo si es DOT)
+        if ($datos->DOT == 1) {
+            $correoDelegadoDot = Parametro::where('PARA_ID', 27)->value('PARA_VALOR');
+            if ($correoDelegadoDot && filter_var($correoDelegadoDot, FILTER_VALIDATE_EMAIL)) {
+                EnviarCorreo($correoDelegadoDot, $Asunto, $TemplateFinal);
+            }
+        }
 
+        // Nota: El correo al titular está comentado según tu lógica anterior.
+
+        return response()->json(['status' => 'success', 'mensaje' => 'Proyecto aprobado y asignado correctamente.']);
+
+    } catch (\Exception $e) {
+        // En caso de error, intentamos hacer rollback si la transacción quedó abierta
+        try { DB::rollBack(); } catch (\Throwable $t) {}
         
-        
-        //EnviarCorreo($usuario->USUA_LOGIN,$Asunto, $TemplateHtml); //temporalmente se deja de enviar correo de confirmación al aprobar proyecto al usuario final
-        //EnviarCorreo($usuarioVerifico->USUA_LOGIN,$Asunto, $TemplateHtml);
-
+        Log::error("Error en AsignarIdentificador: " . $e->getMessage());
+        return response()->json(['status' => 'error', 'mensaje' => 'Error al procesar la solicitud: ' . $e->getMessage()], 500);
     }
+}
 
 
 public function notificarRechazoProyecto(Request $request) {
