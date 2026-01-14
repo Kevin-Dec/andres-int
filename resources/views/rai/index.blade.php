@@ -2,6 +2,10 @@
 @section('pretittle')
     <meta name="csrf-token" content="{{ csrf_token() }}">
 @endsection
+
+
+
+
 @section("scripts")
 
         <script async defer
@@ -328,6 +332,43 @@
             document.getElementById('observacion').textContent = obs;
 
             });
+
+            function SolicitarAnulacion(idRow, tipo) {
+    Swal.fire({
+      title: 'Solicitar Anulación',
+      text: 'Justifique técnicamente por qué este documento debe anularse:',
+      input: 'textarea',
+      inputPlaceholder: 'Escriba la justificación...',
+      showCancelButton: true,
+      confirmButtonColor: '#d33',
+      cancelButtonColor: '#3085d6',
+      confirmButtonText: 'Enviar Solicitud',
+      preConfirm: (val) => {
+        if (!val) Swal.showValidationMessage('La justificación es obligatoria');
+        return val;
+      }
+    }).then((result) => {
+      if (result.isConfirmed) {
+        LoadingAlert(); // Tu función de carga
+        $.ajax({
+          url: '{{ route("documento.solicitar-anulacion") }}',
+          method: 'POST',
+          data: {
+            identificador: idRow,
+            tipo: tipo,
+            motivo: result.value,
+            _token: $('meta[name="csrf-token"]').attr('content')
+          },
+          success: function(res) {
+            Swal.fire('Enviado', 'Solicitud registrada.', 'success').then(() => location.reload());
+          },
+          error: function() {
+            Swal.fire('Error', 'No se pudo procesar.', 'error');
+          }
+        });
+      }
+    });
+}
         </script>
 
 
@@ -347,10 +388,134 @@
         background-color: #f8f9fa;
     }
 </style>
+<style>
+    /* ESTILOS COMPACTOS PARA TARJETAS DE CÁLCULO */
+    .compact-calc-container {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        align-items: stretch;
+        gap: 0.75rem; /* Reduce el espacio entre elementos */
+        margin-bottom: 2rem;
+    }
+
+    .compact-calc-card {
+        flex: 1;
+        min-width: 140px; /* Tamaño mínimo reducido */
+        max-width: 160px; /* Tamaño máximo reducido */
+        border-radius: 8px;
+        border: 1px solid #e9ecef;
+        background-color: #fff;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 1rem 0.5rem; /* Padding reducido */
+        text-align: center;
+    }
+
+    .compact-card-title {
+        font-size: 0.8rem;
+        font-weight: 600;
+        color: #6c757d;
+        line-height: 1.2;
+    }
+    
+    .compact-card-acronym {
+        font-size: 0.85rem;
+        font-weight: 700;
+        color: #030F4F;
+        margin: 0.25rem 0;
+    }
+
+    .compact-card-value {
+        font-size: 2.5rem; /* Fuente más pequeña */
+        font-weight: 700;
+        line-height: 1;
+        color: #212529;
+    }
+
+    .compact-calc-operator {
+        display: flex;
+        align-items: center;
+        font-size: 1.5rem; /* Operador más pequeño */
+        font-weight: 300;
+        color: #ced4da;
+    }
+
+    /* Tarjeta de resultado final */
+    .compact-calc-card--result {
+        background-color: #030F4F;
+        color: white;
+        border: none;
+    }
+
+    .compact-calc-card--result .compact-card-title,
+    .compact-calc-card--result .compact-card-acronym {
+        color: #b0c4de;
+    }
+
+    .compact-calc-card--result .compact-card-value {
+        color: white;
+    }
+
+     /* ▼▼▼ ESTILOS PARA LA DESCRIPCIÓN CON SCROLL ▼▼▼ */
+    .descripcion-container {
+        max-height: 250px; /* Altura máxima antes de que aparezca el scroll */
+        overflow-y: auto;  /* Habilita el scroll vertical solo si es necesario */
+        padding: 10px;
+        background-color: #f8f9fa; /* Un fondo sutil para delimitar el área */
+        border: 1px solid #e9ecef;
+        border-radius: 6px;
+        line-height: 1.6; /* Mejora la legibilidad del texto */
+        white-space: pre-wrap; /* Respeta los saltos de línea del texto original */
+    }
+
+    /* Estilo para la barra de scroll (opcional, pero mejora la apariencia) */
+    .descripcion-container::-webkit-scrollbar {
+        width: 8px;
+    }
+    .descripcion-container::-webkit-scrollbar-track {
+        background: #f1f1f1;
+    }
+    .descripcion-container::-webkit-scrollbar-thumb {
+        background: #ced4da;
+        border-radius: 4px;
+    }
+    .descripcion-container::-webkit-scrollbar-thumb:hover {
+        background: #adb5bd;
+    }
+    /* ▲▲▲ FIN ESTILOS PARA LA DESCRIPCIÓN CON SCROLL ▲▲▲ */
+
+</style>
+
 
 @endsection
 
 @section('content')
+
+{{-- 1. DEFINICIÓN DE VARIABLES DE PERMISOS --}}
+@php
+    $idUsuarioLogueado = 0;
+    
+    // Obtener ID Usuario
+    if (Session::has('User')) {
+        $idUsuarioLogueado = Session::get('User')->USUA_ID;
+    } elseif (auth()->check()) {
+        $idUsuarioLogueado = auth()->user()->USUA_ID;
+    }
+
+    $rolUsuario = 0;
+    if ($idUsuarioLogueado > 0) {
+        // Consulta directa para asegurar que no sea cache de sesión
+        $rolUsuario = \DB::table('usuario')->where('USUA_ID', $idUsuarioLogueado)->value('ROL_ID');
+    }
+
+    // Definición de booleanos
+    $esTecnico = ($rolUsuario == 36);
+    $esCoordinador = ($rolUsuario == 37);
+    $esAdmin = ($rolUsuario == 7); // Rol 7 es Administrador
+@endphp
+
 
 <div class="col-sm-12 col-md-2">
     <a href="#" onclick="window.history.back()" class="btn btn-light" data-toggle='tooltip' title="Regresar"> <i
@@ -527,131 +692,73 @@
         </div>
     </div>
 
-    <div class="col-md-12 prueba row">
-        <div class="d-flex justify-content-center align-items-center flex-wrap gap-2 ">
-            <div class="card-container">
-                <div class="card h-100">
-                    <div class="container">
-                        <div class="row">
-                            <h6 class="card-title mt-3">Indice de la Naturaleza de la Actividad</h6>
-                            <p class="card-text" style="color: #030F4F">INA</p>
-                            <div class="col-md-6 mb-3">
-                                @if ($seguimientoCategorizacion->ASIGNACION_TITULAR == 0)
-                                    <button class="btn sidenav-dark text-white" style="border-radius: 20px"
-                                        onclick="LoadPage('{{route('cargar-escenarios-ina')}}')">Editar
-                                    </button>
-                                @endif
-                            </div>
-                            <div class="col-md-6">
-                                Indice
-                                <h1><strong class="index-value">{{$inaProyecto}}</strong></h1>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
 
-            <div class="plus-sign">+</div>
+    
 
-            <div class="card-container">
-                <div class="card h-100">
-                    <div class="container">
-                        <div class="row">
-                            <h5 class="card-title mt-3">Indice de Significancia Ambiental</h5>
-                            <p class="card-text" style="color: #030F4F">ISA</p>
-                            <div class="col-md-6 mb-3">
-                                <button class="btn btn-warning text-white" style="border-radius: 20px"
-                                    onclick="redirigirMapa()">Verificar</button>
-                            </div>
-                            <div class="col-md-6">
-                                Indice
-                                <h1><strong class="index-value">{{$isaProyecto}}</strong></h1>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
+  
 
-            <div class="plus-sign">+</div>
 
-            <div class="card-container">
-                <div class="card h-100">
-                    <div class="container">
-                        <div class="row">
-                            <h5 class="card-title mt-3">Indice de Potencial de Impacto Ambiental</h5>
-                            <p class="card-text" style="color: #030F4F">PIA</p>
-                            <div class="col-md-6 mb-3">
-                                @if ($seguimientoCategorizacion->ASIGNACION_TITULAR == 1)
-                                    <button hidden class="btn sidenav-dark text-white" style="border-radius:20px"
-                                    onclick="LoadPage('{{route('pia.index')}}')">Editar
-                                    </button>
-                                @endif
+        <div class="compact-calc-container">
 
-                            </div>
-                            <div class="col-md-6">
-                                Indice
-                                <h1><strong class="index-value">{{$piaProyecto}}</strong></h1>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <div class="plus-sign">=</div>
-
-            <div class="card-container">
-                <div class="card h-100">
-                    <div class="container">
-                        <div class="row">
-                            <h5 class="card-title mt-3">Relevancia de Impacto Ambiental</h5>
-                            <p class="card-text" style="color: #030F4F">RIA</p>
-                            <div class="col-md-6 mb-3">
-                                <button hidden class="btn sidenav-dark text-white rounded-3"
-                                    onclick="LoadPage('{{route('pia.index')}}')">Editar</button>
-                            </div>
-                            <div class="col-md-6">
-                                Resultado
-                                <h1><strong class="index-value">{{$ria}}</strong></h1>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <div class="plus-sign">=</div>
-
-            <div class="card-container">
-                <div class="card h-100 text-white" style="background-color: #030F4F">
-                    <div class="container">
-                        <div class="row">
-                            <h5 class="card-title mt-3">Categorización Ambiental de proyecto</h5>
-                            <p class="card-text">Categoría</p>
-                            <div class="col-md-6 mb-3">
-                                @if ($seguimientoCategorizacion->ASIGNACION_TITULAR == 0)
-                                    <button class="btn btn-success text-white rounded-3" style="border-radius: 20px"
-                                        onclick="MakeRequestData('{{route('agregar.titularidad', [0])}}', '#modal-content', true, '#BigModalInfo')">Continuar
-                                        proceso
-                                    </button>
-                                @endif
-
-                                @if($seguimientoCategorizacion->PRESENTAR_INFORMACION == 1 && $datosGenerales->ESTP_ID == 2)
-                                    <button hidden class="btn btn-success text-white rounded-3 heartBeat" style="border-radius: 20px;"
-                                       onclick="confirmarPresentacion('{{ route('presentar.info') }}')">Presentar <br>información
-                                    </button>
-                                @endif
-                            </div>
-                            <div class="col-md-6">
-                                Resultado
-                                <h1><strong class="index-value"
-                                        >{{$categorizacion}}</strong></h1>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
+    <!-- Tarjeta INA -->
+    <div class="compact-calc-card">
+        <div>
+            <h6 class="compact-card-title">Índice Naturaleza Actividad</h6>
+            <p class="compact-card-acronym">INA</p>
+            <div class="compact-card-value">{{$inaProyecto}}</div>
         </div>
-
     </div>
+
+    <div class="compact-calc-operator">+</div>
+
+    <!-- Tarjeta ISA -->
+    <div class="compact-calc-card">
+        <div>
+            <h6 class="compact-card-title">Índice Significancia Ambiental</h6>
+            <p class="compact-card-acronym">ISA</p>
+            <div class="compact-card-value">{{$isaProyecto}}</div>
+        </div>
+        <button class="btn btn-sm btn-warning text-white mt-2" onclick="redirigirMapa()">Verificar</button>
+    </div>
+
+    <div class="compact-calc-operator">+</div>
+
+    <!-- Tarjeta PIA -->
+    <div class="compact-calc-card">
+        <div>
+            <h6 class="compact-card-title">Índice Potencial Impacto</h6>
+            <p class="compact-card-acronym">PIA</p>
+            <div class="compact-card-value">{{$piaProyecto}}</div>
+        </div>
+    </div>
+
+    <div class="compact-calc-operator">=</div>
+
+    <!-- Tarjeta RIA (Resultado) -->
+    <div class="compact-calc-card">
+        <div>
+            <h6 class="compact-card-title">Relevancia Impacto Ambiental</h6>
+            <p class="compact-card-acronym">RIA</p>
+            <div class="compact-card-value">{{$ria}}</div>
+        </div>
+    </div>
+
+    <div class="compact-calc-operator">=</div>
+
+    <!-- Tarjeta CATEGORÍA (Resultado Final) -->
+    <div class="compact-calc-card compact-calc-card--result">
+        <div>
+            <h6 class="compact-card-title">Categorización Final</h6>
+            <p class="compact-card-acronym">Categoría</p>
+            <div class="compact-card-value">{{$categorizacion}}</div>
+        </div>
+    </div>
+
+</div>
+
+
+
+
     </br>
 
     <div class="col-xl-12 col-lg-12 col-md-12 col-xs-1 p-0 m-0">
@@ -703,7 +810,8 @@
                 </ul>
                 <!-- Contenido de las pestañas -->
                 <div class="tab-content" id="myTabContent">
-                    <!-- Pestaña: Detalle del Proyecto -->
+                   
+                <!-- Pestaña: Detalle del Proyecto -->
                     <div class="tab-pane fade show active" id="detalle" role="tabpanel"
                         aria-labelledby="detalle-tab">
                         <div class="row">
@@ -962,143 +1070,79 @@
                     </div>
 
                     <!-- Pestaña: Documentos Requeridos -->
-                    <div class="tab-pane fade" id="documentos" role="tabpanel" aria-labelledby="documentos-tab">
-                        <div class="row">
-                            @if($datosGenerales->CATE_ID !=1)
-                                <div class="col-12">
-                                        @forelse ($documentosTecnicos as $aspecto => $items)
-                                        <div class="mb-5 p-3 bg-white rounded-4 shadow-sm">
-                                            <div class="actividad">
-                                                <div class="actividad-header border-bottom pb-2 mb-3">
-                                                    <strong class="fs-5" style="color: #030F4F">ASPECTO: {{ $aspecto }}</strong>
-                                                    @if ($seguimientoCategorizacion->ASIGNACION_TITULAR == 1 && $datosGenerales->ESTP_ID !=7)
-                                                            {{-- Acciones --}}
-                                                            <div  class="d-flex align-items-center gap-3 mt-3 mt-md-0">
-                                                                @php
-                                                                $idAsam = $items->first()->ID_ASAM ?? null;
-                                                                $estadoDoc = $items->first()->ID_ESTADO_DOC ?? null;
-                                                                $comentario = $items->first()->COMENTARIOS_USUARIO ?? null;
-                                                                $observacion = $items->first()->COMENTARIOS_REVISION ?? null;
-                                                                @endphp
+           <!-- Pestaña: Documentos Requeridos -->
+<!-- Pestaña: Documentación técnica requerida (VERSIÓN FINAL CORREGIDA) -->
+<div class="tab-pane fade" id="documentos" role="tabpanel" aria-labelledby="documentos-tab">
+    <div class="row mt-3">
+        @if($datosGenerales->CATE_ID != 1)
+            @forelse ($documentosTecnicos as $aspecto => $items)
+                <div class="col-12 mb-4">
+                    <div class="card shadow-sm border-0">
+                        <div class="card-header bg-light">
+                            <strong class="text-sea fs-5">ASPECTO: {{ $aspecto }}</strong>
+                        </div>
+                        <div class="card-body bg-white p-0">
+                            @foreach ($items as $doc)
+                                @php
+                                    $estadoDoc = (int)($doc->ID_ESTADO_DOC ?? 1);
+                                    $idAsam = $doc->ID_ASAM;
+                                    $observacion = $doc->COMENTARIOS_REVISION ?? null;
+                                    
+                                    // Simplificamos la lógica de permisos
+                                    $esPersonalInterno = ($esAdmin || $esTecnico || $esCoordinador);
+                                    $puedeAnular = $esPersonalInterno && ($estadoDoc == 1 || $estadoDoc == 4);
+                                @endphp
 
-                                                                @if ($observacion != null)
-                                                                    {{-- Botón ver comentario --}}
-                                                                    <button  class="btn btn-info d-flex align-items-center gap-2 px-3 py-2 text-white" style="border-radius:20px"
-                                                                            data-bs-toggle="modal"
-                                                                            data-bs-target="#modalUltimaObservacion"
-                                                                            data-identificador="{{$idAsam}}"
-                                                                            data-tipo = "1"
-                                                                            data-codigo="Documentación"
-                                                                            data-observacion="{{$observacion}}">
-                                                                            <i class="fas fa-comment-dots"></i>
-                                                                        <span>Última observación</span>
-                                                                    </button>
-                                                                @endif
+                                <div class="row m-0 p-3 border-bottom align-items-center">
+                                    
+                                    <!-- INFO DEL DOCUMENTO -->
+                                    <div class="col-12 col-md-7 d-flex align-items-center mb-2 mb-md-0">
+                                        <span class="badge bg-primary mr-3" style="min-width: 100px; margin-right: 15px;">{{ $doc->CODIGO }}</span>
+                                        <span class="font-weight-bold">{{ $doc->NOMBRE_DOCUMENTO }}</span>
+                                    </div>
 
-                                                                @if ($estadoDoc == 4)
-                                                                    {{-- Botón ver comentario --}}
-                                                                    <button  class="btn btn-info d-flex align-items-center gap-2 px-3 py-2 text-white" style="border-radius:20px"
-                                                                            data-bs-toggle="modal"
-                                                                            data-bs-target="#modalVerComentario"
-                                                                            data-identificador="{{$idAsam}}"
-                                                                            data-tipo = "1"
-                                                                            data-codigo="Documentación"
-                                                                            data-comentario="{{$comentario}}">
-                                                                            <i class="fas fa-comment-dots"></i>
-                                                                        <span>Ver observacion</span>
-                                                                    </button>
-                                                                @endif
+                                    <!-- BOTONES DE ACCIÓN -->
+                                    <div class="col-12 col-md-5 d-flex justify-content-end align-items-center">
+                                        <div class="btn-group" role="group">
 
-                                                                {{-- Botón subir --}}
-                                                                @if($estadoDoc !==3 && $estadoDoc !==5)
-                                                                    <button class="btn btn-success rounded-pill d-flex align-items-center gap-2 px-3 py-2 text-white" style="background-color: #030F4F"
-                                                                            data-bs-toggle="modal"
-                                                                            data-bs-target="#modalSubirDocumento"
-                                                                            data-identificador="{{$idAsam}}"
-                                                                            data-tipo = "1"
-                                                                            data-codigo="Documentación"
-                                                                            data-nombredoc="{{$aspecto}}">
-                                                                            <i class="fas fa-cloud-upload-alt"></i>
-                                                                        <span>Subir</span>
-                                                                    </button>
-                                                                @endif
+                                            {{-- Botón ANULAR (Visible para Admin/Tec/Coord si el doc está pendiente o rechazado) --}}
+                                            @if($puedeAnular)
+                                                <button class="btn btn-outline-danger btn-sm" style="border-radius: 20px;" 
+                                                        onclick="SolicitarAnulacion('{{ $idAsam }}', 1)" 
+                                                        title="Solicitar Anulación">
+                                                    <i class="fas fa-ban"></i> Anular
+                                                </button>
+                                            @endif
 
-                                                                {{-- Botón ver archivo --}}
-                                                                @if ($estadoDoc !=1)
-                                                                    <a href="{{ route('show.document', ['identificador' => $idAsam, 'tipo' => 1]) }}"
-                                                                        target="_blank"
-                                                                        class="btn btn-dark rounded-pill d-flex align-items-center gap-2 px-3 py-2"
-                                                                        title="Ver documento"
-                                                                        style="color: white;">
-                                                                        <i class="fas fa-eye"></i>
-                                                                        <span>Ver</span>
-                                                                    </a>
-                                                                @endif
+                                            
+                                           
 
-
-
-                                                                {{-- Estado --}}
-                                                                @php
-                                                                    $estado = match((int) ($estadoDoc ?? 1)) {
-                                                                        4 => 'Rechazado',
-                                                                        5 => 'Admitido',
-                                                                        3 => 'Enviado',
-                                                                        2 => 'Cargado',
-                                                                        default => 'Pendiente',
-                                                                    };
-                                                                    $badgeClass = match($estado) {
-                                                                        'Admitido' => 'success',
-                                                                        'Enviado' => 'primary',
-                                                                        'Rechazado' => 'danger',
-                                                                        'Cargado' => 'info',
-                                                                        default => 'warning',
-                                                                    };
-                                                                @endphp
-                                                                <span class="badge bg-{{ $badgeClass }} fw-normal px-3 py-2">
-                                                                    {{ $estado }}
-                                                                </span>
-
-                                                            </div>
-                                                            @endif
-                                                </div>
-
-                                                <div class="actividad-body d-flex flex-column gap-3">
-                                                    @foreach ($items->unique('NOMBRE_DOCUMENTO') as $item)
-                                                        <div class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center px-4 py-3 bg-light rounded-3 shadow-sm w-100">
-
-                                                            {{-- Info del documento --}}
-                                                            <div class="d-flex flex-column flex-md-row align-items-md-center gap-3">
-                                                                <span class="badge bg-primary fs-6 px-3 py-2">
-                                                                    {{ $item->CODIGO }}
-                                                                </span>
-                                                                <span class="fw-semibold text-dark">
-                                                                    {{ $item->NOMBRE_DOCUMENTO }}
-                                                                </span>
-                                                            </div>
-                                                        </div>
-                                                    @endforeach
-                                                </div>
-                                            </div>
                                         </div>
-                                    @empty
-                                        @if ($seguimientoCategorizacion->ASIGNACION_TITULAR == 0 || $datosGenerales->ESTP_ID ==7)
-                                        <div class="alert alert-warning">La documentación técnica se calculará al aprobar el proyecto</div>
-                                        @else
-                                            <div class="alert alert-warning">No hay documentos técnicos requeridos para este proyecto.</div>
+
+                                        {{-- Estados Informativos --}}
+                                        @if($estadoDoc == 6)
+                                            <span class="badge badge-warning text-dark p-2 border border-warning ml-2" style="margin-left: 10px;">
+                                                <i class="fas fa-hourglass-half"></i> Anulación Solicitada
+                                            </span>
+                                        @elseif($estadoDoc == 7)
+                                            <span class="badge badge-secondary p-2 ml-2" style="margin-left: 10px;">
+                                                <i class="fas fa-minus-circle"></i> Anulado
+                                            </span>
                                         @endif
-                                    @endforelse
-
-                               </div>
-
-                            @else
-                                @if ($seguimientoCategorizacion->ASIGNACION_TITULAR == 0 || $datosGenerales->ESTP_ID ==7)
-                                    <div class="alert alert-warning">La documentación técnica se calculará al aprobar el proyecto</div>
-                                @else
-                                    <div class="alert alert-warning">No hay documentos técnicos requeridos para este proyecto.</div>
-                                @endif
-                            @endif
+                                    </div>
+                                </div>
+                            @endforeach
                         </div>
                     </div>
+                </div>
+            @empty
+                <div class="col-12"><div class="alert alert-warning">No hay documentos técnicos requeridos.</div></div>
+            @endforelse
+        @else
+            <div class="col-12"><div class="alert alert-info">Proyectos N1 no requieren documentación técnica.</div></div>
+        @endif
+    </div>
+</div>
 
                     <!-- Pestaña: Requisitos legales y factibilidades -->
                     <div class="tab-pane fade" id="requisitos" role="tabpanel" aria-labelledby="requisitos-tab">
