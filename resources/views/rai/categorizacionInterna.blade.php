@@ -986,7 +986,8 @@
                                                         ASPECTO: {{ $aspecto }}
                                                     </strong>
                                                     <span class="badge fw-normal px-3 py-2" style="background-color: #030F4F;border-radius: 20px;font-size:12px">
-                                                        Fecha de carga del documento: {{ $items->first()->FECHA_CARGA }}
+                                                        {{-- Usa '??' para mostrar 'Pendiente' si la variable no existe o es nula --}}
+Fecha de carga del documento: {{ $items->first()->FECHA_CARGA ?? 'Pendiente' }}
                                                     </span>
                                                 </div>
                                                 @if ($seguimientoCategorizacion->ASIGNACION_TITULAR == 1)
