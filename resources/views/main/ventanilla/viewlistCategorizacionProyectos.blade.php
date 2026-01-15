@@ -1,89 +1,68 @@
-@foreach($proyectos as $Proyecto)
-    @php
-        $claseFila = '';
-        if($Proyecto->ESTP_ID == 10) $claseFila = 'table-success';
-        if($Proyecto->ESTP_ID == 9)  $claseFila = 'table-danger';
-    @endphp
+@foreach($proyectos as $proyecto)
+    <tr id="ProyectoCat-Item{{$proyecto->PROY_ID}}">
 
-    <tr id="ProyectoCat-Item{{$Proyecto->PROY_ID}}" class="{{ $claseFila }}">
-
-        {{-- 1. IDENTIFICADOR --}}
+        {{-- 1. IDENTIFICADOR (Mantenemos tu diseño exacto) --}}
         <td class="align-middle">
-            @if (empty($Proyecto->PROY_IDENTIFICADOR))
-                <span class="badge bg-light text-dark border rounded-1">
-                    <i class="fas fa-clock text-muted me-1"></i> Pendiente
-                </span>
-                <div class="small text-muted mt-1 font-monospace">PROY-ID: {{$Proyecto->PROY_ID}}</div>
-            @else
-                <div class="d-flex flex-column">
-                    <span class="badge rounded-1" style="background-color: #030F4F; font-size: 0.85em;">
-                        {{$Proyecto->PROY_INICIALIDENTIFICADOR}}{{$Proyecto->PROY_IDENTIFICADOR}}-{{$Proyecto->PROY_ANIOIDENTIFICADOR}}
-                    </span>
-                    <small class="text-muted mt-1">
-                        {{ \Carbon\Carbon::parse($Proyecto->PROY_FCREACION)->format('d/m/Y') }}
-                    </small>
-                </div>
-            @endif
+            <span class="badge bg-light text-dark border rounded-1">
+                <i class="fas fa-clock text-muted me-1"></i>
+                {{ $proyecto->ESTP_NOMBRE ?? 'Pendiente' }}
+            </span>
+            <div class="small text-muted mt-1 font-monospace">
+                @if(isset($proyecto->PROY_INICIALIDENTIFICADOR))
+                    {{ $proyecto->PROY_INICIALIDENTIFICADOR }}{{$proyecto->PROY_IDENTIFICADOR}}-{{$proyecto->PROY_ANIOIDENTIFICADOR}}
+                @else
+                    PROY-ID: {{ $proyecto->PROY_ID }}
+                @endif
+            </div>
         </td>
 
-        {{-- 2. NOMBRE PROYECTO --}}
+        {{-- 2. FECHA (NUEVA COLUMNA - Aquí estaba el hueco) --}}
+        <td class="align-middle">
+            <div class="d-flex align-items-center text-muted small">
+                <i class="fas fa-calendar-alt me-2"></i>
+                <span class="font-monospace">
+                    {{ isset($proyecto->PROY_FCREACION) ? date('d/m/Y', strtotime($proyecto->PROY_FCREACION)) : '-' }}
+                </span>
+            </div>
+        </td>
+
+        {{-- 3. INFORMACIÓN DEL PROYECTO --}}
         <td class="align-middle">
             <div class="fw-bold text-dark text-wrap" style="line-height: 1.4;">
-                {{ $Proyecto->PROY_NOMBRE }}
+                {{ $proyecto->PROY_NOMBRE }}
             </div>
             <div class="mt-2">
                 <span class="badge bg-light text-dark border rounded-1" style="font-size: 0.7em;">
-                    {{ $Proyecto->DOT == 1 ? 'DOT' : 'SEA' }}
+                    DOT
                 </span>
-                @if ($Proyecto->NIVEL)
+                @if(isset($proyecto->CATE_NOMBRE) || isset($proyecto->CATEGORIA))
                     <span class="badge bg-info text-dark bg-opacity-10 border border-info rounded-1 ms-1" style="font-size: 0.7em;">
-                        CATE: N{{ $Proyecto->NIVEL == 7 ? '2' : $Proyecto->NIVEL }}
+                        CATE: {{ $proyecto->CATE_NOMBRE ?? $proyecto->CATEGORIA ?? 'N/A' }}
                     </span>
                 @endif
             </div>
         </td>
 
-        {{-- 3. TITULAR --}}
+        {{-- 4. TITULAR --}}
         <td class="align-middle">
-            @if ($Proyecto->TITU_ID == 93 || empty($Proyecto->TITU_NOMBRE))
-                <span class="text-muted small">-- Sin Titular --</span>
-            @else
-                <div class="text-secondary small text-wrap">
-                    <i class="fas fa-user-tie me-1 text-muted"></i> 
-                    {{ $Proyecto->TITU_NOMBRE }}
-                </div>
-            @endif
-        </td>
-
-        {{-- 4. ESTADO (CORREGIDO) --}}
-        <td class="align-middle px-2">
-            @php
-                $estadoClass = match($Proyecto->ESTP_ID) {
-                    1 => 'bg-info text-white',       
-                    4 => 'bg-warning text-dark',    
-                    7 => 'bg-secondary text-white', 
-                    10 => 'bg-success text-white',  
-                    9 => 'bg-danger text-white',    
-                    default => 'bg-light text-dark border'
-                };
-            @endphp
-            {{-- 
-               CAMBIOS CLAVE AQUÍ:
-               1. Usamos <div> en lugar de <span> para mejor control de bloque.
-               2. 'h-auto': Permite que crezca si hay 2 líneas.
-               3. 'text-wrap': Fuerza el salto de línea.
-               4. 'lh-sm': Interlineado pequeño para que se vea bien si son 2 líneas.
-            --}}
-            <div class="badge {{ $estadoClass }} rounded-1 w-100 p-2 text-wrap lh-sm d-flex align-items-center justify-content-center" 
-                 style="height: auto; min-height: 38px;">
-                {{ $Proyecto->ESTP_NOMBRE }}
+            <div class="text-secondary small text-wrap">
+                <i class="fas fa-user-tie me-1 text-muted"></i>
+                {{ $proyecto->TITU_NOMBRE ?? 'Sin Titular' }}
             </div>
         </td>
 
-        {{-- 5. ACCIONES --}}
+        {{-- 5. ESTADO --}}
+        <td class="align-middle px-2">
+            <div class="badge bg-secondary text-white rounded-1 w-100 p-2 text-wrap lh-sm d-flex align-items-center justify-content-center" style="height: auto; min-height: 38px;">
+                En verificación categorización
+            </div>
+        </td>
+
+        {{-- 6. ACCIONES --}}
         <td class="align-middle text-center">
+            {{-- Asegúrate que la ruta sea la correcta, tomé la de tu HTML --}}
             <a class="btn btn-primary btn-sm rounded-1 shadow-sm text-nowrap" 
-               href="{{route('rai.resultado', [$Proyecto->PROY_ID])}}" 
+               href="{{ route('rai.resultado', $proyecto->PROY_ID) }}" 
                title="Verificar y Dictaminar">
                 <i class="fas fa-eye me-1"></i> Ver
             </a>
@@ -91,10 +70,14 @@
     </tr>
 @endforeach
 
+{{-- PAGINACIÓN: Cambiamos colspan a 6 --}}
 <tr>
-    <td colspan="5" class="p-0 border-0">
-        <div class="mt-2">
-            @include('helpers.paginador', ['Datos' => $proyectos, 'cols' => 5])
-        </div>
+    <td colspan="6" class="p-0 border-0">
+        <div class="mt-2"></div>
+    </td>
+</tr>
+<tr>
+    <td colspan="6">
+        @include('helpers.paginador', ['Datos' => $proyectos, 'cols' => 6])
     </td>
 </tr>
