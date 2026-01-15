@@ -50,22 +50,27 @@
                                 IDENTIFICADOR
                             </th>
 
-                            {{-- 2. NOMBRE PROYECTO (Incluye Origen/Categoría) --}}
-                            <th scope="col" style="width: 35%;" class="fw-bold text-uppercase small">
+                            {{-- 2. FECHA --}}
+                            <th scope="col" style="width: 15%;" class="fw-bold text-uppercase small ps-3">
+                                Fecha
+                            </th>
+
+                            {{-- 3. NOMBRE PROYECTO (Incluye Origen/Categoría) --}}
+                            <th scope="col" style="width: 25%;" class="fw-bold text-uppercase small">
                                 INFORMACIÓN DEL PROYECTO
                             </th>
 
-                            {{-- 3. TITULAR --}}
-                            <th scope="col" style="width: 25%;" class="fw-bold text-uppercase small">
+                            {{-- 4. TITULAR --}}
+                            <th scope="col" style="width: 20%;" class="fw-bold text-uppercase small">
                                 TITULAR
                             </th>
 
-                            {{-- 4. ESTADO --}}
+                            {{-- 5. ESTADO --}}
                             <th scope="col" style="width: 15%; text-align: center;" class="fw-bold text-uppercase small">
                                 ESTADO
                             </th>
 
-                            {{-- 5. ACCIONES --}}
+                            {{-- 6. ACCIONES --}}
                             <th scope="col" style="width: 10%; text-align: center;" class="fw-bold text-uppercase small">
                                 ACCIONES
                             </th>

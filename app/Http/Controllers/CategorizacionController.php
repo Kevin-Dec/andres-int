@@ -3727,5 +3727,41 @@ public function procesarAnulacionDocumento(Request $request) {
         }
     }
 
+    public function obtenerDocumentosAprobados($idProyecto) {
+    // 1. Documentos Técnicos (Aspectos Ambientales) - Estado 5
+    $tecnicos = DB::table('tabla_documentos_categorizacion as tdc')
+        ->join('tabla_aspecto_ambiental_pia as taap', 'tdc.ID_ASAM', '=', 'taap.ID_ASAM')
+        ->where('tdc.PROY_ID', $idProyecto)
+        ->where('tdc.ID_ESTADO_DOC', 5) // Solo Admitidos
+        ->whereNotNull('tdc.RUTA_ARCHIVO')
+        ->where('tdc.RUTA_ARCHIVO', '!=', '')
+        ->select(
+            'taap.ASPECTO_AMBIENTAL as NOMBRE',
+            'tdc.DOC_CAT_ID as ID',
+            DB::raw("'1' as TIPO_ORIGEN"), // 1 para usar en showDocument
+            'tdc.FECHA_CARGA'
+        )
+        ->get();
+
+    // 2. Requisitos Legales / Factibilidades - Estado 5
+    $legales = DB::table('tabla_requisitos_documentos_categorizacion as trdc')
+        ->join('tabla_tipo_documento_categorizacion as ttdc', 'trdc.ID_TIPO_DOC_CATE', '=', 'ttdc.ID_TIPO_DOC_CATE')
+        ->where('trdc.PROY_ID', $idProyecto)
+        ->where('trdc.ID_ESTADO_DOC', 5) // Solo Admitidos
+        ->whereNotNull('trdc.RUTA_ARCHIVO')
+        ->where('trdc.RUTA_ARCHIVO', '!=', '')
+        ->select(
+            'ttdc.TIPO_DOCUMENTO as NOMBRE',
+            'trdc.ID_TIPO_DOC_CATE as ID', // Ojo: showDocument usa el identificador del tipo, no el ID de la fila para legales segun tu codigo previo
+            DB::raw("'2' as TIPO_ORIGEN"), // 2 para usar en showDocument
+            'trdc.FECHA_CARGA'
+        )
+        ->get();
+
+    // Unir colecciones
+    $documentos = $tecnicos->merge($legales);
+
+    return view('main.ventanilla.modal_content_descargas', compact('documentos'));
+}
 
 }

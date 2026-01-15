@@ -311,6 +311,40 @@
                 });
             }
         </script>
+
+        <script>
+    function abrirModalDescargas(idProyecto) {
+        // 1. Mostrar el modal
+        var myModal = new bootstrap.Modal(document.getElementById('modalDescargas'));
+        myModal.show();
+
+        // 2. Limpiar contenido previo y mostrar spinner
+        $('#modalDescargasBody').html(`
+            <div class="text-center py-3">
+                <div class="spinner-border text-primary" role="status"></div>
+                <p class="mt-2">Buscando documentos aprobados...</p>
+            </div>
+        `);
+
+        // 3. Petición AJAX
+        $.ajax({
+            url: '/administrar/ventanilla/documentos-aprobados/' + idProyecto, // Asegúrate que coincida con tu ruta
+            type: 'GET',
+            success: function(response) {
+                $('#modalDescargasBody').html(response);
+            },
+            error: function(xhr) {
+                $('#modalDescargasBody').html(`
+                    <div class="alert alert-danger">
+                        Ocurrió un error al cargar los documentos. Intente nuevamente.
+                    </div>
+                `);
+            }
+        });
+    }
+</script>
+
+
 @endsection
 
 @section('content')
@@ -526,6 +560,19 @@
                         </button>
 
                     @endif
+
+
+
+                    {{-- NUEVO BOTÓN DE DESCARGA --}}
+        {{-- Solo se muestra si el estado del proyecto sugiere que ya hay docs aprobados, 
+             o puedes dejarlo siempre visible y que el modal diga "No hay docs" --}}
+        {{-- NUEVO BOTÓN DE DESCARGA --}}
+<button type="button" 
+        class="btn btn-success text-white rounded-3 mb-2" 
+        style="border-radius: 20px;"
+        onclick="abrirModalDescargas({{ $datosGenerales->PROY_ID }})">
+    <i class="fas fa-cloud-download-alt"></i> Descargar Documentos
+</button>
 
                     <a href="{{ route('reporte.pdf')}}" class="btn text-white heartBeat"  target="_blank" style="padding-bottom: 10px;border-radius:20px;background-color: #030F4F">
                         <i class="fas fa-file-pdf"></i> Descargar Reporte
@@ -1083,9 +1130,9 @@ Fecha de carga del documento: {{ $items->first()->FECHA_CARGA ?? 'Pendiente' }}
                                                                     default => 'warning',
                                                                 };
                                                             @endphp
-                                                            <span class="badge bg-{{ $badgeClass }} fw-normal px-3 py-2">
+                                                            <!-- <span class="badge bg-{{ $badgeClass }} fw-normal px-3 py-2">
                                                                 {{ $estado }}
-                                                            </span>
+                                                            </span> -->
 
                                                         </div>
                                                         @endif
@@ -1278,6 +1325,12 @@ Fecha de carga del documento: {{ $items->first()->FECHA_CARGA ?? 'Pendiente' }}
                                                               $observacion = $items->first()->COMENTARIOS_REVISION ?? null;
                                                             @endphp
 
+
+
+
+
+
+                                                            
                                                             @if ($observacion != null)
                                                                     {{-- Botón ver comentario --}}
                                                                     <button  class="btn btn-warning d-flex align-items-center gap-2 px-3 py-2 text-white" style="border-radius:20px"
@@ -1608,6 +1661,31 @@ Fecha de carga del documento: {{ $items->first()->FECHA_CARGA ?? 'Pendiente' }}
             </div>
         </div>
     </div>
+
+
+    <!-- Modal para Descargas -->
+<div class="modal modal-blur fade" id="modalDescargas" tabindex="-1" role="dialog" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-centered" role="document">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">Documentos recepcionados para descarga</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body" id="modalDescargasBody">
+        <!-- Aquí se cargará el contenido AJAX -->
+        <div class="text-center py-3">
+            <div class="spinner-border text-primary" role="status"></div>
+            <p class="mt-2">Cargando documentos...</p>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-link link-secondary" data-bs-dismiss="modal">
+          Cerrar
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
 
 <style>
 .documento-row {

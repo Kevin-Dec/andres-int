@@ -386,7 +386,7 @@ route::group(['prefix'=> 'administrar','middleware' => ['auth','admin' , 'dobleF
         //Rutas de anulación
         Route::post('documentos/categorizacion/documento/solicitar-anulacion', [CategorizacionController::class, 'solicitarAnulacionDocumento'])->name('documento.solicitar-anulacion');
         Route::post('documentos/categorizacion/documento/procesar-anulacion', [CategorizacionController::class, 'procesarAnulacionDocumento'])->name('documento.procesar-anulacion');
-        
+        Route::get('ventanilla/documentos-aprobados/{id}', [CategorizacionController::class, 'obtenerDocumentosAprobados'])->name('ventanilla.docs.aprobados');
         // ______________________________________
         
         
