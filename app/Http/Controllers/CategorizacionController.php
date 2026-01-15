@@ -1526,9 +1526,11 @@ public function orquestadorView($idProyecto) {
             'taap.ASPECTO_AMBIENTAL',
             'tdep.ID_DOCAT',
             
+            
             // CAMPOS CALCULADOS
             // El ID real del documento será NULL en esta etapa
             DB::raw('NULL as DOC_CAT_ID'), 
+            DB::raw('NULL as FECHA_CARGA'),
             
             // Si hay historial, usamos su estado (6 o 7). Si no, por defecto 1 (Pendiente).
             DB::raw('COALESCE(hist.ID_ESTADO, 1) as ID_ESTADO_DOC'),
