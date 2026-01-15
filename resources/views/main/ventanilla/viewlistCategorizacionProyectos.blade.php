@@ -1,7 +1,7 @@
 @foreach($proyectos as $proyecto)
     <tr id="ProyectoCat-Item{{$proyecto->PROY_ID}}">
 
-        {{-- 1. IDENTIFICADOR (Mantenemos tu diseño exacto) --}}
+        {{-- 1. IDENTIFICADOR --}}
         <td class="align-middle">
             <span class="badge bg-light text-dark border rounded-1">
                 <i class="fas fa-clock text-muted me-1"></i>
@@ -16,7 +16,7 @@
             </div>
         </td>
 
-        {{-- 2. FECHA (NUEVA COLUMNA - Aquí estaba el hueco) --}}
+        {{-- 2. FECHA --}}
         <td class="align-middle">
             <div class="d-flex align-items-center text-muted small">
                 <i class="fas fa-calendar-alt me-2"></i>
@@ -32,9 +32,11 @@
                 {{ $proyecto->PROY_NOMBRE }}
             </div>
             <div class="mt-2">
+                {{-- LÓGICA DOT / SEA --}}
                 <span class="badge bg-light text-dark border rounded-1" style="font-size: 0.7em;">
-                    DOT
+                    {{ $proyecto->DOT == 1 ? 'DOT' : 'SEA' }}
                 </span>
+
                 @if(isset($proyecto->CATE_NOMBRE) || isset($proyecto->CATEGORIA))
                     <span class="badge bg-info text-dark bg-opacity-10 border border-info rounded-1 ms-1" style="font-size: 0.7em;">
                         CATE: {{ $proyecto->CATE_NOMBRE ?? $proyecto->CATEGORIA ?? 'N/A' }}
@@ -60,7 +62,6 @@
 
         {{-- 6. ACCIONES --}}
         <td class="align-middle text-center">
-            {{-- Asegúrate que la ruta sea la correcta, tomé la de tu HTML --}}
             <a class="btn btn-primary btn-sm rounded-1 shadow-sm text-nowrap" 
                href="{{ route('rai.resultado', $proyecto->PROY_ID) }}" 
                title="Verificar y Dictaminar">
@@ -70,7 +71,7 @@
     </tr>
 @endforeach
 
-{{-- PAGINACIÓN: Cambiamos colspan a 6 --}}
+{{-- PAGINACIÓN --}}
 <tr>
     <td colspan="6" class="p-0 border-0">
         <div class="mt-2"></div>
