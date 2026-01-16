@@ -491,234 +491,254 @@
 </div>
 
 <div class="ml-5 mt-3 mb-5 mr-5 card-body bg-white shadow-lg container-fluid" style="heigth:100%">
-    <div class="col-12 row">
-        <div class="col-12 m-0 p-0 row mt-3 mb-3">
-            <div class=" d-flex justify-content-between col-12">
-                <div class="mb-3">
-                    <h2 class="font-weight-bold">Resultados Obtenidos</h2>
-                    <div class="row mb-3 align-items-center tooltip-container">
-                    <div class="col-md-3 text-md-end">
-                        <label class="form-label fw-bold">Etapas consideradas para el proyecto:</label>
-                    </div>
-                    <div class="col-md-8">
-                        <!-- Preparación del terreno -->
-                        <div class="form-check form-check-inline custom-checkbox">
-                            <input
-                                class="form-check-input custom-control-input"
-                                type="checkbox"
-                                id="requierePreparacionTerreno"
-                                name="requierePreparacionTerreno"
-                                value="1"
-                                @if($datosGenerales->RPREPARACION_TERRENO == 1) checked @endif
-                                disabled
-                            >
-                            <label class="form-check-label custom-control-label" for="requierePreparacionTerreno">Ubicación</label>
-                        </div>
+    
 
-                        <!-- Construcción -->
-                        <div class="form-check form-check-inline custom-checkbox">
-                            <input
-                                class="form-check-input custom-control-input"
-                                type="checkbox"
-                                id="requiereConstruccion"
-                                name="requiereConstruccion"
-                                value="1"
-                                @if($datosGenerales->RCONSTRUCCION == 1) checked @endif
-                                disabled
-                            >
-                            <label class="form-check-label custom-control-label" for="requiereConstruccion">Funcionamiento</label>
-                        </div>
-
-                        <!-- Cierre -->
-                        <div class="form-check form-check-inline custom-checkbox">
-                            <input
-                                class="form-check-input custom-control-input"
-                                type="checkbox"
-                                id="cierre"
-                                name="cierre"
-                                value="1"
-                                @if($datosGenerales->CIERRE == 1) checked @endif
-                                disabled
-                            >
-                            <label class="form-check-label custom-control-label" for="cierre">Cierre</label>
-                        </div>
-                    </div>
-                </div>
-
-                </div>
-
-                <div class="font-weight-bold justify-content-end">
-
-                    @if( $datosGenerales->ESTP_ID == 3)
-
-                        <button  class="btn btn-success text-white rounded-3" style="border-radius: 20px;"
-                            onclick="Aprobar('{{ route('notificar.aprobacion-documentacion') }}')">Aprobar
-                        </button>&nbsp;
-
-                        <button class="btn btn-danger text-white rounded-3" style="border-radius: 20px;"
-                            onclick="Rechazar('{{ route('notificar.observaciones-documentacion') }}')">Rechazar
-                        </button>
-
-                    @endif
+    
 
 
-
-                    {{-- NUEVO BOTÓN DE DESCARGA --}}
-        {{-- Solo se muestra si el estado del proyecto sugiere que ya hay docs aprobados, 
-             o puedes dejarlo siempre visible y que el modal diga "No hay docs" --}}
-        {{-- NUEVO BOTÓN DE DESCARGA --}}
-<button type="button" 
-        class="btn btn-success text-white rounded-3 mb-2" 
-        style="border-radius: 20px;"
-        onclick="abrirModalDescargas({{ $datosGenerales->PROY_ID }})">
-    <i class="fas fa-cloud-download-alt"></i> Descargar Documentos
-</button>
-
-                    <a href="{{ route('reporte.pdf')}}" class="btn text-white heartBeat"  target="_blank" style="padding-bottom: 10px;border-radius:20px;background-color: #030F4F">
-                        <i class="fas fa-file-pdf"></i> Descargar Reporte
-                    </a>
-                    <!-- Botón para generar Google Doc (NUEVO) -->
-                    <a href="{{ route('reporte.google-doc') }}" class="btn text-white" target="_blank" style="padding-bottom: 10px; border-radius: 20px; background-color: #4285F4;" title="Generar un documento editable en Google Docs">
-                            <i class="fab fa-google-drive"></i>&nbsp;
-                            Generar Google Doc
-                    </a>
+<div class="card shadow-sm border rounded-1 mb-4">
+    <div class="card-body p-3">
+        <div class="row align-items-center">
+            
+            {{-- SECCIÓN IZQUIERDA: INFORMACIÓN DE ETAPAS --}}
+            <div class="col-lg-6 mb-3 mb-lg-0">
+                <div class="d-flex align-items-center">
+                    <h5 class="mb-0 me-3 text-dark fw-bold" style="color: #030F4F;">
+                        Etapas consideradas para el proyecto:
+                    </h5>
+                    <div class="vr me-3 d-none d-md-block" style="height: 20px;"></div>
                     
-                    @if($seguimientoCategorizacion->PRESENTAR_INFORMACION == 1 && $datosGenerales->ESTP_ID == 2)
-                        <button hidden class="btn btn-success text-white rounded-3 heartBeat" style="border-radius: 20px;"
-                            onclick="confirmarPresentacion('{{ route('presentar.info') }}')">Presentar<br>información
+                    <div class="d-flex gap-2">
+                        {{-- Etapa 1 --}}
+                        @if($datosGenerales->RPREPARACION_TERRENO == 1)
+                            <span class="badge bg-success rounded-1 fw-normal px-2 py-1">
+                                <i class="fas fa-check-square me-1"></i> Ubicación
+                            </span>
+                        @else
+                            <span class="badge bg-light text-secondary border rounded-1 fw-normal px-2 py-1">
+                                <i class="far fa-square me-1"></i> Ubicación
+                            </span>
+                        @endif
+
+                        {{-- Etapa 2 --}}
+                        @if($datosGenerales->RCONSTRUCCION == 1)
+                            <span class="badge bg-success rounded-1 fw-normal px-2 py-1">
+                                <i class="fas fa-check-square me-1"></i> Funcionamiento
+                            </span>
+                        @else
+                            <span class="badge bg-light text-secondary border rounded-1 fw-normal px-2 py-1">
+                                <i class="far fa-square me-1"></i> Funcionamiento
+                            </span>
+                        @endif
+
+                        {{-- Etapa 3 --}}
+                        @if($datosGenerales->CIERRE == 1)
+                            <span class="badge bg-success rounded-1 fw-normal px-2 py-1">
+                                <i class="fas fa-check-square me-1"></i> Cierre
+                            </span>
+                        @else
+                            <span class="badge bg-light text-secondary border rounded-1 fw-normal px-2 py-1">
+                                <i class="far fa-square me-1"></i> Cierre
+                            </span>
+                        @endif
+                    </div>
+                </div>
+            </div>
+
+            {{-- SECCIÓN DERECHA: BOTONES DE ACCIÓN --}}
+            <div class="col-lg-6">
+                <div class="d-flex justify-content-lg-end justify-content-start gap-2">
+                    
+                    {{-- Botón Documentos --}}
+                    <button type="button" 
+                        class="btn btn-success btn-sm rounded-1 shadow-sm d-flex align-items-center" 
+                        onclick="abrirModalDescargas({{ $datosGenerales->PROY_ID }})">
+                        <i class="fas fa-cloud-download-alt me-2"></i> Documentos
+                    </button>
+
+                    {{-- Botón PDF --}}
+                    <a href="{{ route('reporte.pdf')}}" target="_blank" 
+                       class="btn btn-dark btn-sm rounded-1 shadow-sm d-flex align-items-center" 
+                       style="background-color: #030F4F; border-color: #030F4F;">
+                        <i class="fas fa-file-pdf me-2"></i> Reporte
+                    </a>
+
+                    {{-- Botón Google Doc --}}
+                    <a href="{{ route('reporte.google-doc') }}" target="_blank" 
+                       class="btn btn-primary btn-sm rounded-1 shadow-sm d-flex align-items-center" 
+                       style="background-color: #4285F4; border-color: #4285F4;">
+                        <i class="fab fa-google-drive me-2"></i> Google Doc
+                    </a>
+
+                    {{-- Botones Admin (Condicionales) --}}
+                    @if( $datosGenerales->ESTP_ID == 3)
+                        <div class="vr mx-1"></div>
+                        <button class="btn btn-outline-success btn-sm rounded-1" onclick="Aprobar(...)">
+                            <i class="fas fa-check"></i>
+                        </button>
+                        <button class="btn btn-outline-danger btn-sm rounded-1" onclick="Rechazar(...)">
+                            <i class="fas fa-times"></i>
                         </button>
                     @endif
                 </div>
-            </div>&nbsp;&nbsp;
-            <hr class="sidebar-divider colorSea col-12 justify-content-start m-0">
+            </div>
+        </div>
+    </div>
+</div>
+
+
+
+
+
+
+
+  <div class="container-fluid px-4 mb-5">
+    
+    {{-- Título de la Sección --}}
+    <div class="row mb-3">
+        <div class="col-12">
+            <h5 class="fw-bold text-dark border-bottom pb-2">
+                <i class="fas fa-calculator me-2 text-primary"></i>Cálculo de Categorización Ambiental
+            </h5>
         </div>
     </div>
 
-    <div class="col-md-12 prueba row">
-        <div class="d-flex justify-content-center align-items-center flex-wrap gap-2 ">
-            <div class="card-container">
-                <div class="card h-100">
-                    <div class="container">
-                        <div class="row">
-                            <h6 class="card-title mt-3">Indice de la Naturaleza de la Actividad</h6>
-                            <p class="card-text" style="color: #030F4F">INA</p>
-                            <div class="col-md-6 mb-3">
-                                @if ($seguimientoCategorizacion->ASIGNACION_TITULAR == 0)
-                                    <button hidden class="btn sidenav-dark text-white" style="border-radius: 20px"
-                                        onclick="LoadPage('{{route('cargar-escenarios-ina')}}')">Editar
-                                    </button>
-                                @endif
-                            </div>
-                            <div class="col-md-6">
-                                Indice
-                                <h1><strong class="index-value">{{$inaProyecto}}</strong></h1>
-                            </div>
-                        </div>
-                    </div>
+    <div class="row g-3 align-items-stretch justify-content-center text-center">
+        
+        {{-- 1. INA --}}
+        <div class="col-lg-2 col-md-4 col-sm-6">
+            <div class="card h-100 shadow-sm border rounded-1">
+                <div class="card-header bg-white border-bottom-0 pt-3">
+                    <h6 class="fw-bold text-secondary mb-0">Naturaleza (INA)</h6>
                 </div>
-            </div>
-
-            <div class="plus-sign">+</div>
-
-            <div class="card-container">
-                <div class="card h-100">
-                    <div class="container">
-                        <div class="row">
-                            <h5 class="card-title mt-3">Indice de Significancia Ambiental</h5>
-                            <p class="card-text" style="color: #030F4F">ISA</p>
-                            <div class="col-md-6 mb-3">
-                                <button class="btn btn-warning text-white" style="border-radius: 20px"
-                                    onclick="redirigirMapa()">Verificar</button>
-                            </div>
-                            <div class="col-md-6">
-                                Indice
-                                <h1><strong class="index-value">{{$isaProyecto}}</strong></h1>
-                            </div>
-                        </div>
-                    </div>
+                <div class="card-body py-2">
+                    <h1 class="display-4 fw-bold text-primary mb-0">{{ $inaProyecto }}</h1>
+                    <small class="text-muted">Puntaje</small>
                 </div>
-            </div>
-
-            <div class="plus-sign">+</div>
-
-            <div class="card-container">
-                <div class="card h-100">
-                    <div class="container">
-                        <div class="row">
-                            <h5 class="card-title mt-3">Indice de Potencial de Impacto Ambiental</h5>
-                            <p class="card-text" style="color: #030F4F">PIA</p>
-                            <div class="col-md-6 mb-3">
-                                @if ($seguimientoCategorizacion->ASIGNACION_TITULAR == 0)
-                                    <button hidden class="btn sidenav-dark text-white" style="border-radius:20px"
-                                    onclick="LoadPage('{{route('pia.index')}}')">Editar
-                                    </button>
-                                @endif
-
-                            </div>
-                            <div class="col-md-6">
-                                Indice
-                                <h1><strong class="index-value">{{$piaProyecto}}</strong></h1>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <div class="plus-sign">=</div>
-
-            <div class="card-container">
-                <div class="card h-100">
-                    <div class="container">
-                        <div class="row">
-                            <h5 class="card-title mt-3">Relevancia de Impacto Ambiental</h5>
-                            <p class="card-text" style="color: #030F4F">RIA</p>
-                            <div class="col-md-6 mb-3">
-                                <button hidden class="btn sidenav-dark text-white rounded-3"
-                                    onclick="LoadPage('{{route('pia.index')}}')">Editar</button>
-                            </div>
-                            <div class="col-md-6">
-                                Resultado
-                                <h1><strong class="index-value">{{$ria}}</strong></h1>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <div class="plus-sign">=</div>
-
-            <div class="card-container">
-                <div class="card h-100 text-white" style="background-color: #030F4F">
-                    <div class="container">
-                        <div class="row">
-                            <h5 class="card-title mt-3">Categorización Ambiental de proyecto</h5>
-                            <p class="card-text" >Categoría</p>
-                            <div class="col-md-6 mb-3">
-                                @if ($seguimientoCategorizacion->ASIGNACION_TITULAR == 0)
-                                    <button hidden class="btn btn-success text-white rounded-3" style="border-radius: 20px"
-                                        onclick="MakeRequestData('{{route('agregar.titularidad', [0])}}', '#modal-content', true, '#BigModalInfo')">Continuar
-                                        proceso
-                                    </button>
-                                @endif
-
-                                @if($seguimientoCategorizacion->PRESENTAR_INFORMACION == 1 && $datosGenerales->ESTP_ID == 2)
-                                    <button hidden class="btn btn-success text-white rounded-3 heartBeat" style="border-radius: 20px;"
-                                       onclick="confirmarPresentacion('{{ route('presentar.info') }}')">Presentar <br>información
-                                    </button>
-                                @endif
-                            </div>
-                            <div class="col-md-6">
-                                Resultado
-                                <h1><strong class="index-value"
-                                        >{{$categorizacion}}</strong></h1>
-                            </div>
-                        </div>
-                    </div>
+                <div class="card-footer bg-white border-top-0 pb-3">
+                    @if ($seguimientoCategorizacion->ASIGNACION_TITULAR == 0)
+                        <button class="btn btn-outline-secondary btn-sm w-100 rounded-1" 
+                                onclick="LoadPage('{{route('cargar-escenarios-ina')}}')">
+                            <i class="fas fa-edit me-1"></i> Editar
+                        </button>
+                    @else
+                        <span class="badge bg-light text-muted border w-100 py-2"><i class="fas fa-lock"></i> Bloqueado</span>
+                    @endif
                 </div>
             </div>
         </div>
 
+        {{-- Operador + --}}
+        <div class="col-auto d-none d-lg-flex align-items-center">
+            <i class="fas fa-plus fa-2x text-muted opacity-50"></i>
+        </div>
+
+        {{-- 2. ISA --}}
+        <div class="col-lg-2 col-md-4 col-sm-6">
+            <div class="card h-100 shadow-sm border rounded-1">
+                <div class="card-header bg-white border-bottom-0 pt-3">
+                    <h6 class="fw-bold text-secondary mb-0">Significancia (ISA)</h6>
+                </div>
+                <div class="card-body py-2">
+                    <h1 class="display-4 fw-bold text-primary mb-0">{{ $isaProyecto }}</h1>
+                    <small class="text-muted">Puntaje</small>
+                </div>
+                <div class="card-footer bg-white border-top-0 pb-3">
+                    <button class="btn btn-outline-warning btn-sm w-100 rounded-1" onclick="redirigirMapa()">
+                        <i class="fas fa-map-marked-alt me-1"></i> Verificar
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        {{-- Operador + --}}
+        <div class="col-auto d-none d-lg-flex align-items-center">
+            <i class="fas fa-plus fa-2x text-muted opacity-50"></i>
+        </div>
+
+        {{-- 3. PIA --}}
+        <div class="col-lg-2 col-md-4 col-sm-6">
+            <div class="card h-100 shadow-sm border rounded-1">
+                <div class="card-header bg-white border-bottom-0 pt-3">
+                    <h6 class="fw-bold text-secondary mb-0">Potencial (PIA)</h6>
+                </div>
+                <div class="card-body py-2">
+                    <h1 class="display-4 fw-bold text-primary mb-0">{{ $piaProyecto }}</h1>
+                    <small class="text-muted">Puntaje</small>
+                </div>
+                <div class="card-footer bg-white border-top-0 pb-3">
+                    @if ($seguimientoCategorizacion->ASIGNACION_TITULAR == 0)
+                        <button class="btn btn-outline-secondary btn-sm w-100 rounded-1" 
+                                onclick="LoadPage('{{route('pia.index')}}')">
+                            <i class="fas fa-edit me-1"></i> Editar
+                        </button>
+                    @else
+                        <span class="badge bg-light text-muted border w-100 py-2"><i class="fas fa-lock"></i> Bloqueado</span>
+                    @endif
+                </div>
+            </div>
+        </div>
+
+        {{-- Operador = --}}
+        <div class="col-auto d-none d-lg-flex align-items-center">
+            <i class="fas fa-equals fa-2x text-muted opacity-50"></i>
+        </div>
+
+        {{-- 4. RIA (RESULTADO SUMA) --}}
+        <div class="col-lg-2 col-md-4 col-sm-6">
+            <div class="card h-100 shadow-sm border border-secondary bg-light rounded-1">
+                <div class="card-header border-bottom-0 pt-3 bg-transparent">
+                    <h6 class="fw-bold text-dark mb-0">Relevancia (RIA)</h6>
+                </div>
+                <div class="card-body py-2">
+                    <h1 class="display-4 fw-bold text-dark mb-0">{{ $ria }}</h1>
+                    <small class="text-muted fw-bold">Suma Total</small>
+                </div>
+                <div class="card-footer border-top-0 pb-3 bg-transparent">
+                    <span class="badge bg-secondary w-100 py-2 rounded-1">Calculado</span>
+                </div>
+            </div>
+        </div>
+
+        {{-- Flecha Final --}}
+        <div class="col-auto d-none d-lg-flex align-items-center">
+            <i class="fas fa-arrow-right fa-2x text-primary"></i>
+        </div>
+
+        {{-- 5. CATEGORÍA FINAL --}}
+        <div class="col-lg-2 col-md-4 col-sm-12">
+            <div class="card h-100 shadow border-0 rounded-1 text-white" style="background-color: #030F4F;">
+                <div class="card-header border-bottom-0 pt-3 text-center">
+                    <h6 class="fw-bold text-uppercase mb-0" style="font-size: 0.8rem; letter-spacing: 1px; color: #aab2cd;">Categoría Final</h6>
+                </div>
+                <div class="card-body d-flex align-items-center justify-content-center py-2">
+                    <h1 class="display-3 fw-bold mb-0 text-white">{{ $categorizacion }}</h1>
+                </div>
+                <div class="card-footer border-top-0 pb-3 text-center">
+                    
+                    @if ($seguimientoCategorizacion->ASIGNACION_TITULAR == 0)
+                        <button class="btn btn-light text-primary btn-sm w-100 fw-bold rounded-1" 
+                                onclick="MakeRequestData('{{route('agregar.titularidad', [0])}}', '#modal-content', true, '#BigModalInfo')">
+                            Continuar <i class="fas fa-arrow-circle-right ms-1"></i>
+                        </button>
+                    @elseif($seguimientoCategorizacion->PRESENTAR_INFORMACION == 1 && $datosGenerales->ESTP_ID == 2)
+                        <button class="btn btn-warning text-dark btn-sm w-100 fw-bold rounded-1 heartBeat" 
+                                onclick="confirmarPresentacion('{{ route('presentar.info') }}')">
+                            Presentar Info
+                        </button>
+                    @else
+                        <span class="badge bg-white bg-opacity-25 w-100 py-2 fw-normal">Definida</span>
+                    @endif
+
+                </div>
+            </div>
+        </div>
+
     </div>
+</div>
+
+
+
     </br>
 
     <div class="col-xl-12 col-lg-12 col-md-12 col-xs-1 p-0 m-0">
