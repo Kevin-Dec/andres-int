@@ -1,7 +1,7 @@
 @if($documentos->isEmpty())
     <div class="alert alert-warning text-center">
         <i class="fas fa-exclamation-triangle me-2"></i>
-        No hay documentos aprobados (Estado 5) disponibles para descargar en este proyecto.
+        No hay documentos aprobados (Estado 5) disponibles para descargar.
     </div>
 @else
     <div class="table-responsive">
@@ -10,7 +10,7 @@
                 <tr>
                     <th>Documento</th>
                     <th>Tipo</th>
-                    <th>Fecha Aprobación / Carga</th>
+                    <th>Fecha Aprobación</th>
                     <th class="text-center">Acción</th>
                 </tr>
             </thead>
@@ -29,13 +29,23 @@
                             {{ date('d/m/Y', strtotime($doc->FECHA_CARGA)) }}
                         </td>
                         <td class="text-center">
-                            {{-- Reutilizamos tu función showDocument existente --}}
-                            <a href="{{ route('show.document', ['identificador' => $doc->ID, 'tipo' => $doc->TIPO_ORIGEN]) }}" 
-                               class="btn btn-outline-primary btn-sm btn-icon" 
-                               target="_blank"
-                               title="Descargar">
-                                <i class="fas fa-download"></i>
-                            </a>
+                            
+                            {{-- LÓGICA DE BOTÓN ACTUALIZADA --}}
+                            @if($doc->URL_VISUALIZAR != '#' && $doc->URL_VISUALIZAR != 'javascript:void(0);')
+                                <a href="{{ $doc->URL_VISUALIZAR }}" 
+                                   class="btn btn-outline-primary btn-sm btn-icon" 
+                                   target="_blank"
+                                   title="Descargar PDF">
+                                    <i class="fas fa-cloud-download-alt"></i>
+                                </a>
+                            @else
+                                <button class="btn btn-outline-secondary btn-sm btn-icon" 
+                                        disabled 
+                                        title="Archivo no disponible en nube">
+                                    <i class="fas fa-ban"></i>
+                                </button>
+                            @endif
+
                         </td>
                     </tr>
                 @endforeach

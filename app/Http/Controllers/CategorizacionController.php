@@ -3727,7 +3727,7 @@ public function procesarAnulacionDocumento(Request $request) {
         }
     }
 
-    public function obtenerDocumentosAprobados($idProyecto) {
+   public function obtenerDocumentosAprobados($idProyecto) {
     // 1. Documentos Técnicos (Aspectos Ambientales) - Estado 5
     $tecnicos = DB::table('tabla_documentos_categorizacion as tdc')
         ->join('tabla_aspecto_ambiental_pia as taap', 'tdc.ID_ASAM', '=', 'taap.ID_ASAM')
@@ -3738,8 +3738,9 @@ public function procesarAnulacionDocumento(Request $request) {
         ->select(
             'taap.ASPECTO_AMBIENTAL as NOMBRE',
             'tdc.DOC_CAT_ID as ID',
-            DB::raw("'1' as TIPO_ORIGEN"), // 1 para usar en showDocument
-            'tdc.FECHA_CARGA'
+            DB::raw("'1' as TIPO_ORIGEN"),
+            'tdc.FECHA_CARGA',
+            'tdc.RUTA_ARCHIVO' // <--- IMPORTANTE: Necesario para generar el link
         )
         ->get();
 
@@ -3752,14 +3753,35 @@ public function procesarAnulacionDocumento(Request $request) {
         ->where('trdc.RUTA_ARCHIVO', '!=', '')
         ->select(
             'ttdc.TIPO_DOCUMENTO as NOMBRE',
-            'trdc.ID_TIPO_DOC_CATE as ID', // Ojo: showDocument usa el identificador del tipo, no el ID de la fila para legales segun tu codigo previo
-            DB::raw("'2' as TIPO_ORIGEN"), // 2 para usar en showDocument
-            'trdc.FECHA_CARGA'
+            'trdc.ID_REQ_DOC_CATE as ID', // Usamos el ID único de la tabla
+            DB::raw("'2' as TIPO_ORIGEN"),
+            'trdc.FECHA_CARGA',
+            'trdc.RUTA_ARCHIVO' // <--- IMPORTANTE
         )
         ->get();
 
-    // Unir colecciones
+    // 3. Unir colecciones
     $documentos = $tecnicos->merge($legales);
+
+    // 4. GENERAR URLS FIRMADAS (Lógica traída de VentanillaController)
+    foreach($documentos as $doc){
+        $doc->URL_VISUALIZAR = '#'; 
+        try {
+            if($doc->RUTA_ARCHIVO){
+                // Limpiamos la ruta (quitamos / inicial si existe)
+                $rutaLimpia = ltrim($doc->RUTA_ARCHIVO, '/');
+                
+                // Definimos el bucket/carpeta base
+                $objectName = "PROYECTOS/" . $rutaLimpia;
+                
+                // Generamos la URL directa a Google Storage
+                $doc->URL_VISUALIZAR = obtenerDocumentoBucketGoogle($objectName);
+            }
+        } catch (\Throwable $e) {
+            // Si falla, dejamos un indicador de error
+            $doc->URL_VISUALIZAR = 'javascript:void(0);'; 
+        }
+    }
 
     return view('main.ventanilla.modal_content_descargas', compact('documentos'));
 }
