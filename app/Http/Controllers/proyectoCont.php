@@ -51,46 +51,58 @@ class proyectoCont extends Controller
      *
      * @return \Illuminate\Http\Response
      */
-    public function index(){
+    
 
-        Session::put('IdGrupo',0);
-        $Titulo = 'PROYECTOS';
+public function index() {
+    Session::put('IdGrupo', 0);
+    $Titulo = 'PROYECTOS';
 
-
-        if(Session::get('preanalisis')) {
-            $data_req = $this->GetProyectsByRol(0, 1);
-        } else {
-            if(Session::get('NoAsignado', false)){
-                Log::info('no asignados');
-                $data_req = $this->GetNoAsignados();
-            }elseif(Session::get('filtroVuc',false)){
-                Log::info('proyectos VUC');
-                $data_req = $this->GetProyectosVuc();
-            }else{
-                Session::put('NoAsignado', false);
-                $data_req = $this->GetProyectsByRol();
-            }
-        }
-
-        $estados = Estado_General::all();
-        $actividades = Actividad::all();
-        $categorias = Categorizacion::all();
-        $user = Session::get("id_usuario");
-
-
-        $data_req = $data_req->paginate(15)->withPath(route('proyectos.buscador'));
-
-
-        $usuario = Usuario::find($user);
-
-        if($usuario->USUA_CAMBIO_PASS == 1) {
-            return view('main.usuario.reset-password');
-        } else {
-
-            return view('main.proyectos.index', compact('data_req','Titulo', 'estados', 'actividades', 'categorias', 'user'));
-        }
-
+    // 1. Obtención de Datos Principales (Con Filtros de Sesión)
+    if(Session::get('NoAsignado', false)){
+        Log::info('Filtro: No asignados');
+        $data_req = $this->GetNoAsignados();
+    } elseif(Session::get('filtroPendienteAsignacion', false)){
+        Log::info('Filtro: Pendientes Asignación (48)');
+        // Llamamos al método normal, el filtro se aplica dentro
+        $data_req = $this->GetProyectsByRol(); 
+    } else {
+        Session::put('NoAsignado', false);
+        $data_req = $this->GetProyectsByRol();
     }
+
+    // 2. Cálculo del Contador de Pendientes (NUEVO)
+    $pendientesCount = 0;
+    // Validamos permiso para no ejecutar la consulta si no es necesario (Privilegio 26)
+    if (Session::has('privilegios') && in_array(26, Session::get('privilegios'))) {
+        $pendientesCount = $this->countPendientesAsignacion();
+    }
+
+    // 3. Catálogos para la Vista
+    $estados = Estado_General::all();
+    $actividades = Actividad::all();
+    $categorias = Categorizacion::all();
+    $user = Session::get("id_usuario");
+
+    // 4. Paginación
+    $data_req = $data_req->paginate(15)->withPath(route('proyectos.buscador'));
+
+    // 5. Verificación de Usuario y Retorno de Vista
+    $usuario = Usuario::find($user);
+
+    if($usuario->USUA_CAMBIO_PASS == 1) {
+        return view('main.usuario.reset-password');
+    } else {
+        return view('main.proyectos.index', compact(
+            'data_req',
+            'Titulo', 
+            'estados', 
+            'actividades', 
+            'categorias', 
+            'user', 
+            'pendientesCount' // <--- Variable enviada a la vista
+        ));
+    }
+}
 
 
     public function DescargarKml(Request $request){
@@ -193,12 +205,15 @@ class proyectoCont extends Controller
     }
 
     public function NoAsignados(Request $request){
-        if($request->Tipo){
-            Session::put('NoAsignado', true);
-        }else{
-            Session::put('NoAsignado', false);
-        }
+    if($request->Tipo){
+        Session::put('NoAsignado', true);
+        
+        // Importante: Apagar el otro filtro para evitar conflictos
+        Session::put('filtroPendienteAsignacion', false); 
+    }else{
+        Session::put('NoAsignado', false);
     }
+}
 
 
     public function filtrarVuc(Request $request){
@@ -240,59 +255,126 @@ class proyectoCont extends Controller
 
     }
 
-    private function GetProyectsByRol($GrupoEvaluador = 0, $Preanalisis = 0) {
+ 
 
-        $Info = Proyecto::join('actividad','actividad.ACTI_ID','proyecto.ACTI_ID')->leftjoin('estado_general','actividad.ESTG_ID','estado_general.ESTG_ID')
-        ->leftjoin('titular','titular.TITU_ID', 'proyecto.TITU_ID')->join('categorizacion','categorizacion.CATE_ID','proyecto.CATE_ID');
+   
+private function GetProyectsByRol($GrupoEvaluador = 0) {
 
-        if(Session::has('Tecnicos-User')){
-            $IdTecnicos = Session::get('Tecnicos-User');
-        }else{
-            $IdTecnicos = [Session::get('TECN_ID')];
-        }
+    $Info = Proyecto::join('actividad','actividad.ACTI_ID','proyecto.ACTI_ID')
+            ->leftjoin('estado_general','actividad.ESTG_ID','estado_general.ESTG_ID')
+            ->leftjoin('titular','titular.TITU_ID', 'proyecto.TITU_ID')
+            ->join('categorizacion','categorizacion.CATE_ID','proyecto.CATE_ID');
 
-        if($Preanalisis == 1){
-            $Info = $Info->where('PREANALISIS', 1);
-        }else{
-            $Info = $Info->where(function($query) {
-                $query->where('PREANALISIS', 0);
-                $query->orwhere('PREANALISIS');
+    // --- FILTRO AVANZADO: PENDIENTES DE ASIGNACIÓN ---
+    if(Session::get('filtroPendienteAsignacion')){
+        
+        $Info->where('proyecto.ACTI_ID', 48);
+
+        $Info->whereExists(function($query) {
+            $query->select(DB::raw(1))
+                  ->from('evaluacion')
+                  ->whereColumn('evaluacion.PROY_ID', 'proyecto.PROY_ID')
+                  ->where('evaluacion.EVAL_ACTIVO', 1)
+                  ->where('evaluacion.ACTI_ID', 48);
+        });
+
+        $Info->where(function($query) {
+            $query->whereNotExists(function($subQuery) {
+                $subQuery->select(DB::raw(1))
+                    ->from('tecnico_proyecto as tp')
+                    ->join('evaluacion as e', 'tp.EVAL_ID', '=', 'e.EVAL_ID')
+                    ->whereColumn('e.PROY_ID', 'proyecto.PROY_ID')
+                    ->where('e.EVAL_ACTIVO', 1)
+                    ->where('e.ACTI_ID', 48)
+                    ->where('tp.TIPA_ID', 1)
+                    ->where('tp.TECP_ACTIVO', 1);
+            })
+            ->orWhereNotExists(function($subQuery) {
+                $subQuery->select(DB::raw(1))
+                    ->from('tecnico_proyecto as tp')
+                    ->join('evaluacion as e', 'tp.EVAL_ID', '=', 'e.EVAL_ID')
+                    ->whereColumn('e.PROY_ID', 'proyecto.PROY_ID')
+                    ->where('e.EVAL_ACTIVO', 1)
+                    ->where('e.ACTI_ID', 48)
+                    ->where('tp.TIPA_ID', 2)
+                    ->where('tp.TECP_ACTIVO', 1);
             });
-        }
-
-        switch(Session::get('perfil_id')) {
-            case 3:
-                if($GrupoEvaluador != 0) {
-                    $Info = $Info->join('evaluacion','evaluacion.PROY_ID','proyecto.PROY_ID')
-                    ->where('evaluacion.GRUE_ID', $GrupoEvaluador)->where('EVAL_ACTIVO', 1);
-                }
-                break;
-            case 8:
-                $Info = $Info->join('evaluacion','evaluacion.PROY_ID','proyecto.PROY_ID')->join('tecnico_proyecto','tecnico_proyecto.EVAL_ID','evaluacion.EVAL_ID')
-                ->whereIn('tecnico_proyecto.TECN_ID', $IdTecnicos)->where('TECP_ACTIVO', 1);
-                break;
-            //case 17:
-           /*case 13:
-                /*$Info = $Info->join('evaluacion','evaluacion.PROY_ID','proyecto.PROY_ID')->join('tecnico_proyecto','tecnico_proyecto.EVAL_ID','evaluacion.EVAL_ID')
-                ->whereIn('tecnico_proyecto.TECN_ID', $IdTecnicos)->where('TECP_ACTIVO', 1);
-                break;*/
-            /*case 36:
-                $Info = $Info->join('evaluacion','evaluacion.PROY_ID','proyecto.PROY_ID')->join('tecnico_proyecto','tecnico_proyecto.EVAL_ID','evaluacion.EVAL_ID')
-                ->whereIn('tecnico_proyecto.TECN_ID', $IdTecnicos)->where('TECP_ACTIVO', 1);
-                break;*/
-            case 16:
-                $Info = $Info->join('evaluacion','evaluacion.PROY_ID','proyecto.PROY_ID')->join('tecnico_proyecto','tecnico_proyecto.EVAL_ID','evaluacion.EVAL_ID')
-                ->whereIn('tecnico_proyecto.TECN_ID', $IdTecnicos)->where('TECP_ACTIVO', 1)->where('estado_general.ESTG_ID',3);
-                return;
-            default:
-                break;
-
-        }
-
-        return $Info->where('PROY_ACTIVO', 1)->orderBy('PROY_ANIOIDENTIFICADOR', 'desc')->orderBy('PROY_FCREACION', 'desc')
-        ->select('PROY_EVALUADORTEC','PROY_FACTIVIDAD','ESTG_NOMBRE', 'PROY_INICIALIDENTIFICADOR', 'PROY_IDENTIFICADOR', 'PROY_ANIOIDENTIFICADOR','CATEGORIZACION',
-            'PROY_NOMBRE','TITU_NOMBRE','CATE_NOMBRE','PROY_FCREACION','ACTI_NOMBRE','proyecto.PROY_ID','proyecto.PROY_ITEM_VUC', 'proyecto.TRAMITE_DTC')->groupBy('proyecto.PROY_ID');
+        });
     }
+    // --------------------------------------------------
+
+    if(Session::has('Tecnicos-User')){
+        $IdTecnicos = Session::get('Tecnicos-User');
+    }else{
+        $IdTecnicos = [Session::get('TECN_ID')];
+    }
+
+    switch(Session::get('perfil_id')) {
+        case 3:
+            if($GrupoEvaluador != 0) {
+                $Info = $Info->join('evaluacion','evaluacion.PROY_ID','proyecto.PROY_ID')
+                ->where('evaluacion.GRUE_ID', $GrupoEvaluador)->where('EVAL_ACTIVO', 1);
+            }
+            break;
+        case 8:
+            $Info = $Info->join('evaluacion','evaluacion.PROY_ID','proyecto.PROY_ID')
+                ->join('tecnico_proyecto','tecnico_proyecto.EVAL_ID','evaluacion.EVAL_ID')
+                ->whereIn('tecnico_proyecto.TECN_ID', $IdTecnicos)
+                ->where('TECP_ACTIVO', 1);
+            break;
+        case 16:
+            $Info = $Info->join('evaluacion','evaluacion.PROY_ID','proyecto.PROY_ID')
+                ->join('tecnico_proyecto','tecnico_proyecto.EVAL_ID','evaluacion.EVAL_ID')
+                ->whereIn('tecnico_proyecto.TECN_ID', $IdTecnicos)
+                ->where('TECP_ACTIVO', 1)
+                ->where('estado_general.ESTG_ID',3);
+            return;
+        default:
+            break;
+    }
+
+    return $Info->where('PROY_ACTIVO', 1)
+        ->orderBy('PROY_ANIOIDENTIFICADOR', 'desc')
+        ->orderBy('PROY_FCREACION', 'desc')
+        ->select(
+            'PROY_EVALUADORTEC',
+            'PROY_FACTIVIDAD',
+            'ESTG_NOMBRE', 
+            'PROY_INICIALIDENTIFICADOR', 
+            'PROY_IDENTIFICADOR', 
+            'PROY_ANIOIDENTIFICADOR',
+            'CATEGORIZACION',
+            'PROY_NOMBRE',
+            'TITU_NOMBRE',
+            'CATE_NOMBRE',
+            'PROY_FCREACION',
+            'ACTI_NOMBRE',
+            'proyecto.PROY_ID',
+            'proyecto.PROY_ITEM_VUC', 
+            'proyecto.TRAMITE_DTC',
+            'proyecto.DOT',
+            
+            // ▼ CORRECCIÓN AQUÍ: Cambiado t.TECN_NOMBRE por t.TECN_ALIAS ▼
+            DB::raw("(SELECT GROUP_CONCAT(
+                        CONCAT(t.TECN_ALIAS, '|', tp.TIPA_ID) 
+                        SEPARATOR ';;')
+                      FROM tecnico_proyecto tp
+                      INNER JOIN tecnico t ON tp.TECN_ID = t.TECN_ID
+                      INNER JOIN evaluacion e_sub ON tp.EVAL_ID = e_sub.EVAL_ID
+                      WHERE e_sub.PROY_ID = proyecto.PROY_ID
+                      AND e_sub.EVAL_ACTIVO = 1
+                      AND tp.TECP_ACTIVO = 1
+                      AND tp.TIPA_ID IN (1, 2)
+                     ) as LISTA_TECNICOS_ASIGNADOS")
+        )
+        ->groupBy('proyecto.PROY_ID');
+}
+
+
+
+
+
+
 
     public function detallecate($IdProyecto){
         $Proyecto = Proyecto::where('PROY_ID', $IdProyecto)->select('PROY_ID','PROY_NOMBRE','SECT_NOMBRE','PROY_MONTO','PROY_DESCRIPCION','DEPA_NOMBRE','MUNI_NOMBRE','PROY_DIRECCION','PROY_UBICACION', 'PROY_MIGRADO','PROY_ITEM_VUC','CATEGORIZACION')
@@ -1596,6 +1678,60 @@ class proyectoCont extends Controller
 
 
      ///CONEXION CON SISTEMA DE CORRESPONDENCIA INTERNA///
+public function filtrarPendientesAsignacion(Request $request){
+    if($request->Tipo){
+        Session::put('filtroPendienteAsignacion', true);
+        Session::put('NoAsignado', false); // Desactiva el otro filtro si está activo
+    }else{
+        Session::put('filtroPendienteAsignacion', false);
+    }
+}
+
+
+private function countPendientesAsignacion() {
+    // Iniciamos la consulta base
+    $query = Proyecto::where('PROY_ACTIVO', 1)
+        ->where('ACTI_ID', 48);
+
+    // 1. Verificar que la Evaluación Activa también sea 48
+    $query->whereExists(function($q) {
+        $q->select(DB::raw(1))
+          ->from('evaluacion')
+          ->whereColumn('evaluacion.PROY_ID', 'proyecto.PROY_ID')
+          ->where('evaluacion.EVAL_ACTIVO', 1)
+          ->where('evaluacion.ACTI_ID', 48);
+    });
+
+    // 2. Verificar que falte el Evaluador Ambiental (1) O el Legal (2)
+    $query->where(function($q) {
+        $q->whereNotExists(function($subQuery) {
+            $subQuery->select(DB::raw(1))
+                ->from('tecnico_proyecto as tp')
+                ->join('evaluacion as e', 'tp.EVAL_ID', '=', 'e.EVAL_ID')
+                ->whereColumn('e.PROY_ID', 'proyecto.PROY_ID')
+                ->where('e.EVAL_ACTIVO', 1)
+                ->where('e.ACTI_ID', 48)
+                ->where('tp.TIPA_ID', 1) // Ambiental
+                ->where('tp.TECP_ACTIVO', 1);
+        })
+        ->orWhereNotExists(function($subQuery) {
+            $subQuery->select(DB::raw(1))
+                ->from('tecnico_proyecto as tp')
+                ->join('evaluacion as e', 'tp.EVAL_ID', '=', 'e.EVAL_ID')
+                ->whereColumn('e.PROY_ID', 'proyecto.PROY_ID')
+                ->where('e.EVAL_ACTIVO', 1)
+                ->where('e.ACTI_ID', 48)
+                ->where('tp.TIPA_ID', 2) // Legal
+                ->where('tp.TECP_ACTIVO', 1);
+        });
+    });
+
+    // Si tu sistema filtra por Grupos o Perfiles en esta etapa, 
+    // deberías replicar el Switch de GetProyectsByRol aquí también.
+    // Por ahora, cuenta todos los que cumplen la condición lógica.
+
+    return $query->count();
+}
 
 
 }

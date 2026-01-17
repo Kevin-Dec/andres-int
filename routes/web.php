@@ -702,7 +702,10 @@ route::group(['prefix' => 'administrar', 'middleware' => ['auth', 'admin', 'dobl
 
     route::group(['middleware' => ['routeIn:proyectos']], function () {
 
-        Route::prefix('evaluacion')->group(function () {
+            Route::post('proyectos/pendientes-asignacion', [proyectoCont::class, 'filtrarPendientesAsignacion'])->name('cambiar-pendiente-asignacion');
+            Route::post('proyectos/no-asignados', [proyectoCont::class, 'NoAsignados'])->name('cambiar-noasignados');
+            
+            Route::prefix('evaluacion')->group(function () {
             Route::get('proyectos/detalle-tab-resolucion/{id}', [EvaluacionController::class, 'tabResolucion'])->name('proyectos.detalle-tab-resolucion');
             Route::post('modal-editar', [EvaluacionController::class, 'ShowModalEdit'])->name('modal-edit-resolucion');
             Route::post('modal-agregar-documento-evaluacion', [EvaluacionController::class, 'ModalDocumento'])->name('evaluacion-nuevo-doc');
@@ -769,9 +772,9 @@ route::group(['prefix' => 'administrar', 'middleware' => ['auth', 'admin', 'dobl
         Route::post('proyectos/get-busqueda-prestadores', [PrestadorController::class, 'BuscarEnProyecto'])->name('buscar-proyecto-prestador');
         Route::post('proyectos/cambiar-prestadores', [PrestadorController::class, 'CambiarPrestador'])->name('cambiar-prestador');
 
-        Route::post('proyectos/mostrar-preanalisis', [proyectoCont::class, 'PreAnalisis'])->name('cambiar-preanalisis');
-        Route::post('proyectos/no-asignados', [proyectoCont::class, 'NoAsignados'])->name('cambiar-noasignados');
-        Route::post('proyectos/vuc', [proyectoCont::class, 'filtrarVuc'])->name('cambiar-vuc');
+       // Route::post('proyectos/mostrar-preanalisis', [proyectoCont::class, 'PreAnalisis'])->name('cambiar-preanalisis');
+       // Route::post('proyectos/no-asignados', [proyectoCont::class, 'NoAsignados'])->name('cambiar-noasignados');
+       // Route::post('proyectos/vuc', [proyectoCont::class, 'filtrarVuc'])->name('cambiar-vuc');
         Route::get('proyectos/generar-kml', [proyectoCont::class, 'GenerarKml'])->name('generar-kml');
         Route::get('proyectos/descargar-kml', [proyectoCont::class, 'DescargarKml'])->name('descargar-kml');
         Route::post('proyectos/detalle-eliminar-actividad', [proyectoCont::class, 'EliminarActividad'])->name('proyectos.detalle-delete-actividad');
