@@ -19,6 +19,11 @@ class CatParametro extends Model
         'id_unidad'
     ];
 
+   public function reglasReuso() {
+    // Eager load 'tipoReuso' para tener el nombre disponible en el JS
+    return $this->hasMany(CatReglaReuso::class, 'id_parametro')->with('tipoReuso');
+}
+   
     // Relación con Unidad de Medida (mg/L, °C, etc.)
     // Asumiendo que crearás CatUnidadMedida si lo necesitas mostrar
     public function unidad()
@@ -40,10 +45,24 @@ class CatParametro extends Model
         );
     }
 
+    
+    
     /**
-     * Relación con Límites Normativos.
+     * Relación con las Reglas Sectoriales.
+     * Permite saber a qué industrias aplica este parámetro.
+     */
+    public function reglasSectoriales()
+    {
+        // Se conecta con el modelo CatReglaSectorial usando 'id_parametro'
+        return $this->hasMany(CatReglaSectorial::class, 'id_parametro', 'id_parametro');
+    }
+
+    /**
+    * Relación con Límites Normativos.
      * Útil para saber cuál es el límite permitido de este parámetro.
      */
+
+
     public function limites()
     {
         return $this->hasMany(CatLimiteNormativo::class, 'id_parametro', 'id_parametro');

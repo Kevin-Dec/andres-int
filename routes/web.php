@@ -60,6 +60,7 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\CategorizacionController;
 use App\Http\Controllers\AdminDsh;
 use App\Http\Controllers\AdminDsh\DshPtarController;
+use App\Http\Controllers\AdminDsh\DshSimuladorController;
 /*
 |--------------------------------------------------------------------------
 | Web Routes
@@ -149,6 +150,37 @@ Route::group(['prefix' => 'admin-dsh', 'middleware' => ['auth', 'admin-dsh', 'do
 
     // 4. CATÁLOGOS
     Route::group(['prefix' => 'catalogos'], function () {
+        
+        // Reglas Sectoriales (Esto soluciona tu error actual)
+        Route::post('/parametros/sector/agregar', [App\Http\Controllers\AdminDsh\DshCatalogosController::class, 'storeSector'])
+            ->name('admin.dsh.catalogos.sector.store');
+        
+        Route::delete('/parametros/sector/{id}', [App\Http\Controllers\AdminDsh\DshCatalogosController::class, 'destroySector'])
+            ->name('admin.dsh.catalogos.sector.destroy');
+
+        // Límites Normativos (Esto previene el siguiente error)
+        Route::post('/parametros/limite/agregar', [App\Http\Controllers\AdminDsh\DshCatalogosController::class, 'storeLimite'])
+            ->name('admin.dsh.catalogos.limite.store');
+
+        Route::delete('/parametros/limite/{id}', [App\Http\Controllers\AdminDsh\DshCatalogosController::class, 'destroyLimite'])
+            ->name('admin.dsh.catalogos.limite.destroy');
+        // AJAX: REÚSO
+        Route::post('reuso', [DshCatalogosController::class, 'storeReuso'])
+        ->name('admin.dsh.catalogos.reuso.store'); // <--- NOMBRE COMPLETO
+
+        Route::delete('reuso/{id}', [DshCatalogosController::class, 'destroyReuso'])
+        ->name('admin.dsh.catalogos.reuso.destroy'); // <--- NOMBRE COMPLETO
+        
+        // SIMULADOR DE NORMATIVA (NUEVO)
+    Route::controller(DshSimuladorController::class)->group(function() {
+        Route::get('/simulador', 'index')->name('admin.dsh.simulador.index');
+        Route::post('/simulador/calcular', 'calcular')->name('admin.dsh.simulador.calcular');
+    });
+    // ▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲
+
+        // ▲▲▲ HASTA AQUÍ ▲▲▲
+
+
         Route::get('/', [App\Http\Controllers\AdminDsh\DshCatalogosController::class, 'index'])->name('admin.dsh.catalogos.index');
         Route::get('/laboratorios', [App\Http\Controllers\AdminDsh\DshCatalogosController::class, 'indexLaboratorios'])->name('admin.dsh.catalogos.laboratorios');
         Route::post('/laboratorios', [App\Http\Controllers\AdminDsh\DshCatalogosController::class, 'storeLaboratorio'])->name('admin.dsh.catalogos.laboratorios.store');

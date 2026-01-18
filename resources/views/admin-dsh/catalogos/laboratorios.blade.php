@@ -165,18 +165,17 @@
 <script>
     // Función para abrir modal en modo CREAR
     function abrirModalCrear() {
-        // Resetear formulario
-        document.getElementById('form-parametro').reset(); // Ojo: ID del form corregido abajo
-        document.getElementById('form-laboratorio').reset(); 
-        
-        document.getElementById('modal-titulo').innerText = "Nuevo Laboratorio";
-        document.getElementById('form-laboratorio').action = "{{ route('admin.dsh.catalogos.laboratorios.store') }}";
-        document.getElementById('method-spoof').value = "POST";
-        document.getElementById('check-activo').checked = true;
-        
-        var modal = new bootstrap.Modal(document.getElementById('modal-laboratorio'));
-        modal.show();
-    }
+    // Resetear formulario
+    document.getElementById('form-laboratorio').reset(); 
+    
+    document.getElementById('modal-titulo').innerText = "Nuevo Laboratorio";
+    document.getElementById('form-laboratorio').action = "{{ route('admin.dsh.catalogos.laboratorios.store') }}";
+    document.getElementById('method-spoof').value = "POST";
+    document.getElementById('check-activo').checked = true;
+    
+    var modal = new bootstrap.Modal(document.getElementById('modal-laboratorio'));
+    modal.show();
+}
 
     // Función para abrir modal en modo EDITAR
     function abrirModalEditar(lab) {

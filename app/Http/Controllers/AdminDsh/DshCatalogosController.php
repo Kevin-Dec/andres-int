@@ -9,6 +9,11 @@ use App\Models\CatParametro;       // Tu modelo existente
 use App\Models\CatUnidadMedida;    // Tu modelo existente
 use App\Models\CatConfiguracionMuestreo; // <--- NUEVO MODELO NECESARIO
 use Illuminate\Support\Facades\DB;
+use App\Models\CatSectorIndustrial;
+use App\Models\CatReglaSectorial;     
+use App\Models\CatLimiteNormativo;    
+use App\Models\CatTipoReuso;  
+use App\Models\CatReglaReuso; 
 
 class DshCatalogosController extends Controller
 {
@@ -65,25 +70,29 @@ class DshCatalogosController extends Controller
     /**
      * Muestra la tabla de parámetros y carga listas para los modales.
      */
-   public function indexParametros(Request $request)
+    public function indexParametros(Request $request)
 {
-    $query = CatParametro::with(['unidad', 'configuraciones']);
-
-    // BUSCADOR
+    $query = CatParametro::with([
+        'unidad', 
+        'configuraciones', 
+        'reglasSectoriales.sector',
+        'reglasReuso.tipoReuso', // <--- NUEVA CARGA DE RELACIÓN
+        'limites'
+    ]);
+    
     if ($request->has('busqueda') && $request->busqueda != '') {
         $query->where('nombre', 'LIKE', '%' . $request->busqueda . '%');
     }
 
-    // PAGINACIÓN (15 por página)
     $parametros = $query->orderBy('id_parametro', 'desc')->paginate(15);
     
-    // Listas auxiliares
     $unidades = CatUnidadMedida::orderBy('nombre')->get(); 
+    $sectores = CatSectorIndustrial::where('activo', 1)->orderBy('nombre')->get();
+    
+    // <--- NUEVA LISTA PARA EL SELECT
+    $tiposReuso = CatTipoReuso::orderBy('id_tipo_reuso')->get(); 
 
-    // Mantener los parámetros de búsqueda en la paginación (appends)
-    $parametros->appends($request->all());
-
-    return view('admin-dsh.catalogos.parametros.index', compact('parametros', 'unidades'));
+    return view('admin-dsh.catalogos.parametros.index', compact('parametros', 'unidades', 'sectores', 'tiposReuso'));
 }
 
     /**
@@ -189,4 +198,121 @@ class DshCatalogosController extends Controller
         // ▼▼▼ PASARLA EN EL COMPACT ▼▼▼
         return view('admin-dsh.catalogos.unidades', compact('unidades', 'tipos'));
     }
+
+
+ /*
+    |--------------------------------------------------------------------------
+    | GESTIÓN DE REGLAS SECTORIALES (AJAX)
+    |--------------------------------------------------------------------------
+    */
+    public function storeSector(Request $request)
+    {
+        $request->validate([
+            'id_parametro' => 'required|exists:cat_parametros,id_parametro',
+            'id_sector'    => 'required|exists:cat_sectores_industriales,id_sector',
+            'aplicacion'   => 'required|in:AGUA,LODO,RECEPTOR',
+        ]);
+
+        // Evitar duplicados
+        $exists = CatReglaSectorial::where('id_parametro', $request->id_parametro)
+                    ->where('id_sector', $request->id_sector)
+                    ->where('aplicacion', $request->aplicacion)
+                    ->exists();
+
+        if($exists) {
+            return response()->json(['error' => 'Esta regla sectorial ya existe.'], 422);
+        }
+
+        $regla = CatReglaSectorial::create($request->all());
+        
+        // Cargar la relación del sector para devolver el nombre al JS
+        $regla->load('sector'); 
+
+        return response()->json(['success' => true, 'data' => $regla]);
+    }
+
+    public function destroySector($id)
+    {
+        try {
+            CatReglaSectorial::findOrFail($id)->delete();
+            return response()->json(['success' => true]);
+        } catch (\Exception $e) {
+            return response()->json(['error' => 'Error al eliminar.'], 500);
+        }
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | GESTIÓN DE LÍMITES NORMATIVOS (AJAX)
+    |--------------------------------------------------------------------------
+    */
+    public function storeLimite(Request $request)
+    {
+        $request->validate([
+            'id_parametro'       => 'required|exists:cat_parametros,id_parametro',
+            'etiqueta_normativa' => 'required|string|max:50',
+            'criterio'           => 'required|in:CUMPLIR_LIMITE,REPORTAR',
+            'limite_min'         => 'nullable|numeric',
+            'limite_max'         => 'nullable|numeric',
+        ]);
+
+        // Tu tabla tiene unique index en (id_parametro, etiqueta_normativa)
+        // Usamos updateOrCreate para manejar duplicados de etiqueta limpiamente
+        $limite = CatLimiteNormativo::updateOrCreate(
+            [
+                'id_parametro' => $request->id_parametro,
+                'etiqueta_normativa' => strtoupper($request->etiqueta_normativa)
+            ],
+            [
+                'criterio'   => $request->criterio,
+                'limite_min' => $request->limite_min ?? 0,
+                'limite_max' => $request->limite_max
+            ]
+        );
+
+        return response()->json(['success' => true, 'data' => $limite]);
+    }
+
+    public function destroyLimite($id)
+    {
+        try {
+            CatLimiteNormativo::findOrFail($id)->delete();
+            return response()->json(['success' => true]);
+        } catch (\Exception $e) {
+            return response()->json(['error' => 'Error al eliminar.'], 500);
+        }
+    }
+
+public function storeReuso(Request $request)
+{
+    $request->validate([
+        'id_parametro'  => 'required|exists:cat_parametros,id_parametro',
+        'id_tipo_reuso' => 'required|exists:cat_tipos_reuso,id_tipo_reuso',
+    ]);
+
+    // Validar duplicados
+    $exists = CatReglaReuso::where('id_parametro', $request->id_parametro)
+                ->where('id_tipo_reuso', $request->id_tipo_reuso)
+                ->exists();
+
+    if($exists) {
+        return response()->json(['error' => 'Esta regla de reúso ya existe.'], 422);
+    }
+
+    $regla = CatReglaReuso::create($request->all());
+    $regla->load('tipoReuso'); // Cargar nombre para el JS
+
+    return response()->json(['success' => true, 'data' => $regla]);
+}
+
+public function destroyReuso($id)
+{
+    try {
+        CatReglaReuso::findOrFail($id)->delete();
+        return response()->json(['success' => true]);
+    } catch (\Exception $e) {
+        return response()->json(['error' => 'Error al eliminar.'], 500);
+    }
+}
+
 }
