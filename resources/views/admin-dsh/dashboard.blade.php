@@ -160,4 +160,19 @@
         </div>
     </div>
 </div>
+
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h3 class="card-title">Calendario de Muestreos Programados</h3>
+            </div>
+            <div class="card-body">
+                <!-- Reemplaza el src con tu URL de calendario público o privado de la organización -->
+                <iframe src="https://calendar.google.com/calendar/embed?src=tu_id_de_calendario%40group.calendar.google.com&ctz=America%2FEl_Salvador" 
+                        style="border: 0" width="100%" height="600" frameborder="0" scrolling="no"></iframe>
+            </div>
+        </div>
+    </div>
+</div>
 @endsection
