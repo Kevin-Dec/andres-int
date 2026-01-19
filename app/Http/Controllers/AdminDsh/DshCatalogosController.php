@@ -102,7 +102,7 @@ class DshCatalogosController extends Controller
     {
         $request->validate([
             'nombre' => 'required|string|max:150',
-            'tipo' => 'required|in:BASICO,ESPECIFICO,TRAZA,CAMPO',
+            'tipo' => 'required|in:BASICO,ESPECIFICO,TRAZA,CAMPO,BIOLOGICO,FISICO_QUIMICO,MICROBIOLOGICO',
             'id_unidad' => 'required|exists:cat_unidades_medida,id_unidad',
         ]);
 
@@ -205,6 +205,8 @@ class DshCatalogosController extends Controller
     | GESTIÓN DE REGLAS SECTORIALES (AJAX)
     |--------------------------------------------------------------------------
     */
+    
+
     public function storeSector(Request $request)
     {
         $request->validate([
@@ -314,5 +316,44 @@ public function destroyReuso($id)
         return response()->json(['error' => 'Error al eliminar.'], 500);
     }
 }
+
+
+// ▼▼▼ ESTE MÉTODO ES EL QUE TE FALTABA ▼▼▼
+    public function storeUnidad(Request $request)
+    {
+        $request->validate([
+            'nombre'  => 'required|string|max:100',
+            'simbolo' => 'required|string|max:20',
+            'tipo'    => 'required|in:CAUDAL,MASA,CONCENTRACION,FISICO,BIOLOGICO,OTRO',
+        ]);
+
+        CatUnidadMedida::create([
+            'nombre'  => $request->nombre,
+            'simbolo' => $request->simbolo,
+            'tipo'    => $request->tipo
+        ]);
+
+        return redirect()->back()->with('success', 'Unidad creada correctamente.');
+    }
+    
+    public function updateUnidad(Request $request, $id)
+    {
+        $unidad = CatUnidadMedida::findOrFail($id);
+
+        $request->validate([
+            'nombre'  => 'required|string|max:100',
+            'simbolo' => 'required|string|max:20',
+            'tipo'    => 'required|in:CAUDAL,MASA,CONCENTRACION,FISICO,BIOLOGICO,OTRO',
+        ]);
+
+        $unidad->update([
+            'nombre'  => $request->nombre,
+            'simbolo' => $request->simbolo,
+            'tipo'    => $request->tipo
+        ]);
+
+        return redirect()->back()->with('success', 'Unidad actualizada correctamente.');
+    }
+
 
 }

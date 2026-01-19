@@ -20,7 +20,8 @@
         "nesbot/carbon": "^2.49",
         "setasign/fpdf": "^1.8",
         "setasign/fpdi": "^2.6",
-        "tecnickcom/tcpdf": "^6.7"
+        "tecnickcom/tcpdf": "^6.7",
+        "google/apiclient": "^2.0"
     },
     "require-dev": {
         "barryvdh/laravel-debugbar": "^3.6",

@@ -74,6 +74,9 @@ use App\Http\Controllers\AdminDsh\DshSimuladorController;
 
 // GRUPO: ADMINISTRACIÓN MODULO DSH (Agua/PTAR)
 // GRUPO: ADMINISTRACIÓN MODULO DSH
+
+Route::get('/google/connect', [App\Http\Controllers\GoogleSetupController::class, 'redirectToGoogle']);
+Route::get('/google/callback', [App\Http\Controllers\GoogleSetupController::class, 'handleCallback']);
 Route::group(['prefix' => 'admin-dsh', 'middleware' => ['auth', 'admin-dsh', 'dobleFactor']], function () {
 
    
