@@ -77,6 +77,7 @@ use App\Http\Controllers\AdminDsh\DshSimuladorController;
 
 Route::get('/google/connect', [App\Http\Controllers\GoogleSetupController::class, 'redirectToGoogle']);
 Route::get('/google/callback', [App\Http\Controllers\GoogleSetupController::class, 'handleCallback']);
+
 Route::group(['prefix' => 'admin-dsh', 'middleware' => ['auth', 'admin-dsh', 'dobleFactor']], function () {
 
    
@@ -100,6 +101,11 @@ Route::group(['prefix' => 'admin-dsh', 'middleware' => ['auth', 'admin-dsh', 'do
          // Ruta para el PDF del Cronograma
     Route::get('/revision-programacion/{id}/pdf', 'imprimirCronograma')
         ->name('admin.dsh.revision.pdf');    
+
+
+        // Historial de Aprobadas
+    Route::get('/programaciones-aprobadas', 'indexAprobadas')
+        ->name('admin.dsh.revision.aprobadas');
     });
 
     

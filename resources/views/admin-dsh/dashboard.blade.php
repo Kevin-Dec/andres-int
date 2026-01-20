@@ -1,177 +1,286 @@
 @extends('layouts.template')
 
-@section('pretittle', 'Administración')
-@section('tittle', 'Módulo de Aguas Residuales (DSH)')
+@section('pretittle', 'Panel de Control')
+@section('tittle', 'Administración de Aguas Residuales (DSH)')
 
 @section('content')
 <div class="container-xl">
-    
-    {{-- MENÚ PRINCIPAL DE OPCIONES --}}
+
+    {{-- SECCIÓN 1: SMART CARDS (KPIs + NAVEGACIÓN) --}}
     <div class="row row-cards mb-4">
         
-        {{-- OPCIÓN 1: Inventario PTAR --}}
+        {{-- CARD 1: VALIDACIÓN (Alta Prioridad) --}}
         <div class="col-sm-6 col-lg-3">
-            <a href="{{ route('admin.dsh.ptar.index') }}" class="card card-link card-link-pop text-decoration-none h-100">
-                <div class="card-body text-center">
-                    <div class="mb-3">
-                        <span class="avatar avatar-xl rounded bg-azure-lt">
-                            <i class="fas fa-industry fs-2"></i>
-                        </span>
+            <a href="{{ route('admin.dsh.programacion.index') }}" class="card card-link card-link-pop text-decoration-none h-100 border-start-lg border-start-primary">
+                <div class="card-body">
+                    <div class="d-flex align-items-center mb-3">
+                        <div class="subheader text-primary fw-bold text-uppercase">Validación</div>
+                        <div class="ms-auto">
+                            <span class="avatar bg-primary-lt rounded">
+                                <i class="fas fa-clipboard-check"></i>
+                            </span>
+                        </div>
                     </div>
-                    <h3 class="card-title mb-1">Inventario de PTAR</h3>
-                    <div class="text-muted">Consulte y administre el registro de todas las plantas.</div>
+                    <div class="d-flex align-items-baseline">
+                        <div class="h1 mb-0 me-2">{{ $stats['pendientes_programacion'] }}</div>
+                        <div class="me-auto">
+                            @if($stats['pendientes_programacion'] > 0)
+                                <span class="text-red d-inline-flex align-items-center lh-1">
+                                    Pendientes <i class="fas fa-exclamation-circle ms-1"></i>
+                                </span>
+                            @else
+                                <span class="text-green d-inline-flex align-items-center lh-1">
+                                    Al día <i class="fas fa-check ms-1"></i>
+                                </span>
+                            @endif
+                        </div>
+                    </div>
+                    <div class="mt-3">
+                        <div class="btn btn-primary w-100 btn-sm">
+                            <i class="fas fa-search me-2"></i> Revisar Programaciones
+                        </div>
+                    </div>
                 </div>
             </a>
         </div>
 
-        {{-- OPCIÓN 2: Solicitudes de Vinculación --}}
+        {{-- CARD 2: VINCULACIÓN (Media Prioridad) --}}
         <div class="col-sm-6 col-lg-3">
-            <a href="{{ route('admin.dsh.ptar.solicitudes') }}" class="card card-link card-link-pop text-decoration-none h-100">
-                <div class="card-body text-center">
-                    <div class="mb-3">
-                        <span class="avatar avatar-xl rounded bg-primary-lt">
-                            <i class="fas fa-user-plus fs-2"></i>
-                        </span>
-                        @if($stats['pendientes_vinculacion'] > 0)
-                            <span class="badge bg-red badge-notification">{{ $stats['pendientes_vinculacion'] }}</span>
-                        @endif
+            <a href="{{ route('admin.dsh.ptar.solicitudes') }}" class="card card-link card-link-pop text-decoration-none h-100 border-start-lg border-start-warning">
+                <div class="card-body">
+                    <div class="d-flex align-items-center mb-3">
+                        <div class="subheader text-warning fw-bold text-uppercase">Usuarios</div>
+                        <div class="ms-auto">
+                            <span class="avatar bg-warning-lt rounded">
+                                <i class="fas fa-user-plus"></i>
+                            </span>
+                        </div>
                     </div>
-                    <h3 class="card-title mb-1">Solicitudes de Vinculación</h3>
-                    <div class="text-muted">Apruebe o rechace las solicitudes de gestión de plantas.</div>
+                    <div class="d-flex align-items-baseline">
+                        <div class="h1 mb-0 me-2">{{ $stats['pendientes_vinculacion'] }}</div>
+                        <div class="me-auto">
+                            <span class="text-muted lh-1">Solicitudes</span>
+                        </div>
+                    </div>
+                    <div class="mt-3">
+                        <div class="btn btn-outline-warning w-100 btn-sm text-dark">
+                            Gestionar Accesos
+                        </div>
+                    </div>
                 </div>
             </a>
         </div>
 
-        {{-- OPCIÓN 3: Validación Programación --}}
+        {{-- CARD 3: HISTORIAL APROBADO (Consulta) --}}
         <div class="col-sm-6 col-lg-3">
-            {{-- Apunta al index de revisión que definimos en las rutas --}}
-            <a href="{{ route('admin.dsh.programacion.index') }}" class="card card-link card-link-pop text-decoration-none h-100">
-                <div class="card-body text-center">
-                    <div class="mb-3">
-                        <span class="avatar avatar-xl rounded bg-warning-lt">
-                            <i class="fas fa-calendar-check fs-2"></i>
-                        </span>
-                        @if($stats['pendientes_programacion'] > 0)
-                            <span class="badge bg-red badge-notification">{{ $stats['pendientes_programacion'] }}</span>
-                        @endif
+            <a href="{{ route('admin.dsh.revision.aprobadas', ['anio' => date('Y')]) }}" class="card card-link card-link-pop text-decoration-none h-100 border-start-lg border-start-success">
+                <div class="card-body">
+                    <div class="d-flex align-items-center mb-3">
+                        <div class="subheader text-success fw-bold text-uppercase">Historial</div>
+                        <div class="ms-auto">
+                            <span class="avatar bg-success-lt rounded">
+                                <i class="fas fa-file-contract"></i>
+                            </span>
+                        </div>
                     </div>
-                    <h3 class="card-title mb-1">Validar Programación</h3>
-                    <div class="text-muted">Revise las planificaciones anuales enviadas por los usuarios.</div>
+                    <div class="d-flex align-items-baseline">
+                        <div class="h1 mb-0 me-2">{{ $stats['aprobados'] }}</div>
+                        <div class="me-auto">
+                            <span class="text-success lh-1">Aprobados {{ date('Y') }}</span>
+                        </div>
+                    </div>
+                    <div class="mt-3">
+                        <div class="btn btn-ghost-success w-100 btn-sm">
+                            Ver Cronogramas
+                        </div>
+                    </div>
                 </div>
             </a>
         </div>
 
-        {{-- OPCIÓN 4: Catálogos --}}
+        {{-- CARD 4: INVENTARIO (Consulta) --}}
         <div class="col-sm-6 col-lg-3">
-            <a href="{{ route('admin.dsh.catalogos.index') }}" class="card card-link card-link-pop text-decoration-none h-100">
-                <div class="card-body text-center">
-                    <div class="mb-3">
-                        <span class="avatar avatar-xl rounded bg-purple-lt">
-                            <i class="fas fa-list-alt fs-2"></i>
-                        </span>
+            <a href="{{ route('admin.dsh.ptar.index') }}" class="card card-link card-link-pop text-decoration-none h-100 border-start-lg border-start-azure">
+                <div class="card-body">
+                    <div class="d-flex align-items-center mb-3">
+                        <div class="subheader text-azure fw-bold text-uppercase">Inventario</div>
+                        <div class="ms-auto">
+                            <span class="avatar bg-azure-lt rounded">
+                                <i class="fas fa-industry"></i>
+                            </span>
+                        </div>
                     </div>
-                    <h3 class="card-title mb-1">Catálogos</h3>
-                    <div class="text-muted">Gestione laboratorios, parámetros y unidades de medida.</div>
+                    <div class="d-flex align-items-baseline">
+                        <div class="h1 mb-0 me-2">{{ $stats['ptars_activas'] }}</div>
+                        <div class="me-auto">
+                            <span class="text-muted lh-1">Plantas Activas</span>
+                        </div>
+                    </div>
+                    <div class="mt-3">
+                        <div class="btn btn-ghost-primary w-100 btn-sm">
+                            Consultar PTARs
+                        </div>
+                    </div>
                 </div>
             </a>
         </div>
-
     </div>
 
-    {{-- ESTADÍSTICAS RÁPIDAS Y BANDEJA DE TAREAS --}}
+    {{-- SECCIÓN 2: ÁREA DE TRABAJO --}}
     <div class="row row-cards">
-
-        {{-- COLUMNA IZQUIERDA: TARJETAS DE KPIs --}}
-        <div class="col-lg-4">
-            <div class="card">
-                <div class="card-header">
-                    <h3 class="card-title">Resumen Operativo</h3>
-                </div>
-                <div class="list-group list-group-flush">
-                    <div class="list-group-item d-flex justify-content-between align-items-center">
-                        PTARs Activas
-                        <span class="badge bg-azure badge-pill">{{ $stats['ptars_activas'] }}</span>
-                    </div>
-                    <div class="list-group-item d-flex justify-content-between align-items-center">
-                        Programaciones Aprobadas ({{ date('Y') }})
-                        <span class="badge bg-success badge-pill">{{ $stats['aprobados'] }}</span>
-                    </div>
-                    <div class="list-group-item d-flex justify-content-between align-items-center">
-                        Programaciones Observadas
-                        <span class="badge bg-danger badge-pill">{{ $stats['observados'] }}</span>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        {{-- COLUMNA DERECHA: BANDEJA DE TAREAS PENDIENTES --}}
+        
+        {{-- COLUMNA IZQUIERDA: INBOX (Lo urgente) --}}
         <div class="col-lg-8">
-            <div class="card">
-                <div class="card-header">
-                    <h3 class="card-title">Bandeja de Programaciones Pendientes</h3>
-                    @if($stats['pendientes_programacion'] > 0)
-                        <div class="ms-auto">
-                            <span class="badge bg-warning text-dark">{{ $stats['pendientes_programacion'] }} pendientes</span>
-                        </div>
-                    @endif
+            <div class="card shadow-sm" style="min-height: 400px;">
+                <div class="card-header border-bottom">
+                    <h3 class="card-title">
+                        <i class="fas fa-inbox me-2 text-muted"></i> Programaciones Recientes por Validar
+                    </h3>
+                    <div class="card-actions">
+                        @if($stats['pendientes_programacion'] > 0)
+                            <span class="status-dot status-dot-animated bg-red d-block"></span>
+                        @endif
+                    </div>
                 </div>
+
                 <div class="table-responsive">
-                    <table class="table card-table table-vcenter text-nowrap datatable">
+                    <table class="table card-table table-vcenter text-nowrap datatable table-hover">
+                        <thead>
+                            <tr>
+                                <th>PTAR / Año</th>
+                                <th>Responsable</th>
+                                <th>Estado</th>
+                                <th></th>
+                            </tr>
+                        </thead>
                         <tbody>
                             @forelse($pendientesProgramacion as $prog)
                                 <tr>
                                     <td>
-                                        {{-- Nombre de la PTAR y Año --}}
-                                        <div><strong>{{ $prog->ptar->nombre_ptar }} ({{ $prog->anio }})</strong></div>
-                                        {{-- Nombre del Titular --}}
-                                        <div class="text-muted small">
-                                            {{ $prog->ptar->titular->TITU_NOMBRE ?? 'Titular no asignado' }}
+                                        <div class="d-flex py-1 align-items-center">
+                                            <span class="avatar me-2 bg-blue-lt rounded">{{ substr($prog->ptar->codigo_dsh, -3) }}</span>
+                                            <div class="flex-fill">
+                                                <div class="font-weight-medium text-truncate" style="max-width: 250px;">
+                                                    {{ $prog->ptar->nombre_ptar }}
+                                                </div>
+                                                <div class="text-muted small">Periodo: <strong>{{ $prog->anio }}</strong></div>
+                                            </div>
                                         </div>
                                     </td>
-                                    <td class="text-muted">
-                                        {{-- Tiempo relativo (ej. hace 2 horas) --}}
-                                        Enviado: {{ \Carbon\Carbon::parse($prog->fecha_presentacion)->diffForHumans() }}
+                                    <td>
+                                        <div class="text-secondary small text-truncate" style="max-width: 150px;">
+                                            <i class="fas fa-user-circle me-1"></i> 
+                                            {{ $prog->ptar->titular->TITU_NOMBRE ?? ($prog->ptar->gestor->TITU_NOMBRE ?? 'Sin Asignar') }}
+                                        </div>
+                                        <div class="text-muted small" title="{{ $prog->fecha_presentacion }}">
+                                            <i class="far fa-clock me-1"></i> {{ \Carbon\Carbon::parse($prog->fecha_presentacion)->diffForHumans() }}
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <span class="badge bg-orange-lt">Enviado</span>
                                     </td>
                                     <td class="text-end">
-                                        {{-- Botón para ir a la Revisión Específica --}}
-                                        <a href="{{ route('admin.dsh.revision.show', $prog->id_programacion) }}" class="btn btn-primary btn-sm">
-                                            Revisar
+                                        <a href="{{ route('admin.dsh.revision.show', $prog->id_programacion) }}" 
+                                           class="btn btn-primary btn-icon btn-sm" aria-label="Revisar" title="Revisar">
+                                            <i class="fas fa-edit"></i>
                                         </a>
                                     </td>
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="3" class="text-center text-muted py-4">
-                                        <i class="fas fa-check-circle fa-2x text-success mb-2"></i><br>
-                                        ¡No hay programaciones pendientes por revisar!
+                                    <td colspan="4" class="text-center py-5">
+                                        <div class="empty-img mb-3">
+                                            <i class="fas fa-clipboard-check fa-3x text-success opacity-50"></i>
+                                        </div>
+                                        <p class="empty-title">¡Bandeja Limpia!</p>
+                                        <p class="empty-subtitle text-muted">
+                                            No hay programaciones pendientes de revisión en este momento.
+                                        </p>
                                     </td>
                                 </tr>
                             @endforelse
                         </tbody>
                     </table>
                 </div>
-                {{-- Paginación --}}
+                {{-- Paginación simple --}}
                 @if($pendientesProgramacion->hasPages())
-                    <div class="card-footer d-flex align-items-center">
-                        {{ $pendientesProgramacion->links() }}
-                    </div>
+                <div class="card-footer d-flex align-items-center py-2">
+                    {{ $pendientesProgramacion->links() }}
+                </div>
                 @endif
             </div>
         </div>
-    </div>
-</div>
 
-<div class="row mt-4">
-    <div class="col-12">
-        <div class="card">
-            <div class="card-header">
-                <h3 class="card-title">Calendario de Muestreos Programados</h3>
+        {{-- COLUMNA DERECHA: HERRAMIENTAS Y RESUMEN --}}
+        <div class="col-lg-4">
+            
+            {{-- Tarjeta de Herramientas Secundarias --}}
+            <div class="card mb-3">
+                <div class="card-header bg-light">
+                    <h3 class="card-title text-muted small text-uppercase fw-bold">Herramientas</h3>
+                </div>
+                <div class="list-group list-group-flush">
+                    <a href="{{ route('admin.dsh.catalogos.index') }}" class="list-group-item list-group-item-action">
+                        <div class="d-flex align-items-center">
+                            <span class="avatar avatar-xs bg-purple-lt me-2"><i class="fas fa-sliders-h"></i></span>
+                            <div>
+                                <div>Catálogos del Sistema</div>
+                                <div class="text-muted small">Laboratorios, Parámetros, Unidades</div>
+                            </div>
+                            <i class="fas fa-chevron-right ms-auto text-muted small"></i>
+                        </div>
+                    </a>
+                    
+                    {{-- Espacio para futuros reportes --}}
+                    <a href="#" class="list-group-item list-group-item-action">
+                        <div class="d-flex align-items-center">
+                            <span class="avatar avatar-xs bg-teal-lt me-2"><i class="fas fa-chart-pie"></i></span>
+                            <div>
+                                <div>Reportes Generales</div>
+                                <div class="text-muted small">Estadísticas globales (Próximamente)</div>
+                            </div>
+                            <i class="fas fa-chevron-right ms-auto text-muted small"></i>
+                        </div>
+                    </a>
+                </div>
             </div>
-            <div class="card-body">
-                <!-- Reemplaza el src con tu URL de calendario público o privado de la organización -->
-                <iframe src="https://calendar.google.com/calendar/embed?src=tu_id_de_calendario%40group.calendar.google.com&ctz=America%2FEl_Salvador" 
-                        style="border: 0" width="100%" height="600" frameborder="0" scrolling="no"></iframe>
+
+            {{-- Resumen de Estado (Pequeño) --}}
+            <div class="card">
+                <div class="card-body">
+                    <h4 class="card-title">Estado del Flujo</h4>
+                    <div class="progress progress-separated mb-3">
+                        @php
+                            $total = $stats['pendientes_programacion'] + $stats['aprobados'] + $stats['observados'];
+                            $total = $total == 0 ? 1 : $total; // Evitar división por cero
+                            $pctPendiente = ($stats['pendientes_programacion'] / $total) * 100;
+                            $pctAprobado = ($stats['aprobados'] / $total) * 100;
+                            $pctObservado = ($stats['observados'] / $total) * 100;
+                        @endphp
+                        <div class="progress-bar bg-primary" role="progressbar" style="width: {{ $pctPendiente }}%"></div>
+                        <div class="progress-bar bg-success" role="progressbar" style="width: {{ $pctAprobado }}%"></div>
+                        <div class="progress-bar bg-danger" role="progressbar" style="width: {{ $pctObservado }}%"></div>
+                    </div>
+                    <div class="row">
+                        <div class="col-auto d-flex align-items-center pe-2">
+                            <span class="legend me-2 bg-primary"></span>
+                            <span>Pendientes</span>
+                            <span class="d-none d-md-inline d-lg-none d-xxl-inline ms-2 text-muted small">{{ $stats['pendientes_programacion'] }}</span>
+                        </div>
+                        <div class="col-auto d-flex align-items-center px-2">
+                            <span class="legend me-2 bg-success"></span>
+                            <span>Aprobados</span>
+                            <span class="d-none d-md-inline d-lg-none d-xxl-inline ms-2 text-muted small">{{ $stats['aprobados'] }}</span>
+                        </div>
+                        <div class="col-auto d-flex align-items-center ps-2">
+                            <span class="legend me-2 bg-danger"></span>
+                            <span>Observados</span>
+                            <span class="d-none d-md-inline d-lg-none d-xxl-inline ms-2 text-muted small">{{ $stats['observados'] }}</span>
+                        </div>
+                    </div>
+                </div>
             </div>
+
         </div>
     </div>
 </div>

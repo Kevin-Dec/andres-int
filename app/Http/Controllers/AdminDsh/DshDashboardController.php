@@ -11,34 +11,40 @@ class DshDashboardController extends Controller
     /**
      * Muestra el panel principal del módulo DSH con estadísticas y tareas pendientes.
      */
+    /**
+     * Muestra el panel principal del módulo DSH con estadísticas y tareas pendientes.
+     */
     public function index()
     {
         // 1. CÁLCULO DE INDICADORES (KPIs) PARA EL DASHBOARD
+        // Se utilizan para las tarjetas de la parte superior
         $stats = [
-            // A. Solicitudes de VINCULACIÓN de plantas pendientes de aprobar
+            // A. Solicitudes de vinculación de usuarios a plantas
             'pendientes_vinculacion' => Ptar::where('estado_gestion', 'PENDIENTE')->count(),
 
-            // B. Programaciones ANUALES de muestreo pendientes de revisar
+            // B. Programaciones que el usuario ya envió y esperan revisión del técnico
             'pendientes_programacion' => DshProgramacionAnual::where('estado', 'ENVIADO')->count(),
 
             // C. Programaciones que han sido devueltas con observaciones
             'observados' => DshProgramacionAnual::where('estado', 'OBSERVADO')->count(),
 
-            // D. Programaciones aprobadas en el año actual
-            'aprobados'  => DshProgramacionAnual::where('estado', 'APROBADO')->where('anio', date('Y'))->count(),
+            // D. Programaciones aprobadas en el año actual (KPI de productividad anual)
+            'aprobados'  => DshProgramacionAnual::where('estado', 'APROBADO')
+                                                ->where('anio', date('Y'))
+                                                ->count(),
 
-            // E. Total de plantas de tratamiento activas en el inventario
+            // E. Total de plantas activas en el sistema
             'ptars_activas' => Ptar::where('estado', 'ACTIVA')->count(),
         ];
 
-        // 2. LISTA DE TAREAS PENDIENTES (Programaciones que necesitan revisión)
-        $pendientesProgramacion = DshProgramacionAnual::with(['ptar.titular'])
-                                    ->where('estado', 'ENVIADO')
-                                    ->orderBy('fecha_presentacion', 'asc')
-                                    ->paginate(10);
+        // 2. LISTA DE TAREAS PENDIENTES (Tabla principal del Dashboard)
+        // Se carga 'ptar.gestor' también para evitar errores si la planta no tiene titular definido aún.
+        $pendientesProgramacion = DshProgramacionAnual::with(['ptar.titular', 'ptar.gestor'])
+            ->where('estado', 'ENVIADO')
+            ->orderBy('fecha_presentacion', 'asc') // FIFO: Lo más antiguo aparece primero para atenderlo antes
+            ->paginate(10);
 
         // 3. RETORNO DE LA VISTA
-        // Pasamos las estadísticas y la lista de tareas pendientes a la vista
         return view('admin-dsh.dashboard', compact('stats', 'pendientesProgramacion'));
     }
 }

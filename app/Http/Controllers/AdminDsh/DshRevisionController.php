@@ -189,4 +189,41 @@ class DshRevisionController extends Controller
     }
 
 
+/**
+     * Muestra el historial de todas las programaciones con estado APROBADO.
+     * Permite filtrar por año y buscar por texto.
+     */
+    public function indexAprobadas(Request $request)
+    {
+        // 1. Iniciar consulta base: Solo APROBADOS, cargando relaciones
+        $query = DshProgramacionAnual::with(['ptar.titular', 'ptar.gestor'])
+            ->where('estado', 'APROBADO');
+
+        // 2. Filtro por Año (Select)
+        if ($request->filled('anio')) {
+            $query->where('anio', $request->anio);
+        }
+
+        // 3. Búsqueda por Texto (Nombre PTAR o Código)
+        if ($request->filled('q')) {
+            $search = $request->q;
+            $query->whereHas('ptar', function($qPtar) use ($search) {
+                $qPtar->where('nombre_ptar', 'like', "%$search%")
+                      ->orWhere('codigo_dsh', 'like', "%$search%");
+            });
+        }
+
+        // 4. Obtener resultados paginados (Ordenados por fecha de aprobación descendente)
+        $programaciones = $query->orderBy('fecha_actualizacion', 'desc')
+                                ->paginate(15);
+
+        // 5. Obtener lista de años disponibles para el filtro
+        $aniosDisponibles = DshProgramacionAnual::where('estado', 'APROBADO')
+                                ->distinct()
+                                ->orderBy('anio', 'desc')
+                                ->pluck('anio');
+
+        return view('admin-dsh.revision.aprobadas', compact('programaciones', 'aniosDisponibles'));
+    }
+
 }
