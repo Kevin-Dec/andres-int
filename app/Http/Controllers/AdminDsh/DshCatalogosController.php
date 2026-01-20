@@ -124,7 +124,7 @@ class DshCatalogosController extends Controller
         
         $request->validate([
             'nombre' => 'required|string|max:150',
-            'tipo' => 'required|in:BASICO,ESPECIFICO,TRAZA,CAMPO',
+            'tipo' => 'required|in:BASICO,ESPECIFICO,TRAZA,CAMPO,BIOLOGICO,FISICO_QUIMICO,MICROBIOLOGICO',
             'id_unidad' => 'required|exists:cat_unidades_medida,id_unidad',
         ]);
 
