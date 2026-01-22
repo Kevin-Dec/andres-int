@@ -8,6 +8,7 @@ use App\Models\DshProgramacionAnual;
 use App\Services\Dsh\CumplimientoService;
 use Illuminate\Support\Facades\Auth;
 use PDF; // Asumiendo dompdf instalado
+use App\Models\Tecnicos;
 
 class DshRevisionController extends Controller
 {
@@ -35,33 +36,28 @@ class DshRevisionController extends Controller
     /**
      * Dashboard de Revisión (Mesa de Control)
      */
-     public function show($id)
-    {
-        // 1. Cargar la programación con todas las relaciones necesarias
-        // para la vista y para el servicio de análisis.
-        $programacion = DshProgramacionAnual::with([
-            // Datos del Titular y Gestor
-            'ptar.titular',
-            'ptar.gestor',
-            
-            // CORRECCIÓN AQUÍ: Usamos 'distrito', no 'distritoRel'
-            // Cadena: Ptar -> Distrito -> MunicipioMTP -> Departamento
-            'ptar.distrito.municipio.departamento', 
-            
-            // Datos de Eventos para el cronograma y validación
-            'eventos.punto.matriz',       // Para saber si es Agua, Lodo o Receptor
-            'eventos.laboratorio',        // Para mostrar quién analiza
-            'eventos.detalles.parametro'  // Para verificar qué se mide
-        ])->findOrFail($id);
+    public function show($id)
+{
+    $programacion = DshProgramacionAnual::with([
+        'ptar.titular',
+        'ptar.gestor',
+        'ptar.distrito.municipio.departamento',
+        'eventos.punto.matriz',
+        'eventos.laboratorio',
+        'eventos.detalles.parametro',
+        'eventos.tecnico.usuarios' // <--- AGREGAR ESTO: Para ver quién está asignado ya
+    ])->findOrFail($id);
 
-        // 2. Ejecutar el "Asistente de Cumplimiento" (Servicio)
-        // Esto genera las alertas rojas/amarillas si faltan muestreos
-        $diagnostico = $this->cumplimientoService->analizarCumplimiento($programacion);
+    // Diagnóstico
+    $diagnostico = $this->cumplimientoService->analizarCumplimiento($programacion);
 
-        // 3. Retornar la vista de revisión
-        return view('admin-dsh.revision.show', compact('programacion', 'diagnostico'));
-    }
+    // --- NUEVO: OBTENER LISTA DE TÉCNICOS ACTIVOS ---
+    // Asumimos que TECN_ACTIVO = 1 significa activo
+    $tecnicos = Tecnicos::with('usuarios')->where('TECN_ACTIVO', 1)->get(); 
 
+    // Pasamos $tecnicos a la vista
+    return view('admin-dsh.revision.show', compact('programacion', 'diagnostico', 'tecnicos'));
+}
     /**
      * Acción de Dictaminar (Guardar decisión)
      */

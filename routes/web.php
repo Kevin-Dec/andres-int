@@ -61,6 +61,7 @@ use App\Http\Controllers\CategorizacionController;
 use App\Http\Controllers\AdminDsh;
 use App\Http\Controllers\AdminDsh\DshPtarController;
 use App\Http\Controllers\AdminDsh\DshSimuladorController;
+use App\Http\Controllers\AdminDsh\DshAsignacionController; 
 /*
 |--------------------------------------------------------------------------
 | Web Routes
@@ -107,6 +108,26 @@ Route::group(['prefix' => 'admin-dsh', 'middleware' => ['auth', 'admin-dsh', 'do
     Route::get('/programaciones-aprobadas', 'indexAprobadas')
         ->name('admin.dsh.revision.aprobadas');
     });
+
+    // --- ASIGNACIÓN DE TÉCNICOS Y AGENDA GOOGLE ---
+    
+    // 1. Acción Individual (Modal)
+    Route::post('/eventos/asignar-tecnico', [DshAsignacionController::class, 'asignarTecnico'])
+        ->name('admin.dsh.eventos.asignar');
+
+    // 2. Vista de Logística (Pantalla principal)
+    Route::get('/eventos/gestion-logistica/{id}', [DshAsignacionController::class, 'indexLogistica'])
+        ->name('admin.dsh.asignacion.index');
+
+    // 3. ACCIÓN MASIVA (Botón Sincronizador Maestro)
+    Route::post('/eventos/sincronizar-todo', [DshAsignacionController::class, 'sincronizarTodo'])
+        ->name('admin.dsh.eventos.sincronizar_todo');
+
+    Route::get('/agenda-general', [App\Http\Controllers\AdminDsh\DshDashboardController::class, 'indexCalendario'])
+    ->name('admin.dsh.calendario.index');
+
+    Route::get('/api/agenda-json', [App\Http\Controllers\AdminDsh\DshDashboardController::class, 'getEventosJson'])
+    ->name('admin.dsh.calendario.json');
 
     
 
