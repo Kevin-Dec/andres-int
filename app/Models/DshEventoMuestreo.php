@@ -14,11 +14,15 @@ class DshEventoMuestreo extends Model
         'id_programacion',
         'id_tipo_punto',
         'id_laboratorio',
-        'otro_laboratorio',        // Nuevo campo
-        'fecha_hora_programada',   // Nombre corregido según tu SQL
-        'tipo_muestra',            // ENUM: SIMPLE, COMPUESTO, etc.
+        'otro_laboratorio',
+        'fecha_hora_programada',
+        'tipo_muestra',
         'es_voluntario',
-        'justificacion'
+        'justificacion',
+        // --- CAMPOS NUEVOS PARA AGENDA ---
+        'id_tecnico_asignado',
+        'google_event_id',
+        'estado_asignacion'
     ];
 
     protected $casts = [
@@ -47,5 +51,12 @@ class DshEventoMuestreo extends Model
     public function detalles()
     {
         return $this->hasMany(DshEventoDetalle::class, 'id_evento', 'id_evento');
+    }
+
+    // --- NUEVA RELACIÓN ---
+    public function tecnico()
+    {
+        // Apuntamos al modelo "Tecnicos" (con S al final, como lo tienes definido)
+        return $this->belongsTo(Tecnicos::class, 'id_tecnico_asignado', 'TECN_ID');
     }
 }

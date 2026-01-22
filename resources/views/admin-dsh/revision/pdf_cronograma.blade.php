@@ -249,7 +249,7 @@
                     </td>
                     <td>
                         {{ $ev->punto->nombre }}
-                        @if($ev->punto->matriz->codigo == 'RECEPTOR') <br><span style="color:green; font-size:8px;">(Cuerpo Receptor)</span> @endif
+                        @if($ev->punto->matriz->codigo == 'RECEPTOR') <br><span style="color:green; font-size:8px;">(Medio Receptor)</span> @endif
                     </td>
                     <td class="text-center">
                         {{ $ev->tipo_muestra }}

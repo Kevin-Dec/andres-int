@@ -9,6 +9,7 @@
         "barryvdh/laravel-dompdf": "^1.0",
         "fideloper/proxy": "^4.4",
         "fruitcake/laravel-cors": "^2.0",
+        "google/apiclient": "^2.0",
         "google/cloud-storage": "^1.41",
         "guzzlehttp/guzzle": "^7.8",
         "laravel/fortify": "^1.7",
@@ -20,8 +21,8 @@
         "nesbot/carbon": "^2.49",
         "setasign/fpdf": "^1.8",
         "setasign/fpdi": "^2.6",
-        "tecnickcom/tcpdf": "^6.7",
-        "google/apiclient": "^2.0"
+        "spatie/laravel-google-calendar": "^3.8",
+        "tecnickcom/tcpdf": "^6.7"
     },
     "require-dev": {
         "barryvdh/laravel-debugbar": "^3.6",

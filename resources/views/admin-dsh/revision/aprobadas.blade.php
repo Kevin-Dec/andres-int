@@ -1,4 +1,3 @@
-
 @extends('layouts.template')
 
 @section('pretittle', 'Módulo DSH')
@@ -7,6 +6,27 @@
 @section('content')
 <div class="container-xl">
     
+    {{-- ALERTAS DE SISTEMA (Para mostrar el resultado de la sincronización) --}}
+    @if(session('success'))
+        <div class="alert alert-success alert-dismissible" role="alert">
+            <div class="d-flex">
+                <div><i class="fas fa-check-circle me-2"></i></div>
+                <div>{{ session('success') }}</div>
+            </div>
+            <a class="btn-close" data-bs-dismiss="alert" aria-label="close"></a>
+        </div>
+    @endif
+
+    @if(session('error'))
+        <div class="alert alert-danger alert-dismissible" role="alert">
+            <div class="d-flex">
+                <div><i class="fas fa-exclamation-triangle me-2"></i></div>
+                <div>{{ session('error') }}</div>
+            </div>
+            <a class="btn-close" data-bs-dismiss="alert" aria-label="close"></a>
+        </div>
+    @endif
+
     {{-- FILTROS Y BÚSQUEDA --}}
     <div class="card mb-3">
         <div class="card-body">
@@ -51,12 +71,29 @@
 
     {{-- TABLA DE RESULTADOS --}}
     <div class="card">
-        <div class="card-header">
+          <div class="card-header d-flex justify-content-between align-items-center">
             <h3 class="card-title">Listado de Cronogramas Oficiales</h3>
-            <div class="card-actions">
-                <span class="badge bg-success text-white">
-                    {{ $programaciones->total() }} registros encontrados
+            
+            <div class="d-flex align-items-center gap-2"> {{-- Cambié gap-3 a gap-2 --}}
+                
+                {{-- 1. BADGE --}}
+                <span class="badge bg-success text-white me-2">
+                    {{ $programaciones->total() }} registros
                 </span>
+
+                {{-- 2. BOTÓN VER CALENDARIO (NUEVO) --}}
+                <a href="{{ route('admin.dsh.calendario.index') }}" class="btn btn-outline-primary shadow-sm">
+                    <i class="fas fa-calendar-alt me-2"></i> Ver Agenda
+                </a>
+
+                {{-- 3. BOTÓN SINCRONIZACIÓN MASIVA (MODIFICADO) --}}
+                <form action="{{ route('admin.dsh.eventos.sincronizar_todo') }}" method="POST" id="form-sincronizacion">
+                    @csrf
+                    {{-- Nota: type="button" para que no envíe el form automáticamente --}}
+                    <button type="button" class="btn btn-primary shadow-sm" onclick="confirmarSincronizacion()">
+                        <i class="fab fa-google me-2"></i> Sincronizar Todo
+                    </button>
+                </form>
             </div>
         </div>
         
@@ -125,6 +162,12 @@
                                        data-bs-toggle="tooltip" title="Ver Detalle">
                                         <i class="fas fa-eye"></i>
                                     </a>
+                                    
+                                    <a href="{{ route('admin.dsh.asignacion.index', $prog->id_programacion) }}" 
+                                       class="btn btn-ghost-success btn-sm" 
+                                       data-bs-toggle="tooltip" title="Gestionar Logística">
+                                        <i class="fas fa-cogs"></i> 
+                                    </a>
 
                                     {{-- Descargar PDF --}}
                                     <a href="{{ route('admin.dsh.revision.pdf', $prog->id_programacion) }}" 
@@ -161,4 +204,41 @@
         </div>
     </div>
 </div>
+
+
+<script>
+    function confirmarSincronizacion() {
+        Swal.fire({
+            title: '¿Estás seguro?',
+            text: "Se generarán los eventos en Google Calendar para todas las programaciones aprobadas pendientes. (No se enviarán correos electrónicos).",
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#206bc4', // Azul Tabler
+            cancelButtonColor: '#d63939', // Rojo Tabler
+            confirmButtonText: '<i class="fab fa-google"></i> Sí, Sincronizar',
+            cancelButtonText: 'Cancelar',
+            reverseButtons: true,
+            backdrop: `
+                rgba(0,0,123,0.4)
+                left top
+                no-repeat
+            `
+        }).then((result) => {
+            if (result.isConfirmed) {
+                // Mostrar un estado de "Cargando..." mientras el servidor trabaja
+                Swal.fire({
+                    title: 'Procesando...',
+                    text: 'Conectando con Google Calendar, por favor espere.',
+                    allowOutsideClick: false,
+                    didOpen: () => {
+                        Swal.showLoading()
+                    }
+                });
+
+                // Enviar el formulario programáticamente
+                document.getElementById('form-sincronizacion').submit();
+            }
+        })
+    }
+</script>
 @endsection
