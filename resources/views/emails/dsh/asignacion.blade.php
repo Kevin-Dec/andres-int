@@ -15,7 +15,7 @@
     <div class="container">
         <div class="header">
             <h2>Ministerio de Medio Ambiente</h2>
-            <h3>Dirección de Seguridad Hídrica</h3>
+            <h3>Dirección General de Seguridad Hídrica</h3>
         </div>
         <div class="content">
             <p>Estimado(a) <strong>{{ $datos['tecnico'] }}</strong>,</p>

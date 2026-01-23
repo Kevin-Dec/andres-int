@@ -334,7 +334,7 @@
     <div class="section-title">IV. DESCARGA Y MONITOREO</div>
     <table class="data-table">
         <tr>
-            <td class="label">Cuerpo Receptor:</td>
+            <td class="label">Medio Receptor:</td>
             <td class="value">{{ $ptar->detalle->nombre_medio_receptor ?? 'No identificado' }}</td>
             <td class="label">Tipo Descarga:</td>
             <td class="value">{{ $ptar->detalle->tipo_descarga ?? '-' }}</td>
