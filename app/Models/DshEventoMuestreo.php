@@ -19,7 +19,7 @@ class DshEventoMuestreo extends Model
         'tipo_muestra',
         'es_voluntario',
         'justificacion',
-        // --- CAMPOS NUEVOS PARA AGENDA...---
+        // --- CAMPOS NUEVOS PARA AGENDA....--
         'id_tecnico_asignado',
         'google_event_id',
         'estado_asignacion'
