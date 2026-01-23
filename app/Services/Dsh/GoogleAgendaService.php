@@ -126,7 +126,17 @@ class GoogleAgendaService
             $googleEvent->startDateTime = $inicio;
             $googleEvent->endDateTime = $fin;
             
-            // NO USAR ATTENDEES (Evita error 403)
+            // Si tenemos un email válido del técnico, lo agregamos como asistente.
+            // Esto hará que Google le envíe la invitación y agende el evento en su calendario.
+           /*  if ($emailTecnico && filter_var($emailTecnico, FILTER_VALIDATE_EMAIL)) {
+                $googleEvent->attendees = [
+                    [
+                        'email' => $emailTecnico,
+                        'responseStatus' => 'needsAction' // Indica que el técnico debe confirmar
+                    ]
+                ];
+            } */
+            
             $savedEvent = $googleEvent->save(); 
 
             // ---------------------------------------------------------

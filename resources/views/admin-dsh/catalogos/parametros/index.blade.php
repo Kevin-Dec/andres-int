@@ -276,7 +276,7 @@
                                             <option value="ENTRADA">ENTRADA (Afluente)</option>
                                             <option value="SALIDA">SALIDA (Efluente)</option>
                                             <option value="LODO">LODOS</option>
-                                            <option value="RECEPTOR">CUERPO RECEPTOR</option>
+                                            <option value="RECEPTOR">MEDIO RECEPTOR</option>
                                         </select>
                                     </div>
                                     <div class="col-md-3">
@@ -334,7 +334,7 @@
                                         <select id="sec-aplicacion" class="form-select form-select-sm">
                                             <option value="AGUA">AGUA RESIDUAL</option>
                                             <option value="LODO">LODOS</option>
-                                            <option value="RECEPTOR">CUERPO RECEPTOR</option>
+                                            <option value="RECEPTOR">MEDIO RECEPTOR</option>
                                         </select>
                                     </div>
                                     <div class="col-md-2">

@@ -230,8 +230,11 @@ public function index() {
         return Proyecto::join('actividad','actividad.ACTI_ID','proyecto.ACTI_ID')->leftjoin('estado_general','actividad.ESTG_ID','estado_general.ESTG_ID')
         ->join('titular','titular.TITU_ID', 'proyecto.TITU_ID')->join('categorizacion','categorizacion.CATE_ID','proyecto.CATE_ID')
         ->join('evaluacion','evaluacion.PROY_ID','proyecto.PROY_ID')
-        ->leftJoin('tecnico_proyecto','tecnico_proyecto.EVAL_ID','evaluacion.EVAL_ID')->where('TECP_ID')
-        ->where('PROY_ACTIVO', 1)->where('EVAL_ACTIVO', 1)->orderBy('PROY_ANIOIDENTIFICADOR')
+        ->leftJoin('tecnico_proyecto','tecnico_proyecto.EVAL_ID','evaluacion.EVAL_ID')
+        ->where('TECP_ID')
+        #->where('PROY_ACTIVO', 1)
+        ->where('EVAL_ACTIVO', 1)
+        ->orderBy('PROY_ANIOIDENTIFICADOR')
         ->where(function($query){
             $query->where('PREANALISIS', 0);
             $query->orwhere('PREANALISIS');
@@ -245,7 +248,11 @@ public function index() {
         ->join('titular','titular.TITU_ID', 'proyecto.TITU_ID')->join('categorizacion','categorizacion.CATE_ID','proyecto.CATE_ID')
         ->join('evaluacion','evaluacion.PROY_ID','proyecto.PROY_ID')
         ->leftJoin('tecnico_proyecto','tecnico_proyecto.EVAL_ID','evaluacion.EVAL_ID')
-        ->where('PROY_ACTIVO', 1)->where('EVAL_ACTIVO', 1)->orderBy('PROY_ANIOIDENTIFICADOR')->where('proyecto.PROY_ITEM_VUC','!=',NULL)->where('CATEGORIZACION', 0)
+        #->where('PROY_ACTIVO', 1)
+        ->where('EVAL_ACTIVO', 1)
+        ->orderBy('PROY_ANIOIDENTIFICADOR')
+        ->where('proyecto.PROY_ITEM_VUC','!=',NULL)
+        ->where('CATEGORIZACION', 0)
         ->where(function($query){
             $query->where('PREANALISIS', 0);
             $query->orwhere('PREANALISIS');
@@ -268,13 +275,13 @@ private function GetProyectsByRol($GrupoEvaluador = 0) {
     // --- FILTRO AVANZADO: PENDIENTES DE ASIGNACIÓN ---
     if(Session::get('filtroPendienteAsignacion')){
         
-        $Info->where('proyecto.ACTI_ID', 48);
+        //$Info->where('proyecto.ACTI_ID', 48);
 
         $Info->whereExists(function($query) {
             $query->select(DB::raw(1))
                   ->from('evaluacion')
                   ->whereColumn('evaluacion.PROY_ID', 'proyecto.PROY_ID')
-                  ->where('evaluacion.EVAL_ACTIVO', 1)
+                  #->where('evaluacion.EVAL_ACTIVO', 1)
                   ->where('evaluacion.ACTI_ID', 48);
         });
 
@@ -333,7 +340,8 @@ private function GetProyectsByRol($GrupoEvaluador = 0) {
             break;
     }
 
-    return $Info->where('PROY_ACTIVO', 1)
+    //return $Info->where('PROY_ACTIVO', 1)
+    return $Info   
         ->orderBy('PROY_ANIOIDENTIFICADOR', 'desc')
         ->orderBy('PROY_FCREACION', 'desc')
         ->select(
@@ -449,15 +457,28 @@ private function GetProyectsByRol($GrupoEvaluador = 0) {
             $data_req = $data_req->where('proyecto.CATE_ID', $categoria);
         }
 
-        if($palabra){
-            $data_req = $data_req->where(function($consulta) use ($query){
-                $consulta->where('PROY_NOMBRE', 'LIKE','%'.$query.'%');
-                $consulta->orwhere('TITU_NOMBRE', 'LIKE','%'.$query.'%');
-                $consulta->orwhere('TRAMITE_DTC', 'LIKE','%'.$query.'%');
+         if($palabra){
+        // Limpiamos espacios
+        $query = trim($palabra);
+
+        // ABRIMOS UN PARÉNTESIS GLOBAL (where function)
+        // Esto asegura que se cumpla: (Filtros de Rol/Estado) Y (Cualquiera de las condiciones de búsqueda)
+        $data_req = $data_req->where(function($busquedaGeneral) use ($query){
+            
+            // GRUPO 1: Búsqueda en columnas de texto
+            $busquedaGeneral->where(function($texto) use ($query){
+                $texto->where('proyecto.PROY_NOMBRE', 'LIKE', '%'.$query.'%')
+                      ->orWhere('titular.TITU_NOMBRE', 'LIKE', '%'.$query.'%')
+                      ->orWhere('proyecto.TRAMITE_DTC', 'LIKE', '%'.$query.'%');
             })
-            ->orwhere(DB::raw('concat(concat(PROY_INICIALIDENTIFICADOR, PROY_IDENTIFICADOR, "-",if(ISNULL(PROY_ANIOIDENTIFICADOR), "0", PROY_ANIOIDENTIFICADOR)))'),
-            'like', '%'.$query.'%');
-        }
+            // GRUPO 2: Búsqueda por Identificador (Concatenado)
+            // Usamos orWhere aquí para unirlo al GRUPO 1 dentro del paréntesis global
+            ->orWhere(DB::raw('concat(concat(proyecto.PROY_INICIALIDENTIFICADOR, proyecto.PROY_IDENTIFICADOR, "-", if(ISNULL(proyecto.PROY_ANIOIDENTIFICADOR), "0", proyecto.PROY_ANIOIDENTIFICADOR)))'), 'like', '%'.$query.'%');
+        });
+    }
+
+
+        
         $data_req = $data_req->paginate(15)->withPath(route('proyectos.buscador', [$estado, $actividad, $fecha, $categoria, $palabra]));
 
         return view('main.proyectos.data', compact('data_req'));
@@ -1690,8 +1711,8 @@ public function filtrarPendientesAsignacion(Request $request){
 
 private function countPendientesAsignacion() {
     // Iniciamos la consulta base
-    $query = Proyecto::where('PROY_ACTIVO', 1)
-        ->where('ACTI_ID', 48);
+    $query = Proyecto::where('ACTI_ID', 48);
+        //->where('ACTI_ID', 48);
 
     // 1. Verificar que la Evaluación Activa también sea 48
     $query->whereExists(function($q) {
