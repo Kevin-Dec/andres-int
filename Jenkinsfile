@@ -58,7 +58,7 @@ pipeline {
             steps {
                 sh 'sudo php artisan optimize:clear'
                 //sh 'sudo php artisan key:generate'
-                sh 'sudo php artisan migrate'
+                //sh 'sudo php artisan migrate'
             }
         }
 
