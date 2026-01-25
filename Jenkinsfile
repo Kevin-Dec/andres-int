@@ -44,7 +44,7 @@ pipeline {
                         }
 
                     }else if (env.BRANCH_NAME == 'main') {
-                        withCredentials([file(credentialsId: '.env', variable: 'endSecretFileSeaInt')]) {
+                        withCredentials([file(credentialsId: 'env-seaint-prod', variable: 'endSecretFileSeaInt')]) {
                             sh 'sudo cp $endSecretFileSeaInt .env'
                             sh 'sudo chmod g+r .env'
                             sh 'sudo chmod o+r .env'
