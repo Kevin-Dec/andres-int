@@ -12,7 +12,7 @@ class NotificacionInspeccionDsh extends Mailable
 
     public $datos;
 
-    // Recibimos los datos de la inspección
+    // Recibimos los datos de la inspección.
     public function __construct($datos)
     {
         $this->datos = $datos;
