@@ -53,7 +53,7 @@ class DshEventoMuestreo extends Model
         return $this->hasMany(DshEventoDetalle::class, 'id_evento', 'id_evento');
     }
 
-    // --- NUEVA RELACIÓN ---
+    // --- NUEVA RELACIÓN. ---
     public function tecnico()
     {
         // Apuntamos al modelo "Tecnicos" (con S al final, como lo tienes definido)
