@@ -19,7 +19,7 @@ class DshEventoMuestreo extends Model
         'tipo_muestra',
         'es_voluntario',
         'justificacion',
-        // --- CAMPOS NUEVOS PARA AGENDA.....-
+        // --- CAMPOS NUEVOS PARA AGENDA......-
         'id_tecnico_asignado',
         'google_event_id',
         'estado_asignacion'
@@ -53,7 +53,7 @@ class DshEventoMuestreo extends Model
         return $this->hasMany(DshEventoDetalle::class, 'id_evento', 'id_evento');
     }
 
-    // --- NUEVA RELACIÓN ---
+    // --- NUEVA RELACIÓN. ---
     public function tecnico()
     {
         // Apuntamos al modelo "Tecnicos" (con S al final, como lo tienes definido)
