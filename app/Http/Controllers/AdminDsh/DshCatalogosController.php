@@ -145,7 +145,7 @@ class DshCatalogosController extends Controller
         // 1. Validar que los datos sean correctos
         $request->validate([
             'id_parametro' => 'required|exists:cat_parametros,id_parametro',
-            'punto_monitoreo' => 'required|in:ENTRADA,SALIDA,LODO,RIO',
+            'punto_monitoreo' => 'required|in:ENTRADA,SALIDA,LODO,RECEPTOR',
             'aplicacion_ptar' => 'required|in:AMBAS,ORDINARIA,ESPECIAL',
             'es_obligatorio' => 'required|boolean',
         ]);
