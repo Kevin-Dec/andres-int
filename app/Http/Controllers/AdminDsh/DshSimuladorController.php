@@ -18,68 +18,89 @@ class DshSimuladorController extends Controller
     }
 
     
-
-
-
-
-      public function calcular(Request $request)
+ public function calcular(Request $request)
     {
-        // 1. OBTENER INPUTS DEL FORMULARIO
+        // 1. OBTENER INPUTS
         $tipoPtar = $request->tipo_ptar; 
         $sectoresSeleccionados = $request->sectores ?? []; 
         $destinos = $request->destinos ?? []; 
         $tiposReusoSeleccionados = $request->tipos_reuso ?? []; 
 
-        // 2. INICIALIZAR LA ESTRUCTURA DE AGRUPACIÓN
-        // Cada punto de monitoreo tendrá sus propias sub-categorías.
+        // 2. INICIALIZAR ESTRUCTURA
         $grupos = [
-            'ENTRADA' => ['Obligatorios' => collect(), 'Opcionales' => collect()],
-            'SALIDA' => ['Básicos Generales' => collect(), 'Por sector' => collect(), 'Reúso de Agua' => collect()],
-            'RECEPTOR' => ['Aguas Arriba' => collect(), 'Aguas Abajo' => collect()],
-            'LODO' => ['Físico-Químicos' => collect(), 'Microbiológicos' => collect()],
+            'ENTRADA' => [
+                'Obligatorios' => collect(), 
+                'Opcionales' => collect()
+            ],
+            'SALIDA' => [
+                'Básicos Generales' => collect(), 
+                'Por sector' => collect(), 
+                'Reúso de Agua' => collect(),
+                'Sugeridos' => collect()
+            ],
+            'LODO' => [
+                'Físico-Químicos' => collect(), 
+                'Microbiológicos' => collect(),
+                'Por sector' => collect(),
+                'Biosólidos (Reúso)' => collect(),
+                'Sugeridos' => collect()
+            ],
+            'RECEPTOR' => [
+                'Aguas Arriba' => collect(), 
+                'Aguas Abajo' => collect(),
+                'Sugeridos' => collect()
+            ],
         ];
 
-        // 3. PROCESAR TODAS LAS REGLAS DE LA BASE DE DATOS
-        
-        // --- A. REGLAS BASE (Configuración de Muestreo) ---
+        // 3. PROCESAR REGLAS BASE
         $configuraciones = \App\Models\CatConfiguracionMuestreo::with('parametro.unidad')->get();
+        
         foreach($configuraciones as $cfg) {
-            // Si el parámetro no existe o no aplica al tipo de PTAR, lo ignoramos.
             if (!$cfg->parametro || !$this->aplicaATipoPtar($cfg->aplicacion_ptar, $tipoPtar)) continue;
             
-            // Lógica para ENTRADA
             if ($cfg->punto_monitoreo == 'ENTRADA') {
                 $subgrupo = $cfg->es_obligatorio ? 'Obligatorios' : 'Opcionales';
                 $this->agregarEnSubgrupo($grupos['ENTRADA'][$subgrupo], $cfg->parametro, 'Normativa Base');
             }
-            // Lógica para SALIDA (solo obligatorios de la base)
-            elseif ($cfg->punto_monitoreo == 'SALIDA' && $cfg->es_obligatorio) {
-                $this->agregarEnSubgrupo($grupos['SALIDA']['Básicos Generales'], $cfg->parametro, 'Normativa Base');
+            elseif ($cfg->punto_monitoreo == 'SALIDA') {
+                if ($cfg->es_obligatorio) {
+                    $this->agregarEnSubgrupo($grupos['SALIDA']['Básicos Generales'], $cfg->parametro, 'Normativa Base');
+                } else {
+                    $this->agregarEnSubgrupo($grupos['SALIDA']['Sugeridos'], $cfg->parametro, 'Normativa Base (Sugerido)');
+                }
             }
-            // Lógica para MEDIO RECEPTOR (CONDICIONAL)
-            // Solo se ejecuta si el usuario marcó la casilla "Medio Receptor"
-            elseif ($cfg->punto_monitoreo == 'RECEPTOR' && $cfg->es_obligatorio && in_array('RECEPTOR', $destinos)) {
-                $this->agregarEnSubgrupo($grupos['RECEPTOR']['Aguas Arriba'], $cfg->parametro, 'Normativa Base');
-                $this->agregarEnSubgrupo($grupos['RECEPTOR']['Aguas Abajo'], $cfg->parametro, 'Normativa Base');
+            elseif ($cfg->punto_monitoreo == 'LODO') {
+                if ($cfg->es_obligatorio) {
+                    $subgrupoLodo = $cfg->parametro->tipo == 'MICROBIOLOGICO' ? 'Microbiológicos' : 'Físico-Químicos';
+                    $this->agregarEnSubgrupo($grupos['LODO'][$subgrupoLodo], $cfg->parametro, 'Normativa Base');
+                } else {
+                    $this->agregarEnSubgrupo($grupos['LODO']['Sugeridos'], $cfg->parametro, 'Normativa Base (Sugerido)');
+                }
             }
-            // Lógica para LODOS
-             elseif ($cfg->punto_monitoreo == 'LODO' && $cfg->es_obligatorio) {
-                $subgrupoLodo = $cfg->parametro->tipo == 'MICROBIOLOGICO' ? 'Microbiológicos' : 'Físico-Químicos';
-                $this->agregarEnSubgrupo($grupos['LODO'][$subgrupoLodo], $cfg->parametro, 'Normativa Base');
+            elseif ($cfg->punto_monitoreo == 'RECEPTOR' && in_array('RECEPTOR', $destinos)) {
+                if ($cfg->es_obligatorio) {
+                    $this->agregarEnSubgrupo($grupos['RECEPTOR']['Aguas Arriba'], $cfg->parametro, 'Normativa Base');
+                    $this->agregarEnSubgrupo($grupos['RECEPTOR']['Aguas Abajo'], $cfg->parametro, 'Normativa Base');
+                } else {
+                    $this->agregarEnSubgrupo($grupos['RECEPTOR']['Sugeridos'], $cfg->parametro, 'Normativa Base (Sugerido)');
+                }
             }
         }
 
-        // --- B. REGLAS SECTORIALES (Solo para PTAR Especial) ---
+        // --- B. SECTORES ---
         if ($tipoPtar === 'ESPECIAL' && count($sectoresSeleccionados) > 0) {
             $reglasSector = \App\Models\CatReglaSectorial::whereIn('id_sector', $sectoresSeleccionados)->with('parametro.unidad')->get();
             foreach($reglasSector as $rs) {
                 if (!$rs->parametro) continue;
 
-                // Parámetros de sector para efluente
                 if ($rs->aplicacion === 'AGUA') {
                     $this->agregarEnSubgrupo($grupos['SALIDA']['Por sector'], $rs->parametro, 'Sector Industrial');
+                    $this->quitarDeSugeridos($grupos['SALIDA'], $rs->parametro->id_parametro);
                 }
-                // Parámetros de sector para río (CONDICIONAL)
+                elseif ($rs->aplicacion === 'LODO') {
+                    $this->agregarEnSubgrupo($grupos['LODO']['Por sector'], $rs->parametro, 'Sector Industrial');
+                    $this->quitarDeSugeridos($grupos['LODO'], $rs->parametro->id_parametro);
+                }
                 elseif ($rs->aplicacion === 'RECEPTOR' && in_array('RECEPTOR', $destinos)) {
                     $this->agregarEnSubgrupo($grupos['RECEPTOR']['Aguas Arriba'], $rs->parametro, 'Sector Industrial');
                     $this->agregarEnSubgrupo($grupos['RECEPTOR']['Aguas Abajo'], $rs->parametro, 'Sector Industrial');
@@ -87,25 +108,63 @@ class DshSimuladorController extends Controller
             }
         }
 
-        // --- C. REGLAS DE REÚSO (Solo si se seleccionó) ---
-        if (in_array('REUSO', $destinos) && count($tiposReusoSeleccionados) > 0) {
-            $reglasReuso = \App\Models\CatReglaReuso::whereIn('id_tipo_reuso', $tiposReusoSeleccionados)->with('parametro.unidad')->get();
+        // --- C. REÚSO (Lógica Revisada) ---
+        $aplicaReusoAgua = in_array('REUSO', $destinos);
+        $aplicaReusoLodo = in_array('REUSO_LODO', $destinos);
+
+        // Solo procesamos si hay checkboxes de tipos seleccionados
+        if (count($tiposReusoSeleccionados) > 0) {
+            
+            // Usamos JOIN para asegurar que traemos el campo 'aplicacion'
+            $reglasReuso = \App\Models\CatReglaReuso::join('cat_tipos_reuso', 'cat_reglas_reuso.id_tipo_reuso', '=', 'cat_tipos_reuso.id_tipo_reuso')
+                            ->whereIn('cat_reglas_reuso.id_tipo_reuso', $tiposReusoSeleccionados)
+                            ->with('parametro.unidad')
+                            ->select('cat_reglas_reuso.*', 'cat_tipos_reuso.aplicacion as tipo_matriz')
+                            ->get();
+            
             foreach($reglasReuso as $rr) {
                 if (!$rr->parametro) continue;
-                $this->agregarEnSubgrupo($grupos['SALIDA']['Reúso de Agua'], $rr->parametro, 'Normativa Reúso');
+                
+                // Normalizamos a mayúsculas por si acaso
+                $matriz = strtoupper($rr->tipo_matriz);
+
+                if ($matriz === 'LODO') {
+                    // Si es regla de lodo, y el usuario activó "Reúso de Lodos"
+                    if ($aplicaReusoLodo) {
+                        $this->agregarEnSubgrupo($grupos['LODO']['Biosólidos (Reúso)'], $rr->parametro, 'Normativa Reúso (Lodos)');
+                        $this->quitarDeSugeridos($grupos['LODO'], $rr->parametro->id_parametro);
+                    }
+                } 
+                elseif ($matriz === 'AGUA') { 
+                    // Si es regla de agua, y el usuario activó "Reúso de Agua"
+                    if ($aplicaReusoAgua) {
+                        $this->agregarEnSubgrupo($grupos['SALIDA']['Reúso de Agua'], $rr->parametro, 'Normativa Reúso (Agua)');
+                        $this->quitarDeSugeridos($grupos['SALIDA'], $rr->parametro->id_parametro);
+                    }
+                }
             }
         }
 
-        // 4. ORDENAR CADA SUB-COLECCIÓN ALFABÉTICAMENTE
+        // 4. ORDENAR POR ID
         foreach ($grupos as &$subgrupos) { 
             foreach ($subgrupos as &$coleccion) {
-                $coleccion = $coleccion->sortBy('nombre');
+                $coleccion = $coleccion->sortBy('id_parametro');
             }
         }
         
-        // 5. DEVOLVER LA VISTA CON LOS DATOS AGRUPADOS
         return view('admin-dsh.simulador.tabla_resultados', compact('grupos'));
     }
+
+
+// --- HELPER NUEVO PARA LIMPIEZA ---
+// Si un parámetro se vuelve obligatorio por Sector o Reúso, lo sacamos de la lista de "Sugeridos"
+// para que no salga duplicado (una vez como obligatorio y otra como sugerido).
+private function quitarDeSugeridos(&$grupoPunto, $idParametro) {
+    if(isset($grupoPunto['Sugeridos']) && $grupoPunto['Sugeridos']->has($idParametro)) {
+        $grupoPunto['Sugeridos']->forget($idParametro);
+    }
+}
+    
 
 
 
