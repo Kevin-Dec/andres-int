@@ -61,7 +61,8 @@ use App\Http\Controllers\CategorizacionController;
 use App\Http\Controllers\AdminDsh;
 use App\Http\Controllers\AdminDsh\DshPtarController;
 use App\Http\Controllers\AdminDsh\DshSimuladorController;
-use App\Http\Controllers\AdminDsh\DshAsignacionController; 
+use App\Http\Controllers\AdminDsh\DshAsignacionController;
+use App\Http\Controllers\AdminDsh\DshCatalogosController;
 /*
 |--------------------------------------------------------------------------
 | Web Routes

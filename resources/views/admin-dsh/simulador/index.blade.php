@@ -1,4 +1,3 @@
-
 @extends('layouts.template')
 
 @section('pretittle', 'Herramientas Operativas')
@@ -48,10 +47,11 @@
                             <div class="form-text small">Mantenga presionado Ctrl para seleccionar varios.</div>
                         </div>
 
-                        {{-- 3. DESTINO FINAL --}}
+                        {{-- 3. DESTINO FINAL Y REÚSO --}}
                         <div class="mb-4">
-                            <label class="form-label fw-bold text-primary">3. Destino Final de Descargas</label>
+                            <label class="form-label fw-bold text-primary">3. Destino Final y Reúso</label>
                             <div class="mb-2">
+                                <!-- Opciones de Agua (Destino) -->
                                 <label class="form-check">
                                     <input class="form-check-input" type="checkbox" name="destinos[]" value="RECEPTOR" checked>
                                     <span class="form-check-label">Medio Receptor (Ríos/Quebradas)</span>
@@ -60,29 +60,62 @@
                                     <input class="form-check-input" type="checkbox" name="destinos[]" value="ALCANTARILLADO">
                                     <span class="form-check-label">Alcantarillado Sanitario (ANDA)</span>
                                 </label>
+                                
+                                <div class="hr-text text-muted my-2 small">Opciones de Aprovechamiento</div>
+
+                                <!-- Checkbox: Reúso de Agua -->
                                 <label class="form-check">
-                                    <input class="form-check-input" type="checkbox" name="destinos[]" value="REUSO" id="check-reuso" onchange="toggleReuso()">
-                                    <span class="form-check-label fw-bold text-green">Reúso de Agua Residual</span>
+                                    <input class="form-check-input check-reuso-trigger" type="checkbox" name="destinos[]" value="REUSO" id="check-reuso-agua">
+                                    <span class="form-check-label fw-bold text-success">Reúso de Agua Residual</span>
+                                </label>
+
+                                <!-- Checkbox: Reúso de Lodos -->
+                                <label class="form-check">
+                                    <input class="form-check-input check-reuso-trigger" type="checkbox" name="destinos[]" value="REUSO_LODO" id="check-reuso-lodo">
+                                    <span class="form-check-label fw-bold text-dark">Reúso de Lodos (Biosólidos)</span>
                                 </label>
                             </div>
 
                             {{-- SUB-PANEL: TIPOS DE REÚSO --}}
-                            <div class="card bg-green-lt mt-2" id="bloque-reuso" style="display: none;">
+                            <div class="card bg-light mt-2 border" id="bloque-reuso" style="display: none;">
                                 <div class="card-body p-2">
-                                    <label class="form-label small fw-bold text-green mb-2">
-                                        <i class="fas fa-leaf me-1"></i> Seleccione los Tipos de Reúso (RTS):
-                                    </label>
-                                    <div style="max-height: 150px; overflow-y: auto;">
-                                        @foreach($tiposReuso as $tr)
-                                        <label class="form-check mb-1">
-                                            <input class="form-check-input" type="checkbox" name="tipos_reuso[]" value="{{ $tr->id_tipo_reuso }}">
-                                            <span class="form-check-label small lh-sm">
-                                                <strong>{{ $tr->nombre }}</strong><br>
-                                                <span class="text-muted" style="font-size: 0.7rem">{{ Str::limit($tr->descripcion, 50) }}</span>
-                                            </span>
+                                    
+                                    {{-- LISTA 1: TIPOS PARA AGUA --}}
+                                    <div id="lista-reuso-agua" style="display: none;" class="mb-3">
+                                        <label class="form-label small fw-bold text-success mb-1">
+                                            <i class="fas fa-water me-1"></i> Tipos de Reúso (Agua):
                                         </label>
-                                        @endforeach
+                                        <div class="bg-white p-2 border rounded" style="max-height: 150px; overflow-y: auto;">
+                                            @foreach($tiposReuso->where('aplicacion', 'AGUA') as $tr)
+                                            <label class="form-check mb-1">
+                                                <input class="form-check-input" type="checkbox" name="tipos_reuso[]" value="{{ $tr->id_tipo_reuso }}">
+                                                <span class="form-check-label small lh-sm">
+                                                    <strong>{{ $tr->nombre }}</strong><br>
+                                                    <span class="text-muted" style="font-size: 0.7rem">{{ Str::limit($tr->descripcion, 50) }}</span>
+                                                </span>
+                                            </label>
+                                            @endforeach
+                                        </div>
                                     </div>
+
+                                    {{-- LISTA 2: TIPOS PARA LODO --}}
+                                    <div id="lista-reuso-lodo" style="display: none;">
+                                        <label class="form-label small fw-bold text-dark mb-1">
+                                            <i class="fas fa-cubes me-1"></i> Tipos de Reúso (Biosólidos):
+                                        </label>
+                                        <div class="bg-white p-2 border rounded" style="max-height: 150px; overflow-y: auto;">
+                                            @foreach($tiposReuso->where('aplicacion', 'LODO') as $tr)
+                                            <label class="form-check mb-1">
+                                                <input class="form-check-input" type="checkbox" name="tipos_reuso[]" value="{{ $tr->id_tipo_reuso }}">
+                                                <span class="form-check-label small lh-sm">
+                                                    <strong>{{ $tr->nombre }}</strong><br>
+                                                    <span class="text-muted" style="font-size: 0.7rem">{{ Str::limit($tr->descripcion, 50) }}</span>
+                                                </span>
+                                            </label>
+                                            @endforeach
+                                        </div>
+                                    </div>
+
                                 </div>
                             </div>
                         </div>
@@ -132,23 +165,44 @@
             bloque.style.display = 'block';
         } else {
             bloque.style.display = 'none';
-            // Limpiar selección al ocultar (opcional)
+            // Limpiar selección al ocultar
             var select = document.querySelector('select[name="sectores[]"]');
             select.selectedIndex = -1;
         }
     }
 
-    // 2. CONTROL DE VISIBILIDAD DE REÚSO
+    // 2. CONTROL DE VISIBILIDAD DE REÚSO (AGUA O LODOS)
     function toggleReuso() {
-        var check = document.getElementById('check-reuso');
-        var bloque = document.getElementById('bloque-reuso');
-        if(check.checked) {
-            bloque.style.display = 'block';
+        var checkAgua = document.getElementById('check-reuso-agua');
+        var checkLodo = document.getElementById('check-reuso-lodo');
+        
+        var divAgua = document.getElementById('lista-reuso-agua');
+        var divLodo = document.getElementById('lista-reuso-lodo');
+        var bloquePrincipal = document.getElementById('bloque-reuso');
+
+        // 1. Manejar lista de AGUA
+        if (checkAgua.checked) {
+            divAgua.style.display = 'block';
         } else {
-            bloque.style.display = 'none';
-            // Desmarcar checkboxes internos
-            var checks = document.querySelectorAll('input[name="tipos_reuso[]"]');
-            checks.forEach(c => c.checked = false);
+            divAgua.style.display = 'none';
+            // Limpiar checkboxes hijos de agua
+            divAgua.querySelectorAll('input[type="checkbox"]').forEach(c => c.checked = false);
+        }
+
+        // 2. Manejar lista de LODO
+        if (checkLodo.checked) {
+            divLodo.style.display = 'block';
+        } else {
+            divLodo.style.display = 'none';
+            // Limpiar checkboxes hijos de lodo
+            divLodo.querySelectorAll('input[type="checkbox"]').forEach(c => c.checked = false);
+        }
+
+        // 3. Mostrar bloque contenedor si al menos uno está activo
+        if (checkAgua.checked || checkLodo.checked) {
+            bloquePrincipal.style.display = 'block';
+        } else {
+            bloquePrincipal.style.display = 'none';
         }
     }
 
@@ -184,6 +238,12 @@
     document.addEventListener("DOMContentLoaded", function() {
         toggleSectores();
         toggleReuso();
+
+        // Asignar listeners a los checks de reúso
+        var triggers = document.querySelectorAll('.check-reuso-trigger');
+        triggers.forEach(function(el) {
+            el.addEventListener('change', toggleReuso);
+        });
     });
 </script>
 @endsection
