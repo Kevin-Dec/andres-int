@@ -4,119 +4,100 @@ namespace App\Http\Controllers\AdminDsh;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
-use App\Models\DshProgramacionAnual;
-use App\Services\Dsh\CumplimientoService;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Auth;
-use PDF; // Asumiendo dompdf instalado
+use App\Models\DshProgramacionAnual;
 use App\Models\Tecnicos;
+use PDF; 
 
 class DshRevisionController extends Controller
 {
-    protected $cumplimientoService;
-
-    public function __construct(CumplimientoService $service)
-    {
-        $this->cumplimientoService = $service;
-    }
-
-    /**
-     * Bandeja de entrada (Listado)
-     */
     public function index(Request $request)
     {
-        // Listar solo lo que NO sea borrador
-        $programaciones = DshProgramacionAnual::with(['ptar.titular'])
-            ->where('estado', '!=', 'BORRADOR')
-            ->orderBy('fecha_presentacion', 'desc')
-            ->paginate(10);
+        $query = DshProgramacionAnual::with(['ptar.titular'])
+            ->whereIn('estado', ['ENVIADO', 'OBSERVADO']);
+
+        if ($request->filled('q')) {
+            $query->whereHas('ptar', function($q) use ($request) {
+                $q->where('nombre_ptar', 'LIKE', "%{$request->q}%")
+                  ->orWhere('codigo_dsh', 'LIKE', "%{$request->q}%");
+            });
+        }
+
+        $programaciones = $query->orderBy('fecha_presentacion', 'desc')->paginate(10);
 
         return view('admin-dsh.revision.index', compact('programaciones'));
     }
 
-    /**
-     * Dashboard de Revisión (Mesa de Control)
-     */
     public function show($id)
-{
-    $programacion = DshProgramacionAnual::with([
-        'ptar.titular',
-        'ptar.gestor',
-        'ptar.distrito.municipio.departamento',
-        'eventos.punto.matriz',
-        'eventos.laboratorio',
-        'eventos.detalles.parametro',
-        'eventos.tecnico.usuarios' // <--- AGREGAR ESTO: Para ver quién está asignado ya
-    ])->findOrFail($id);
+    {
+        // CORRECCIÓN: Se eliminó 'ptar.tipo' del array with() para evitar el error.
+        // La vista usa 'id_tipo_ptar' directamente, así que no afecta visualmente.
+        $programacion = DshProgramacionAnual::with([
+            'ptar.titular',
+            'ptar.gestor',
+            'ptar.distrito.municipio.departamento', 
+            'destinos', 
+            'eventos.punto.matriz',
+            'eventos.laboratorio',
+            'eventos.detalles.parametro'
+        ])->findOrFail($id);
 
-    // Diagnóstico
-    $diagnostico = $this->cumplimientoService->analizarCumplimiento($programacion);
+        // 1. ANÁLISIS DE CUMPLIMIENTO
+        $diagnostico = $this->generarDiagnostico($programacion);
 
-    // --- NUEVO: OBTENER LISTA DE TÉCNICOS ACTIVOS ---
-    // Asumimos que TECN_ACTIVO = 1 significa activo
-    $tecnicos = Tecnicos::with('usuarios')->where('TECN_ACTIVO', 1)->get(); 
+        // 2. INCONSISTENCIAS REPORTADAS POR USUARIO
+        $inconsistencias = DB::table('dsh_programacion_inconsistencias')
+                                    ->where('id_programacion', $id)
+                                    ->get();
 
-    // Pasamos $tecnicos a la vista
-    return view('admin-dsh.revision.show', compact('programacion', 'diagnostico', 'tecnicos'));
-}
-    /**
-     * Acción de Dictaminar (Guardar decisión)
-     */
+        // 3. TÉCNICOS DISPONIBLES
+        $tecnicos = Tecnicos::where('TECN_ACTIVO', 1)->get(); 
+
+        return view('admin-dsh.revision.show', compact('programacion', 'diagnostico', 'inconsistencias', 'tecnicos'));
+    }
+
     public function updateEstado(Request $request, $id)
     {
         $programacion = DshProgramacionAnual::findOrFail($id);
 
-        // Validaciones
         $request->validate([
             'accion' => 'required|in:APROBAR,OBSERVAR',
-            'observaciones' => 'required|string|min:10|max:1000' // Siempre obligatorio
-        ], [
-            'observaciones.required' => 'Es obligatorio ingresar las observaciones técnicas para justificar el dictamen.'
+            'observaciones' => 'required|string|min:10|max:2000'
         ]);
 
-        // Lógica de Estado
         $nuevoEstado = ($request->accion === 'APROBAR') ? 'APROBADO' : 'OBSERVADO';
 
-        // Actualizar BD
+        // 1. Actualizar Programación
         $programacion->update([
             'estado' => $nuevoEstado,
             'observaciones_tecnicas' => $request->observaciones,
             'id_revisor' => Auth::id(),
-            // fecha_actualizacion se pone sola por MySQL timestamp
+            'fecha_actualizacion' => now()
         ]);
 
-        // TODO: Aquí iría la lógica de enviar correo al usuario (Mail::to...)
+        // 2. Guardar en Historial (Bitácora)
+        DB::table('dsh_historial_revisiones')->insert([
+            'id_programacion' => $id,
+            'id_usuario'      => Auth::id(),
+            'accion'          => $nuevoEstado, 
+            'observacion_texto' => $request->observaciones,
+            // Calculamos el número de revisión manualmente
+            'numero_revision' => DB::table('dsh_historial_revisiones')->where('id_programacion', $id)->count() + 1,
+            'created_at'      => now()
+        ]);
 
-        $mensaje = ($nuevoEstado == 'APROBADO') 
-            ? 'La programación ha sido aprobada oficialmente.' 
-            : 'La programación ha sido devuelta al usuario con observaciones.';
+        $tipoMsg = ($nuevoEstado == 'APROBADO') ? 'success' : 'warning';
+        $textoMsg = ($nuevoEstado == 'APROBADO') ? 'Programación Aprobada Exitosamente.' : 'Programación Observada y devuelta al usuario.';
 
-        return redirect()->route('admin.dsh.programacion.index')
-            ->with('success', $mensaje);
+        return redirect()->route('admin.dsh.revision.index')->with($tipoMsg, $textoMsg);
     }
 
-    /**
-     * Método auxiliar para imprimir el PDF dentro del iframe
-     * (Reutiliza la lógica de tu función imprimirCronograma anterior)
-     */
-    public function verPdf($id)
-    {
-        // Aquí copias tu lógica de imprimirCronograma, o llamas a un Helper que la tenga
-        // ... Lógica de PDF ...
-        // return $pdf->stream();
-        
-        // *Para propósitos de este ejemplo, asumo que tienes una ruta 'imprimir' separada
-        // o puedes redirigir a la ruta existente de impresión si la tienes pública/admin.*
-        return redirect()->action([DshPtarController::class, 'imprimirCronograma'], ['id' => $id]);
-    }
-
-    /**
-     * Genera el PDF del Cronograma Oficial para visualización en el iframe.
-     */
     public function imprimirCronograma($id)
     {
-        // 1. CARGAR DATOS
+        // CORRECCIÓN: Se eliminó 'ptar.tipo' aquí también.
         $prog = DshProgramacionAnual::with([
-            'ptar.titular', 'ptar.gestor', 
+            'ptar.titular', 'ptar.gestor',
             'ptar.distrito.municipio.departamento', 
             'eventos.punto.matriz', 
             'eventos.laboratorio', 
@@ -124,83 +105,57 @@ class DshRevisionController extends Controller
             'destinos'
         ])->findOrFail($id);
 
-        // 2. CALCULAR FRECUENCIAS
+        // --- CÁLCULO DE FRECUENCIAS ---
         $idTipoNum = $prog->ptar->id_tipo_ptar ?? 1;
         
-        $calcularFreq = function($matriz, $valor) use ($idTipoNum) {
-            // Lógica para buscar en cat_reglas_frecuencia_global
-            // id_matriz: 1=AGUA/RECEPTOR, 2=LODO
-            $idMatrizDb = ($matriz == 'AGUA' || $matriz == 'RECEPTOR') ? 1 : 2;
-            
-            $regla = \Illuminate\Support\Facades\DB::table('cat_reglas_frecuencia_global')
-                ->where('id_matriz', $idMatrizDb)
-                ->where(function($q) use ($idTipoNum) {
-                    $q->where('id_tipo_ptar', $idTipoNum)->orWhereNull('id_tipo_ptar');
-                })
-                ->where('rango_min', '<=', $valor)
-                ->where('rango_max', '>=', $valor)
-                ->first();
-            
-            return $regla 
-                ? ['txt' => $regla->frecuencia_txt, 'num' => $regla->cantidad_muestreos] 
-                : ['txt' => 'N/A', 'num' => 0];
-        };
-
-        $freqAgua = $calcularFreq('AGUA', $prog->caudal_operativo);
-        $freqLodos = $calcularFreq('LODO', $prog->produccion_lodos);
+        $freqAgua  = $this->calcularFrecuencia('AGUA', $prog->caudal_operativo, $idTipoNum);
+        $freqLodos = $this->calcularFrecuencia('LODO', $prog->produccion_lodos, $idTipoNum);
         
         $aplicaReceptor = $prog->destinos->contains('codigo', 'RECEPTOR');
-        $freqReceptor = $aplicaReceptor ? $calcularFreq('RECEPTOR', $prog->caudal_operativo) : ['txt' => 'N/A', 'num' => 0];
+        $freqReceptor = $aplicaReceptor 
+            ? $this->calcularFrecuencia('RECEPTOR', $prog->caudal_operativo, $idTipoNum) 
+            : ['txt' => 'N/A', 'num' => 0];
 
-        // 3. MAPEO SECTORIAL
-        $idsSectores = \Illuminate\Support\Facades\DB::table('dsh_ptars_sectores')
+        // --- MAPEO DE SECTORES ---
+        $idsSectores = DB::table('dsh_ptars_sectores')
             ->where('id_ptar', $prog->id_ptar)->pluck('id_sector');
             
-        $sectoresNombres = \Illuminate\Support\Facades\DB::table('cat_sectores_industriales')
+        $sectoresNombres = DB::table('cat_sectores_industriales')
             ->whereIn('id_sector', $idsSectores)->pluck('nombre');
 
-        $reglasSectoriales = \Illuminate\Support\Facades\DB::table('cat_reglas_sectoriales')
+        $reglas = DB::table('cat_reglas_sectoriales')
             ->join('cat_sectores_industriales', 'cat_reglas_sectoriales.id_sector', '=', 'cat_sectores_industriales.id_sector')
             ->whereIn('cat_reglas_sectoriales.id_sector', $idsSectores)
             ->select('cat_reglas_sectoriales.id_parametro', 'cat_sectores_industriales.nombre as sector')
             ->get();
 
         $mapaParamSector = [];
-        foreach($reglasSectoriales as $r) {
+        foreach($reglas as $r) {
             if (!isset($mapaParamSector[$r->id_parametro])) {
                 $mapaParamSector[$r->id_parametro] = $r->sector;
             }
         }
 
-        // 4. GENERAR PDF (Apuntando a la carpeta REVISION)
-        $pdf = \PDF::loadView('admin-dsh.revision.pdf_cronograma', compact(
+        // --- GENERAR PDF ---
+        $pdf = PDF::loadView('admin-dsh.revision.pdf_cronograma', compact(
             'prog', 
             'freqAgua', 'freqLodos', 'freqReceptor',
             'sectoresNombres', 'mapaParamSector'
         ));
         
         $pdf->setPaper('letter', 'portrait');
-
-        return $pdf->stream('Cronograma.pdf');
+        return $pdf->stream("Cronograma_{$prog->anio}_{$prog->ptar->codigo_dsh}.pdf");
     }
 
-
-/**
-     * Muestra el historial de todas las programaciones con estado APROBADO.
-     * Permite filtrar por año y buscar por texto.
-     */
     public function indexAprobadas(Request $request)
     {
-        // 1. Iniciar consulta base: Solo APROBADOS, cargando relaciones
-        $query = DshProgramacionAnual::with(['ptar.titular', 'ptar.gestor'])
+        $query = DshProgramacionAnual::with(['ptar.titular'])
             ->where('estado', 'APROBADO');
 
-        // 2. Filtro por Año (Select)
         if ($request->filled('anio')) {
             $query->where('anio', $request->anio);
         }
 
-        // 3. Búsqueda por Texto (Nombre PTAR o Código)
         if ($request->filled('q')) {
             $search = $request->q;
             $query->whereHas('ptar', function($qPtar) use ($search) {
@@ -209,17 +164,57 @@ class DshRevisionController extends Controller
             });
         }
 
-        // 4. Obtener resultados paginados (Ordenados por fecha de aprobación descendente)
-        $programaciones = $query->orderBy('fecha_actualizacion', 'desc')
-                                ->paginate(15);
+        $programaciones = $query->orderBy('fecha_actualizacion', 'desc')->paginate(15);
 
-        // 5. Obtener lista de años disponibles para el filtro
         $aniosDisponibles = DshProgramacionAnual::where('estado', 'APROBADO')
-                                ->distinct()
-                                ->orderBy('anio', 'desc')
-                                ->pluck('anio');
+            ->distinct()->orderBy('anio', 'desc')->pluck('anio');
 
         return view('admin-dsh.revision.aprobadas', compact('programaciones', 'aniosDisponibles'));
     }
 
+    // =========================================================================
+    // HELPERS PRIVADOS
+    // =========================================================================
+
+    private function calcularFrecuencia($codigoMatriz, $valor, $idTipoPtar)
+    {
+        $matriz = DB::table('cat_matrices_ambientales')->where('codigo', $codigoMatriz)->first();
+        if (!$matriz) return ['txt' => 'N/A', 'num' => 0];
+
+        $regla = DB::table('cat_reglas_frecuencia_global')
+            ->where('id_matriz', $matriz->id_matriz)
+            ->where('rango_min', '<=', $valor)
+            ->where('rango_max', '>=', $valor)
+            ->where(function($q) use ($idTipoPtar) {
+                $q->where('id_tipo_ptar', $idTipoPtar)
+                  ->orWhereNull('id_tipo_ptar');
+            })
+            ->first();
+
+        return $regla 
+            ? ['txt' => $regla->frecuencia_txt, 'num' => $regla->cantidad_muestreos]
+            : ['txt' => 'No Definido', 'num' => 0];
+    }
+
+    private function generarDiagnostico($prog)
+    {
+        $idTipo = $prog->ptar->id_tipo_ptar ?? 1;
+        $freqAgua = $this->calcularFrecuencia('AGUA', $prog->caudal_operativo, $idTipo);
+        
+        $eventosAgua = $prog->eventos->filter(fn($e) => $e->punto->matriz->codigo == 'AGUA' && !$e->es_voluntario);
+        
+        $fechas = $eventosAgua->groupBy(fn($e) => substr($e->fecha_hora_programada, 0, 10));
+        $campanasReales = 0;
+        foreach($fechas as $grupo) {
+            $tieneEnt = $grupo->contains(fn($e) => str_contains($e->punto->codigo, 'ENT'));
+            $tieneSal = $grupo->contains(fn($e) => str_contains($e->punto->codigo, 'SAL'));
+            if($tieneEnt && $tieneSal) $campanasReales++;
+        }
+
+        return [
+            'meta_agua' => $freqAgua['num'],
+            'real_agua' => $campanasReales,
+            'cumple_agua' => $campanasReales >= $freqAgua['num']
+        ];
+    }
 }
