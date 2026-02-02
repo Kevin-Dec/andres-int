@@ -92,13 +92,25 @@
                                 {{ $diagnostico['real_agua'] ?? 0 }} / {{ $diagnostico['meta_agua'] ?? 0 }}
                             </div>
                         </div>
-                        <div class="col-6 p-2">
-                            <div class="small text-muted text-uppercase fw-bold">Meta Lodos</div>
-                            {{-- Si tienes diagnóstico de lodos, úsalo aquí --}}
-                            <div class="h3 m-0 text-secondary">
-                                N/A
-                            </div>
-                        </div>
+                        
+
+                        <!-- CAMBIO AQUÍ: Columna derecha del diagnóstico -->
+<div class="col-6 p-2">
+    <div class="small text-muted text-uppercase fw-bold">Meta Lodos</div>
+    
+    {{-- Lógica condicional: Si hay meta, muestra números y color. Si es 0, muestra N/A --}}
+    @if(($diagnostico['meta_lodos'] ?? 0) > 0)
+        <div class="h3 m-0 {{ ($diagnostico['cumple_lodos'] ?? false) ? 'text-success' : 'text-danger' }}">
+            {{ $diagnostico['real_lodos'] ?? 0 }} / {{ $diagnostico['meta_lodos'] }}
+        </div>
+    @else
+        <div class="h3 m-0 text-secondary">
+            N/A
+        </div>
+    @endif
+</div>
+
+
                     </div>
                 </div>
             </div>

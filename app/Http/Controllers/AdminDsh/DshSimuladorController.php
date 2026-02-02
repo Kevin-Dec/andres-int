@@ -21,7 +21,7 @@ class DshSimuladorController extends Controller
  public function calcular(Request $request)
     {
         // 1. OBTENER INPUTS
-        $tipoPtar = $request->tipo_ptar; 
+        $tipoPtar = $request->tipo_ptar; // 'ORDINARIA' o 'ESPECIAL'
         $sectoresSeleccionados = $request->sectores ?? []; 
         $destinos = $request->destinos ?? []; 
         $tiposReusoSeleccionados = $request->tipos_reuso ?? []; 
@@ -52,7 +52,7 @@ class DshSimuladorController extends Controller
             ],
         ];
 
-        // 3. PROCESAR REGLAS BASE
+        // 3. PROCESAR REGLAS BASE (Configuración Muestreo)
         $configuraciones = \App\Models\CatConfiguracionMuestreo::with('parametro.unidad')->get();
         
         foreach($configuraciones as $cfg) {
@@ -87,7 +87,7 @@ class DshSimuladorController extends Controller
             }
         }
 
-        // --- B. SECTORES ---
+        // --- B. SECTORES (Solo Especiales) ---
         if ($tipoPtar === 'ESPECIAL' && count($sectoresSeleccionados) > 0) {
             $reglasSector = \App\Models\CatReglaSectorial::whereIn('id_sector', $sectoresSeleccionados)->with('parametro.unidad')->get();
             foreach($reglasSector as $rs) {
@@ -108,16 +108,22 @@ class DshSimuladorController extends Controller
             }
         }
 
-        // --- C. REÚSO (Lógica Revisada) ---
+        // --- C. REÚSO (Lógica Actualizada: Ordinaria vs Especial) ---
         $aplicaReusoAgua = in_array('REUSO', $destinos);
         $aplicaReusoLodo = in_array('REUSO_LODO', $destinos);
 
-        // Solo procesamos si hay checkboxes de tipos seleccionados
         if (count($tiposReusoSeleccionados) > 0) {
             
-            // Usamos JOIN para asegurar que traemos el campo 'aplicacion'
             $reglasReuso = \App\Models\CatReglaReuso::join('cat_tipos_reuso', 'cat_reglas_reuso.id_tipo_reuso', '=', 'cat_tipos_reuso.id_tipo_reuso')
                             ->whereIn('cat_reglas_reuso.id_tipo_reuso', $tiposReusoSeleccionados)
+                            
+                            // *** FILTRO INTELIGENTE: AMBAS O ESPECÍFICAS ***
+                            ->where(function($q) use ($tipoPtar) {
+                                $q->where('cat_reglas_reuso.aplicacion_ptar', 'AMBAS')
+                                  ->orWhere('cat_reglas_reuso.aplicacion_ptar', $tipoPtar);
+                            })
+                            // ************************************************
+
                             ->with('parametro.unidad')
                             ->select('cat_reglas_reuso.*', 'cat_tipos_reuso.aplicacion as tipo_matriz')
                             ->get();
@@ -125,18 +131,15 @@ class DshSimuladorController extends Controller
             foreach($reglasReuso as $rr) {
                 if (!$rr->parametro) continue;
                 
-                // Normalizamos a mayúsculas por si acaso
                 $matriz = strtoupper($rr->tipo_matriz);
 
                 if ($matriz === 'LODO') {
-                    // Si es regla de lodo, y el usuario activó "Reúso de Lodos"
                     if ($aplicaReusoLodo) {
                         $this->agregarEnSubgrupo($grupos['LODO']['Biosólidos (Reúso)'], $rr->parametro, 'Normativa Reúso (Lodos)');
                         $this->quitarDeSugeridos($grupos['LODO'], $rr->parametro->id_parametro);
                     }
                 } 
                 elseif ($matriz === 'AGUA') { 
-                    // Si es regla de agua, y el usuario activó "Reúso de Agua"
                     if ($aplicaReusoAgua) {
                         $this->agregarEnSubgrupo($grupos['SALIDA']['Reúso de Agua'], $rr->parametro, 'Normativa Reúso (Agua)');
                         $this->quitarDeSugeridos($grupos['SALIDA'], $rr->parametro->id_parametro);
@@ -145,7 +148,7 @@ class DshSimuladorController extends Controller
             }
         }
 
-        // 4. ORDENAR POR ID
+        // 4. ORDENAR POR ID PARA PRESENTACIÓN
         foreach ($grupos as &$subgrupos) { 
             foreach ($subgrupos as &$coleccion) {
                 $coleccion = $coleccion->sortBy('id_parametro');

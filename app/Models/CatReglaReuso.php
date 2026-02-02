@@ -8,7 +8,7 @@ class CatReglaReuso extends Model
     protected $table = 'cat_reglas_reuso';
     protected $primaryKey = 'id_regla_reuso';
     public $timestamps = false;
-    protected $fillable = ['id_tipo_reuso', 'id_parametro'];
+    protected $fillable = ['id_parametro', 'id_tipo_reuso', 'aplicacion_ptar'];
 
     public function tipoReuso()
     {
