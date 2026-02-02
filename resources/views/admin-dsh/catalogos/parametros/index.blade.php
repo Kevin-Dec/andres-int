@@ -429,32 +429,54 @@
                                 Define si este parámetro es obligatorio para tipos específicos de reúso (Riego, Recreativo, Lodos, etc.).
                             </div>
 
+
+
+
+
                             <div class="card p-3 mb-3 border-dashed bg-white">
-                                <div class="row g-2 align-items-end">
-                                    <div class="col-md-9">
-                                        <label class="form-label small">Tipo de Reúso</label>
-                                        <select id="reu-id-tipo" class="form-select form-select-sm">
-                                            <option value="">-- Seleccione Tipo --</option>
-                                            @foreach($tiposReuso as $tr)
-                                                <option value="{{ $tr->id_tipo_reuso }}">
-                                                    {{ $tr->nombre }} - {{ Str::limit($tr->descripcion, 60) }}
-                                                </option>
-                                            @endforeach
-                                        </select>
-                                    </div>
-                                    <div class="col-md-3">
-                                        <button class="btn btn-dark btn-sm w-100" onclick="agregarReuso()">
-                                            <i class="fas fa-plus me-1"></i> Asignar
-                                        </button>
-                                    </div>
-                                </div>
-                            </div>
+    <div class="row g-2 align-items-end">
+        
+        {{-- COLUMNA 1: TIPO DE REÚSO --}}
+        <div class="col-md-6">
+            <label class="form-label small">Tipo de Reúso</label>
+            <select id="reu-id-tipo" class="form-select form-select-sm">
+                <option value="">-- Seleccione Tipo --</option>
+                @foreach($tiposReuso as $tr)
+                    <option value="{{ $tr->id_tipo_reuso }}">
+                        {{ $tr->nombre }} - {{ Str::limit($tr->descripcion, 40) }}
+                    </option>
+                @endforeach
+            </select>
+        </div>
+
+        {{-- COLUMNA 2: APLICACIÓN (NUEVO CAMPO) --}}
+        <div class="col-md-4">
+            <label class="form-label small">Aplica a Plantas:</label>
+            <select id="reu-aplicacion" class="form-select form-select-sm">
+                <option value="AMBAS" selected>AMBAS (Todas)</option>
+                <option value="ORDINARIA">SOLO ORDINARIAS (Domésticas)</option>
+                <option value="ESPECIAL">SOLO ESPECIALES (Industriales)</option>
+            </select>
+        </div>
+
+        {{-- COLUMNA 3: BOTÓN --}}
+        <div class="col-md-2">
+            <button class="btn btn-dark btn-sm w-100" onclick="agregarReuso()">
+                <i class="fas fa-plus me-1"></i> Asignar
+            </button>
+        </div>
+    </div>
+</div>
+
+
+
 
                             <div class="table-responsive bg-white border rounded">
                                 <table class="table table-sm card-table">
                                     <thead>
                                         <tr class="bg-secondary-lt">
                                             <th>Tipo de Reúso Asignado</th>
+                                            <th>Aplica a</th> {{-- NUEVA COLUMNA --}}
                                             <th>Descripción</th>
                                             <th></th>
                                         </tr>
@@ -670,36 +692,73 @@
     function renderReuso(data) {
         var tbody = document.getElementById('tabla-reuso');
         tbody.innerHTML = '';
+        
         if(!data || data.length === 0) {
-            tbody.innerHTML = '<tr><td colspan="3" class="text-center text-muted small py-2">No hay reglas de reúso asignadas.</td></tr>'; return;
+            tbody.innerHTML = '<tr><td colspan="4" class="text-center text-muted small py-2">No hay reglas de reúso asignadas.</td></tr>'; return;
         }
+
         data.forEach(function(item) {
             var nombre = item.tipo_reuso ? item.tipo_reuso.nombre : ('Tipo #' + item.id_tipo_reuso);
             var desc = item.tipo_reuso ? item.tipo_reuso.descripcion : '';
-            var row = '<tr><td class="fw-bold">' + nombre + '</td><td class="small text-muted">' + desc + '</td><td class="text-end"><a href="#" class="text-danger" onclick="borrarReuso(' + item.id_regla_reuso + ', this)"><i class="fas fa-trash-alt"></i></a></td></tr>';
+            
+            // Lógica de etiqueta visual para la aplicación
+            var aplicacionBadge = '';
+            if(item.aplicacion_ptar === 'AMBAS') aplicacionBadge = '<span class="badge bg-blue-lt">Todas</span>';
+            else if(item.aplicacion_ptar === 'ESPECIAL') aplicacionBadge = '<span class="badge bg-purple-lt">Solo Especiales</span>';
+            else aplicacionBadge = '<span class="badge bg-secondary-lt">Solo Ordinarias</span>';
+
+            var row = '<tr>' +
+                        '<td class="fw-bold">' + nombre + '</td>' +
+                        '<td>' + aplicacionBadge + '</td>' + // Nueva celda
+                        '<td class="small text-muted">' + desc + '</td>' +
+                        '<td class="text-end"><a href="#" class="text-danger" onclick="borrarReuso(' + item.id_regla_reuso + ', this)"><i class="fas fa-trash-alt"></i></a></td>' +
+                      '</tr>';
             tbody.innerHTML += row;
         });
     }
+
+
     function agregarReuso() {
         var tipoId = document.getElementById('reu-id-tipo').value;
+        var aplicacionVal = document.getElementById('reu-aplicacion').value; // Nuevo valor
+
         if(!tipoId || !currentParamId) { alert('Seleccione un tipo de reúso'); return; }
+        
         fetch("{{ route('admin.dsh.catalogos.reuso.store') }}", {
-            method: 'POST', headers: {'Content-Type': 'application/json', 'X-CSRF-TOKEN': '{{ csrf_token() }}'},
-            body: JSON.stringify({ id_parametro: currentParamId, id_tipo_reuso: tipoId })
+            method: 'POST', 
+            headers: {'Content-Type': 'application/json', 'X-CSRF-TOKEN': '{{ csrf_token() }}'},
+            body: JSON.stringify({ 
+                id_parametro: currentParamId, 
+                id_tipo_reuso: tipoId,
+                aplicacion_ptar: aplicacionVal // Enviamos el nuevo campo
+            })
         }).then(function(r) { return r.json(); }).then(function(res) {
             if(res.success) {
                 var tbody = document.getElementById('tabla-reuso');
                 if(tbody.innerHTML.indexOf('No hay') !== -1) tbody.innerHTML = '';
+                
+                // Construimos la fila manualmente para feedback inmediato (similar al render)
                 var sel = document.getElementById('reu-id-tipo');
                 var txt = sel.options[sel.selectedIndex].text; 
                 var parts = txt.split(' - ');
                 var nombre = parts[0];
                 var desc = parts[1] || '';
-                var row = '<tr><td class="fw-bold">' + nombre + '</td><td class="small text-muted">' + desc + '</td><td class="text-end"><a href="#" class="text-danger" onclick="borrarReuso(' + res.data.id_regla_reuso + ', this)"><i class="fas fa-trash-alt"></i></a></td></tr>';
+
+                var aplicacionBadge = '';
+                if(res.data.aplicacion_ptar === 'AMBAS') aplicacionBadge = '<span class="badge bg-blue-lt">Todas</span>';
+                else if(res.data.aplicacion_ptar === 'ESPECIAL') aplicacionBadge = '<span class="badge bg-purple-lt">Solo Especiales</span>';
+                else aplicacionBadge = '<span class="badge bg-secondary-lt">Solo Ordinarias</span>';
+
+                var row = '<tr><td class="fw-bold">' + nombre + '</td><td>' + aplicacionBadge + '</td><td class="small text-muted">' + desc + '</td><td class="text-end"><a href="#" class="text-danger" onclick="borrarReuso(' + res.data.id_regla_reuso + ', this)"><i class="fas fa-trash-alt"></i></a></td></tr>';
+                
                 tbody.innerHTML += row;
-            } else { alert(res.error || 'Error al asignar reúso'); }
+            } else { 
+                alert(res.error || 'Error al asignar reúso'); 
+            }
         });
     }
+
+
     function borrarReuso(id, el) {
         if(!confirm('¿Quitar regla de reúso?')) return;
         var url = "{{ route('admin.dsh.catalogos.reuso.destroy', ':id') }}"; url = url.replace(':id', id);

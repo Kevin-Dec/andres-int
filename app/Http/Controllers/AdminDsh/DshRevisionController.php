@@ -9,13 +9,15 @@ use Illuminate\Support\Facades\Auth;
 use App\Models\DshProgramacionAnual;
 use App\Models\Tecnicos;
 use PDF; 
+use Illuminate\Support\Facades\Mail;
+use App\Mail\NotificacionDictamenDsh;
 
 class DshRevisionController extends Controller
 {
     public function index(Request $request)
     {
         $query = DshProgramacionAnual::with(['ptar.titular'])
-            ->whereIn('estado', ['ENVIADO', 'OBSERVADO']);
+            ->whereIn('estado', ['ENVIADO']);
 
         if ($request->filled('q')) {
             $query->whereHas('ptar', function($q) use ($request) {
@@ -57,8 +59,10 @@ class DshRevisionController extends Controller
         return view('admin-dsh.revision.show', compact('programacion', 'diagnostico', 'inconsistencias', 'tecnicos'));
     }
 
+    
     public function updateEstado(Request $request, $id)
     {
+        // 1. Buscamos la programación
         $programacion = DshProgramacionAnual::findOrFail($id);
 
         $request->validate([
@@ -68,7 +72,7 @@ class DshRevisionController extends Controller
 
         $nuevoEstado = ($request->accion === 'APROBAR') ? 'APROBADO' : 'OBSERVADO';
 
-        // 1. Actualizar Programación
+        // 2. Actualizar Programación en BD
         $programacion->update([
             'estado' => $nuevoEstado,
             'observaciones_tecnicas' => $request->observaciones,
@@ -76,22 +80,82 @@ class DshRevisionController extends Controller
             'fecha_actualizacion' => now()
         ]);
 
-        // 2. Guardar en Historial (Bitácora)
+        // 3. Guardar en Historial (Bitácora)
         DB::table('dsh_historial_revisiones')->insert([
             'id_programacion' => $id,
             'id_usuario'      => Auth::id(),
             'accion'          => $nuevoEstado, 
             'observacion_texto' => $request->observaciones,
-            // Calculamos el número de revisión manualmente
             'numero_revision' => DB::table('dsh_historial_revisiones')->where('id_programacion', $id)->count() + 1,
             'created_at'      => now()
         ]);
 
-        $tipoMsg = ($nuevoEstado == 'APROBADO') ? 'success' : 'warning';
-        $textoMsg = ($nuevoEstado == 'APROBADO') ? 'Programación Aprobada Exitosamente.' : 'Programación Observada y devuelta al usuario.';
+        // =================================================================
+        // 4. ENVÍO DE CORREO DE NOTIFICACIÓN
+        // =================================================================
+        try {
+            // Cargamos relaciones necesarias para obtener nombres y correos
+            $programacion->load('ptar.detalle', 'ptar.titular');
 
-        return redirect()->route('admin.dsh.revision.index')->with($tipoMsg, $textoMsg);
+            // A. Definir destinatario principal (Prioridad: Contacto PTAR -> Titular)
+             $emailDestino = null;
+            $nombreDestinatario = 'Usuario';
+
+            
+            // Realizamos la consulta cruzando las 4 tablas necesarias
+            $datosCorreo = DB::table('dsh_programaciones_anuales as prog')
+                ->join('dsh_ptars as ptar', 'prog.id_ptar', '=', 'ptar.id_ptar')
+                ->join('titular as tit', 'ptar.id_titular_gestiona', '=', 'tit.TITU_ID')
+                ->join('usuario as usu', 'tit.USUA_CREACION', '=', 'usu.USUA_ID') // <--- Aquí está la clave
+                ->where('prog.id_programacion', $id)
+                ->select(
+                    'usu.USUA_LOGIN as email_usuario', // El correo está aquí
+                    'tit.TITU_NOMBRE as nombre_titular',
+                    'ptar.nombre_ptar',
+                    'ptar.codigo_dsh'
+                )
+                ->first();
+
+            $emailCopia = 'apaulino@ambiente.gob.sv';
+
+           
+
+            // C. Verificar si hay destinatario y enviar
+            if ($datosCorreo->email_usuario && filter_var($datosCorreo->email_usuario, FILTER_VALIDATE_EMAIL)) {
+                
+                $datosEmail = [
+                    'titular'       => $datosCorreo->nombre_titular ?? null,
+                    'ptar'          => $datosCorreo->nombre_ptar,
+                    'codigo'        => $datosCorreo->codigo_dsh,
+                    'anio'          => $programacion->anio,
+                    'estado'        => $nuevoEstado, // APROBADO u OBSERVADO
+                    'observaciones' => $request->observaciones
+                ];
+                \Log::info("DSH Mail: Intentando enviar a [{$emailDestino}] con copia a [{$emailCopia}]");
+
+                // Enviamos el correo
+                Mail::to($datosCorreo->email_usuario)
+                    ->cc($emailCopia) // <--- AQUÍ VA LA COPIA
+                    ->send(new NotificacionDictamenDsh($datosEmail));
+            }
+
+        } catch (\Exception $e) {
+            // Si falla el correo, lo registramos en el log pero no detenemos el sistema
+            \Log::error("Error enviando correo DSH: " . $e->getMessage());
+
+            dd([
+        'Error' => $e->getMessage()]);
+        }
+        // =================================================================
+
+        $tipoMsg = ($nuevoEstado == 'APROBADO') ? 'success' : 'warning';
+        $textoMsg = ($nuevoEstado == 'APROBADO') 
+            ? 'Programación Aprobada y notificada por correo.' 
+            : 'Programación Observada y notificada por correo.';
+
+         return redirect()->route('admin.dsh.programacion.index')->with($tipoMsg, $textoMsg);
     }
+
 
     public function imprimirCronograma($id)
     {
@@ -199,6 +263,8 @@ class DshRevisionController extends Controller
     private function generarDiagnostico($prog)
     {
         $idTipo = $prog->ptar->id_tipo_ptar ?? 1;
+
+        // --- 1. CÁLCULO AGUA ---
         $freqAgua = $this->calcularFrecuencia('AGUA', $prog->caudal_operativo, $idTipo);
         
         $eventosAgua = $prog->eventos->filter(fn($e) => $e->punto->matriz->codigo == 'AGUA' && !$e->es_voluntario);
@@ -211,10 +277,28 @@ class DshRevisionController extends Controller
             if($tieneEnt && $tieneSal) $campanasReales++;
         }
 
+        // --- 2. CÁLCULO LODOS (NUEVO) ---
+        // Usamos 'produccion_lodos' para determinar la meta según la tabla cat_reglas_frecuencia_global
+        $freqLodos = $this->calcularFrecuencia('LODO', $prog->produccion_lodos, $idTipo);
+
+        // Contamos los eventos programados que sean de matriz LODO
+        $realLodos = $prog->eventos->filter(fn($e) => 
+            isset($e->punto->matriz) && 
+            $e->punto->matriz->codigo == 'LODO' && 
+            !$e->es_voluntario
+        )->count();
+
         return [
-            'meta_agua' => $freqAgua['num'],
-            'real_agua' => $campanasReales,
-            'cumple_agua' => $campanasReales >= $freqAgua['num']
+            // Datos Agua
+            'meta_agua'   => $freqAgua['num'],
+            'real_agua'   => $campanasReales,
+            'cumple_agua' => $campanasReales >= $freqAgua['num'],
+
+            // Datos Lodos (Agregados para la vista)
+            'meta_lodos'   => $freqLodos['num'],
+            'real_lodos'   => $realLodos,
+            'cumple_lodos' => $realLodos >= $freqLodos['num']
         ];
     }
+
 }

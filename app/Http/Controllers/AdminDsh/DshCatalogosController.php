@@ -286,26 +286,34 @@ class DshCatalogosController extends Controller
     }
 
 public function storeReuso(Request $request)
-{
-    $request->validate([
-        'id_parametro'  => 'required|exists:cat_parametros,id_parametro',
-        'id_tipo_reuso' => 'required|exists:cat_tipos_reuso,id_tipo_reuso',
-    ]);
+    {
+        // 1. Validar los datos (Ahora incluye aplicacion_ptar)
+        $request->validate([
+            'id_parametro'  => 'required|exists:cat_parametros,id_parametro',
+            'id_tipo_reuso' => 'required|exists:cat_tipos_reuso,id_tipo_reuso',
+            'aplicacion_ptar' => 'required|in:AMBAS,ORDINARIA,ESPECIAL', // <--- CAMPO NUEVO
+        ]);
 
-    // Validar duplicados
-    $exists = CatReglaReuso::where('id_parametro', $request->id_parametro)
-                ->where('id_tipo_reuso', $request->id_tipo_reuso)
-                ->exists();
+        // 2. Validar duplicados (Incluyendo la diferenciación de planta)
+        $exists = CatReglaReuso::where('id_parametro', $request->id_parametro)
+                    ->where('id_tipo_reuso', $request->id_tipo_reuso)
+                    ->where('aplicacion_ptar', $request->aplicacion_ptar) // <--- CAMPO NUEVO
+                    ->exists();
 
-    if($exists) {
-        return response()->json(['error' => 'Esta regla de reúso ya existe.'], 422);
+        if($exists) {
+            return response()->json(['error' => 'Esta regla de reúso ya existe para ese tipo de planta.'], 422);
+        }
+
+        // 3. Crear el registro
+        $regla = CatReglaReuso::create($request->all());
+        
+        // Cargar relación para devolver nombre al JS
+        $regla->load('tipoReuso'); 
+
+        return response()->json(['success' => true, 'data' => $regla]);
     }
 
-    $regla = CatReglaReuso::create($request->all());
-    $regla->load('tipoReuso'); // Cargar nombre para el JS
-
-    return response()->json(['success' => true, 'data' => $regla]);
-}
+    
 
 public function destroyReuso($id)
 {
