@@ -142,9 +142,6 @@ class DshRevisionController extends Controller
         } catch (\Exception $e) {
             // Si falla el correo, lo registramos en el log pero no detenemos el sistema
             \Log::error("Error enviando correo DSH: " . $e->getMessage());
-
-            dd([
-        'Error' => $e->getMessage()]);
         }
         // =================================================================
 

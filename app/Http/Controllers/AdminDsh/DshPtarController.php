@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\AdminDsh;
 
+
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -11,7 +12,8 @@ use Barryvdh\DomPDF\Facade\Pdf; // Para el PDF
 use Illuminate\Http\JsonResponse;
 use App\Models\Proyecto;
 use App\Models\DshVinculacionHistorial;
-
+use Illuminate\Support\Facades\Mail;
+use App\Mail\NotificacionVinculacionPtar;
 
 class DshPtarController extends Controller
 {
@@ -604,67 +606,125 @@ public function buscarProyectosPorNit(Request $request)
 
 
 
+public function procesarSolicitudPtar(Request $request)
+{
+    // 1. Validaciones
+    $request->validate([
+        'id_ptar' => 'required|exists:dsh_ptars,id_ptar',
+        'accion'  => 'required|in:APROBAR,RECHAZAR',
+        'motivo_rechazo' => 'required_if:accion,RECHAZAR|nullable|string|max:500'
+    ]);
 
+    $ptar = Ptar::findOrFail($request->id_ptar);
 
- public function procesarSolicitudPtar(Request $request)
-    {
-        // 1. Validaciones
-        $request->validate([
-            'id_ptar' => 'required|exists:dsh_ptars,id_ptar',
-            'accion'  => 'required|in:APROBAR,RECHAZAR',
-            'motivo_rechazo' => 'required_if:accion,RECHAZAR|nullable|string|max:500'
-        ]);
-
-        $ptar = Ptar::findOrFail($request->id_ptar);
-
-        // Verificamos que realmente esté pendiente para evitar doble acción
-        if ($ptar->estado_gestion != 'PENDIENTE') {
-            return back()->with('error', 'Esta solicitud ya fue procesada anteriormente.');
-        }
-
-        try {
-            DB::beginTransaction();
-
-            if ($request->accion == 'RECHAZAR') {
-                
-                // A. Guardar en historial (Notificación para el usuario)
-                DshVinculacionHistorial::create([
-                    'id_ptar'                => $ptar->id_ptar,
-                    'id_titular_solicitante' => $ptar->id_titular_gestiona,
-                    'fecha_solicitud'        => now(), // Podrías tener una columna real en dsh_ptars si quieres precisión
-                    'fecha_resolucion'       => now(),
-                    'estado_final'           => 'RECHAZADO',
-                    'observacion_rechazo'    => $request->motivo_rechazo,
-                    'visto_por_usuario'      => 0
-                ]);
-
-                // B. Liberar la Planta (Resetear)
-                $ptar->id_titular_gestiona   = null;
-                $ptar->calidad_representante = null;
-                $ptar->estado_gestion        = 'SIN_ASIGNAR';
-                $ptar->save();
-
-                $mensaje = 'Solicitud rechazada. La planta ha sido liberada.';
-
-            } elseif ($request->accion == 'APROBAR') {
-                
-                // A. Aprobar la vinculación
-                $ptar->estado_gestion = 'APROBADO';
-                $ptar->save();
-
-                // Opcional: Aquí podrías enviar un correo de bienvenida/confirmación
-                
-                $mensaje = 'Solicitud aprobada correctamente. El usuario ya tiene acceso.';
-            }
-
-            DB::commit();
-            return back()->with('success', $mensaje);
-
-        } catch (\Exception $e) {
-            DB::rollBack();
-            return back()->with('error', 'Error al procesar: ' . $e->getMessage());
-        }
+    if ($ptar->estado_gestion != 'PENDIENTE') {
+        return back()->with('error', 'Esta solicitud ya fue procesada anteriormente.');
     }
+
+    // =================================================================
+    // PASO 1: OBTENER DATOS DEL CORREO
+    // =================================================================
+    // Buscamos datos antes de iniciar transacción para tenerlos listos
+    $datosCorreo = DB::table('dsh_ptars as ptar')
+        ->join('titular as tit', 'ptar.id_titular_gestiona', '=', 'tit.TITU_ID')
+        ->join('usuario as usu', 'tit.USUA_CREACION', '=', 'usu.USUA_ID')
+        ->where('ptar.id_ptar', $ptar->id_ptar)
+        ->select(
+            'usu.USUA_LOGIN as email_usuario',
+            'tit.TITU_NOMBRE as nombre_titular',
+            'ptar.nombre_ptar'
+        )
+        ->first();
+
+    $emailDestino = $datosCorreo->email_usuario ?? null;
+    $nombreTitular = $datosCorreo->nombre_titular ?? 'Usuario';
+    $emailCopia = 'apaulino@ambiente.gob.sv'; // Copia de control
+
+    $mensajeTecnico = '';
+    $accionCorreo = '';
+    $mensajeFlash = '';
+
+    try {
+        DB::beginTransaction();
+
+        // =================================================================
+        // PASO 2: LÓGICA DE APROBACIÓN / RECHAZO
+        // =================================================================
+
+        if ($request->accion == 'RECHAZAR') {
+            $accionCorreo = 'RECHAZADO';
+            $mensajeTecnico = $request->motivo_rechazo;
+
+            // Historial
+            DshVinculacionHistorial::create([
+                'id_ptar'                => $ptar->id_ptar,
+                'id_titular_solicitante' => $ptar->id_titular_gestiona,
+                'fecha_solicitud'        => now(),
+                'fecha_resolucion'       => now(),
+                'estado_final'           => 'RECHAZADO',
+                'observacion_rechazo'    => $request->motivo_rechazo,
+                'visto_por_usuario'      => 0
+            ]);
+
+            // Liberar PTAR
+            $ptar->id_titular_gestiona   = null;
+            $ptar->calidad_representante = null;
+            $ptar->estado_gestion        = 'SIN_ASIGNAR';
+            $ptar->save();
+
+            $mensajeFlash = 'Solicitud rechazada y notificada.';
+
+        } elseif ($request->accion == 'APROBAR') {
+            $accionCorreo = 'APROBADO';
+            $mensajeTecnico = 'Su solicitud ha sido aprobada. Bienvenido al sistema.';
+
+            $ptar->estado_gestion = 'APROBADO';
+            $ptar->save();
+
+            $mensajeFlash = 'Solicitud aprobada y notificada.';
+        }
+
+        DB::commit();
+
+        // =================================================================
+        // PASO 3: ENVÍO DE CORREO
+        // =================================================================
+        if ($emailDestino && filter_var($emailDestino, FILTER_VALIDATE_EMAIL)) {
+            
+            $datosEmail = [
+                'ptar'    => $ptar->nombre_ptar,
+                'titular' => $nombreTitular,
+                'accion'  => $accionCorreo,
+                'mensaje' => $mensajeTecnico
+            ];
+
+            try {
+                \Log::info("DSH Vinculación: Enviando a [{$emailDestino}] con copia a [{$emailCopia}]");
+
+                Mail::to($emailDestino)
+                    ->cc($emailCopia)
+                    ->send(new \App\Mail\NotificacionVinculacionPtar($datosEmail));
+                
+            } catch (\Exception $eMail) {
+                // Si falla el correo, solo logueamos. NO hacemos rollback de la aprobación.
+                \Log::error("Error enviando correo Vinculación: " . $eMail->getMessage());
+                $mensajeFlash .= " (Advertencia: El cambio se guardó, pero falló el envío del correo).";
+            }
+        } else {
+             \Log::warning("DSH Vinculación: No se encontró email para PTAR ID: " . $ptar->id_ptar);
+        }
+
+        return back()->with('success', $mensajeFlash);
+
+    } catch (\Exception $e) {
+        DB::rollBack();
+        \Log::error("Error Crítico Procesar Solicitud: " . $e->getMessage());
+        return back()->with('error', 'Error crítico al procesar la solicitud. Intente nuevamente.');
+    }
+}
+
+
+
 
 
      public function solicitudesPendientes()
