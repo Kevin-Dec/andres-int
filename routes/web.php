@@ -501,7 +501,7 @@ route::group(['prefix'=> 'administrar','middleware' => ['auth','admin' , 'dobleF
     
        Route::post('documentos/categorizacion/proyecto/rechazar', [VentanillaController::class, 'notificarRechazoProyecto'])->name('notificar.rechazo-proyecto');
 
-
+      
         ////////////-------------------------------CATEGORIZACION---------------------------------------////////////
 
 

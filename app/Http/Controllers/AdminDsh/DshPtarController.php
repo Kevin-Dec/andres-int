@@ -20,34 +20,86 @@ class DshPtarController extends Controller
     /**
      * Listado principal (Index)
      */
-    public function index(Request $request)
-    {
-        $query = DB::table('dsh_ptars')
-            ->join('cat_tipos_ptar', 'dsh_ptars.id_tipo_ptar', '=', 'cat_tipos_ptar.id_tipo_ptar')
-            ->leftJoin('titular', 'dsh_ptars.TITU_ID', '=', 'titular.TITU_ID')
-            ->leftJoin('dsh_ptars_detalle', 'dsh_ptars.id_ptar', '=', 'dsh_ptars_detalle.id_ptar')
-            ->select(
-                'dsh_ptars.*', 
-                'cat_tipos_ptar.nombre as nombre_tipo', 
-                'titular.TITU_NOMBRE', 
-                'dsh_ptars_detalle.administrador_planta'
-            )
-            ->whereNull('dsh_ptars.deleted_at')
-            ->orderBy('dsh_ptars.id_ptar', 'desc');
 
-        // Buscador
-        if ($request->has('busqueda') && $request->busqueda != '') {
-            $b = $request->busqueda;
-            $query->where(function($q) use ($b) {
-                $q->where('dsh_ptars.codigo_dsh', 'LIKE', "%$b%")
-                  ->orWhere('dsh_ptars.nombre_ptar', 'LIKE', "%$b%")
-                  ->orWhere('titular.TITU_NOMBRE', 'LIKE', "%$b%");
-            });
+
+public function index(Request $request)
+{
+    // 1. Query Base con JOINS para obtener datos del Usuario
+    $query = DB::table('dsh_ptars')
+        ->join('cat_tipos_ptar', 'dsh_ptars.id_tipo_ptar', '=', 'cat_tipos_ptar.id_tipo_ptar')
+        ->leftJoin('titular', 'dsh_ptars.id_titular_gestiona', '=', 'titular.TITU_ID') // Usamos id_titular_gestiona
+        ->leftJoin('usuario', 'titular.USUA_CREACION', '=', 'usuario.USUA_ID') // Obtenemos el usuario del sistema
+        ->leftJoin('dsh_ptars_detalle', 'dsh_ptars.id_ptar', '=', 'dsh_ptars_detalle.id_ptar')
+        ->select(
+            'dsh_ptars.*', 
+            'cat_tipos_ptar.nombre as nombre_tipo', 
+            'titular.TITU_NOMBRE', 
+            'usuario.USUA_LOGIN as email_usuario', 
+            'dsh_ptars_detalle.administrador_planta'
+        )
+        ->whereNull('dsh_ptars.deleted_at');
+
+    // 2. Estadísticas EXACTAS (Dashboard)
+    $stats = [
+        'total' => DB::table('dsh_ptars')
+            ->whereNull('deleted_at')
+            ->count(),
+
+        // VINCULADAS: Tienen ID asignado Y están APROBADAS
+        'vinculadas' => DB::table('dsh_ptars')
+            ->whereNotNull('id_titular_gestiona')
+            ->where('estado_gestion', 'APROBADO')
+            ->whereNull('deleted_at')
+            ->count(),
+
+        // SOLICITUDES: Tienen ID asignado pero están PENDIENTES (para que las veas rápido)
+        'solicitudes' => DB::table('dsh_ptars')
+            ->whereNotNull('id_titular_gestiona')
+            ->where('estado_gestion', 'PENDIENTE')
+            ->whereNull('deleted_at')
+            ->count(),
+
+        // LIBRES: No tienen nadie asignado
+        'libres' => DB::table('dsh_ptars')
+            ->whereNull('id_titular_gestiona')
+            ->whereNull('deleted_at')
+            ->count(),
+    ];
+
+    // 3. Filtros Interactivos
+    if ($request->has('filtro')) {
+        if ($request->filtro == 'vinculadas') {
+            // Solo aprobadas
+            $query->whereNotNull('dsh_ptars.id_titular_gestiona')
+                  ->where('dsh_ptars.estado_gestion', 'APROBADO');
+
+        } elseif ($request->filtro == 'solicitudes') {
+            // Solo pendientes de aprobar
+            $query->whereNotNull('dsh_ptars.id_titular_gestiona')
+                  ->where('dsh_ptars.estado_gestion', 'PENDIENTE');
+
+        } elseif ($request->filtro == 'libres') {
+            // Sin asignar
+            $query->whereNull('dsh_ptars.id_titular_gestiona');
         }
-
-        $ptars = $query->paginate(15);
-        return view('admin-dsh.ptar.index', compact('ptars'));
     }
+
+    // 4. Buscador
+    if ($request->filled('busqueda')) {
+        $b = $request->busqueda;
+        $query->where(function($q) use ($b) {
+            $q->where('dsh_ptars.codigo_dsh', 'LIKE', "%$b%")
+              ->orWhere('dsh_ptars.nombre_ptar', 'LIKE', "%$b%")
+              ->orWhere('titular.TITU_NOMBRE', 'LIKE', "%$b%")
+              ->orWhere('usuario.USUA_LOGIN', 'LIKE', "%$b%"); // También busca por correo
+        });
+    }
+
+    $ptars = $query->orderBy('dsh_ptars.id_ptar', 'desc')->paginate(15);
+
+    return view('admin-dsh.ptar.index', compact('ptars', 'stats'));
+}
+
 
     /**
      * Ver Detalle (Show)
@@ -606,6 +658,10 @@ public function buscarProyectosPorNit(Request $request)
 
 
 
+// Asegúrate de importar el modelo Tecnicos arriba: 
+// use App\Models\Tecnicos;
+// use Illuminate\Support\Facades\Auth;
+
 public function procesarSolicitudPtar(Request $request)
 {
     // 1. Validaciones
@@ -622,9 +678,15 @@ public function procesarSolicitudPtar(Request $request)
     }
 
     // =================================================================
+    // PASO 0: OBTENER ID DEL TÉCNICO (NUEVO)
+    // =================================================================
+    // Buscamos quién es el técnico asociado al usuario que está logueado
+    $tecnicoLogueado = \App\Models\Tecnicos::where('USUA_ID', \Illuminate\Support\Facades\Auth::id())->first();
+    $idTecnico = $tecnicoLogueado ? $tecnicoLogueado->TECN_ID : null;
+
+    // =================================================================
     // PASO 1: OBTENER DATOS DEL CORREO
     // =================================================================
-    // Buscamos datos antes de iniciar transacción para tenerlos listos
     $datosCorreo = DB::table('dsh_ptars as ptar')
         ->join('titular as tit', 'ptar.id_titular_gestiona', '=', 'tit.TITU_ID')
         ->join('usuario as usu', 'tit.USUA_CREACION', '=', 'usu.USUA_ID')
@@ -638,7 +700,7 @@ public function procesarSolicitudPtar(Request $request)
 
     $emailDestino = $datosCorreo->email_usuario ?? null;
     $nombreTitular = $datosCorreo->nombre_titular ?? 'Usuario';
-    $emailCopia = 'apaulino@ambiente.gob.sv'; // Copia de control
+    $emailCopia = 'apaulino@ambiente.gob.sv'; 
 
     $mensajeTecnico = '';
     $accionCorreo = '';
@@ -655,10 +717,11 @@ public function procesarSolicitudPtar(Request $request)
             $accionCorreo = 'RECHAZADO';
             $mensajeTecnico = $request->motivo_rechazo;
 
-            // Historial
+            // Historial (AGREGADO id_tecnico_asignado)
             DshVinculacionHistorial::create([
                 'id_ptar'                => $ptar->id_ptar,
                 'id_titular_solicitante' => $ptar->id_titular_gestiona,
+                'id_tecnico_asignado'    => $idTecnico, // <--- AQUÍ SE GUARDA QUIÉN RECHAZÓ
                 'fecha_solicitud'        => now(),
                 'fecha_resolucion'       => now(),
                 'estado_final'           => 'RECHAZADO',
@@ -677,6 +740,19 @@ public function procesarSolicitudPtar(Request $request)
         } elseif ($request->accion == 'APROBAR') {
             $accionCorreo = 'APROBADO';
             $mensajeTecnico = 'Su solicitud ha sido aprobada. Bienvenido al sistema.';
+
+            // Historial (NUEVO BLOQUE: NECESARIO PARA EL DASHBOARD)
+            // Si no creamos este registro, el dashboard no sabrá que aprobaste algo.
+            DshVinculacionHistorial::create([
+                'id_ptar'                => $ptar->id_ptar,
+                'id_titular_solicitante' => $ptar->id_titular_gestiona,
+                'id_tecnico_asignado'    => $idTecnico, // <--- AQUÍ SE GUARDA QUIÉN APROBÓ
+                'fecha_solicitud'        => now(),
+                'fecha_resolucion'       => now(),
+                'estado_final'           => 'APROBADO',
+                'observacion_rechazo'    => null,
+                'visto_por_usuario'      => 0
+            ]);
 
             $ptar->estado_gestion = 'APROBADO';
             $ptar->save();
@@ -706,7 +782,6 @@ public function procesarSolicitudPtar(Request $request)
                     ->send(new \App\Mail\NotificacionVinculacionPtar($datosEmail));
                 
             } catch (\Exception $eMail) {
-                // Si falla el correo, solo logueamos. NO hacemos rollback de la aprobación.
                 \Log::error("Error enviando correo Vinculación: " . $eMail->getMessage());
                 $mensajeFlash .= " (Advertencia: El cambio se guardó, pero falló el envío del correo).";
             }
@@ -722,7 +797,6 @@ public function procesarSolicitudPtar(Request $request)
         return back()->with('error', 'Error crítico al procesar la solicitud. Intente nuevamente.');
     }
 }
-
 
 
 
