@@ -60,7 +60,7 @@
             @endif
 
             <center>
-                <a href="http://localhost:8081/sea" class="btn btn-blue">Ir al Sistema SEA</a>
+                <a href="https://sea.ambiente.gob.sv" class="btn btn-blue">Ir al Sistema SEA</a>
             </center>
         </div>
 

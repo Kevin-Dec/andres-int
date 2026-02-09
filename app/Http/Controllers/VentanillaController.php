@@ -735,17 +735,31 @@ public function procesarEstadoDocumento(Request $request) {
 
         //modificar proyecto
 
-        if($categoriaGuardar == 1) {
-
-            $datos->ESTP_ID = 6;
-            $datos->ACTI_ID = 100;
-
+                // A) Definir ACTIVIDAD según el Nivel de Categoría
+        if ($categoriaGuardar == 1) {
+            $datos->ACTI_ID = 100; // Notificación
         } else {
-
-            $datos->ESTP_ID = 7;
-            $datos->ACTI_ID = 97;
-
+            $datos->ACTI_ID = 103; // Resolución
         }
+
+        // B) Definir ESTADO según si es DOT o SEA
+        if ($datos->DOT == 1) {
+            // Si es Proyecto DOT, se mantiene en Estado 8
+            $datos->ESTP_ID = 8; 
+        } else {
+            // Si es Proyecto SEA (Normal), finaliza en Estado 10 (Aprobado)
+            $datos->ESTP_ID = 10; 
+        }
+
+
+
+
+
+
+
+
+
+
 
         $datos->CATE_ID = $categoriaGuardar;
         $datos->PROY_ACTIVO = 1;

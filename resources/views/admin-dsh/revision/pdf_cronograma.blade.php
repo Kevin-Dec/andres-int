@@ -331,22 +331,45 @@
             El Titular y el Responsable Técnico manifiestan que la información aquí consignada es fidedigna y refleja la planificación operativa real del sistema de tratamiento, comprometiéndose a ejecutar los muestreos y análisis conforme a las frecuencias y parámetros establecidos en el <strong>Reglamento Técnico Salvadoreño RTS 13.05.01:24</strong> (Acuerdo N° 130), asumiendo las responsabilidades administrativas y legales derivadas de su incumplimiento o falsedad.
         </div>
 
-        <div class="sig-box">
-            <div class="sig-line"></div>
-            @if($tieneTitular)
-                <strong>{{ $prog->ptar->titular->TITU_NOMBRE }}</strong><br>
-                TITULAR
+        <!-- FIRMA ÚNICA CENTRALIZADA -->
+    <div style="width: 100%; text-align: center; margin-top: 40px;">
+        
+        <!-- Línea de firma más ancha -->
+        <div style="border-top: 1px solid #333; margin: 0 auto 10px auto; width: 60%;"></div>
+        
+        <!-- NOMBRE DEL RESPONSABLE (Gestor o Titular si autogestiona) -->
+        <strong style="text-transform: uppercase; font-size: 11px;">
+            @if($prog->ptar->gestor)
+                {{ $prog->ptar->gestor->TITU_NOMBRE }}
+            @elseif($tieneTitular)
+                {{ $prog->ptar->titular->TITU_NOMBRE }}
             @else
-                PENDIENTE
+                PENDIENTE DE ASIGNACIÓN
             @endif
-        </div>
+        </strong>
+        <br>
+        
+        <!-- NUEVO TÍTULO DEL CARGO -->
+        <span style="font-weight: bold; font-size: 10px;">ENCARGADO DE GESTIÓN PTAR</span>
+        <br>
+        
+        <!-- NOMBRE DE LA PLANTA (Debajo del cargo) -->
+        <span style="font-size: 9px; color: #555; display: block; margin-top: 2px;">
+            {{ $prog->ptar->nombre_ptar }}
+        </span>
 
-        <div class="sig-box">
-            <div class="sig-line"></div>
-            <strong>{{ $prog->ptar->gestor->TITU_NOMBRE ?? ($tieneTitular ? '(Autogestión)' : 'PENDIENTE') }}</strong><br>
-            GESTOR AMBIENTAL
-        </div>
-        <div style="clear: both;"></div>
+        <!-- DUI/NIT del Firmante -->
+        <span style="font-size: 8px; color: #777;">
+            @if($prog->ptar->gestor)
+                DUI/NIT: {{ $prog->ptar->gestor->TITU_NIT }}
+            @elseif($tieneTitular)
+                DUI/NIT: {{ $prog->ptar->titular->TITU_NIT }}
+            @endif
+        </span>
+
+    </div>
+    
+    <div style="clear: both;"></div>
     </div>
 
 </body>
