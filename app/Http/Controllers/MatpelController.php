@@ -1,0 +1,198 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Proyecto;
+use App\Models\SitioAlmacenamientoMatpel;
+use App\Models\TramiteCompuestoMercurio;
+use App\Models\TramiteMatpel;
+use App\Models\TramiteMaterialesMatpel;
+use App\Models\TramiteVehiculosMatpel;
+use App\Models\TramiteConductoresMatpel;
+use App\Models\TramiteFacturaMatpel;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Session;
+use SebastianBergmann\Environment\Console;
+
+class MatpelController extends Controller
+{
+    //
+    public function indexVentanillaTramitesMatpel() {
+
+        $proyectos = $this->getTramitesVerificar();
+        return view('main.matpel.ventanilla_tramites_index', compact('proyectos'));
+
+    }
+
+    public function getTramitesVerificar($palabra = "") {
+
+        $info = DB::table('tramite_matpel')
+            ->where('APROBADO', 0)
+            ->orderBy('ID_TRAMITE', 'desc');
+
+
+        if ($palabra) {
+            $info->where(function ($query) use ($palabra) {
+                $query->where('NOMBRE_TITULAR', 'like', "%$palabra%")
+                    ->orWhere('ID_TRAMITE', 'like', "%$palabra%")
+                    ->orWhere('NUMERO_CONTROL_INTERNO', 'like', "%$palabra%");
+            });
+        }
+
+        return $info
+            ->paginate(25)
+            ->withPath(route('buscar-ventanilla-tramites-matpel', [$palabra]));
+    }
+
+    public function buscarTramiteMatpel($palabra = "") {
+
+        $proyectos = $this->getTramitesVerificar($palabra);
+
+        return view('main.matpel.viewListTramitesMatpel', compact('proyectos'));
+
+
+    }
+
+    public function viewTramiteIndex($idTramite = 0) {
+
+        $dataTramite = TramiteMatpel::where('ID_TRAMITE', $idTramite)->first();
+        $dataMateriales = TramiteMaterialesMatpel::where('ID_TRAMITE', $idTramite)->get();
+        $dataVehiculo = TramiteVehiculosMatpel::where('COD_TRAMITE', $idTramite)->get();
+        $dataConductores = TramiteConductoresMatpel::where('COD_TRAMITE', $idTramite)->get();
+        $dataSitioAlmacen = SitioAlmacenamientoMatpel::where('ID_TRAMITE', $idTramite)->get();
+        $dataFactura = TramiteFacturaMatpel::where('ID_TRAMITE', $idTramite)->get();
+        $dataMercurio = TramiteCompuestoMercurio::where('ID_TRAMITE', $idTramite)->get();
+        $dataProyecto = Proyecto::where('ID_TRAMITE_MATPEL', $idTramite)->first();
+
+        /*print("DATOS DE TRAMITE:".$dataTramite."<br>");
+        print("DATOS DE MATERIALES:".$dataMateriales."<br>");
+        print("DATOS DE VEHICULO:".$dataVehiculo."<br>");
+        print("DATOS DE CONDUCTORES:".$dataConductores."<br>");
+        print("DATOS DE SITIO:".$dataSitioAlmacen."<br>");
+        print("DATOS DE FACTURAS:".$dataFactura."<br>");
+        print("DATOS DE COMPUESTO MERCURIO:".$dataMercurio."<br>");
+        print("DATOS DE PROYECTO:".$dataProyecto."<br>");*/
+        return view('main.matpel.indexDataMatpel', compact(
+          'dataTramite',
+          'dataMateriales',
+          'dataVehiculo',
+          'dataConductores',
+          'dataSitioAlmacen',
+          'dataFactura',
+          'dataMercurio',
+          'dataProyecto'
+      ));
+    }
+
+    public function accionTramite(Request $request)
+    {
+        Log::info('REQUEST ACCION', $request->all());
+
+        $request->validate([
+            'accion' => 'required|in:aprobar,rechazar',
+            'numeroSolicitud' => 'required|string'
+        ]);
+
+        Log::info('ANTES DE OBTENER TOKEN');
+
+        // 1️⃣ Obtener token CIEX
+        $tokenData = $this->obtenerTokenCIEX();
+
+        Log::info('DESPUES DE OBTENER TOKEN', $token ?? []);
+
+        if (!$tokenData) {
+            return response()->json([
+                'success' => false,
+                'message' => 'No se pudo obtener token de CIEX'
+            ], 500);
+        }
+
+        // 2️⃣ Autorizar solicitud
+        $estado = $request->accion === 'aprobar' ? 1 : 2;
+
+        $response = $this->autorizarSolicitudCIEX(
+            $tokenData['access_token'],
+            $request->numeroSolicitud,
+            $estado
+        );
+
+        if (!$response) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Error al autorizar la solicitud en CIEX'
+            ], 500);
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Solicitud procesada correctamente'
+        ]);
+    }
+
+    private function obtenerTokenCIEX()
+    {
+        try {
+            $response = Http::asForm()->post(
+                'https://keycloakqa.ciexelsalvador.gob.sv:8443/realms/sfce-uat/protocol/openid-connect/token',
+                [
+                    'client_id'     => 'sfce-autorizar-solicitud',
+                    'client_secret' => 'TH6A7maubc95F1joUFqjO70IG6dM1Yc3',
+                    'grant_type'    => 'password',
+                    'username'      => 'marn',
+                    'password'      => 'marn2025'
+                ]
+            );
+
+            if (!$response->successful()) {
+                return null;
+            }
+
+            $data = $response->json();
+
+            // Guardar token
+            DB::table('sea.ciex_tokens')->insert([
+                'access_token'       => $data['access_token'],
+                'expires_in'         => $data['expires_in'],
+                'refresh_expires_in' => $data['refresh_expires_in'],
+                'refresh_token'      => $data['refresh_token'],
+                'token_type'         => $data['token_type'],
+                'not_before_policy'  => $data['not-before-policy'],
+                'session_state'      => $data['session_state'],
+                'scope'              => $data['scope'],
+                'created_at'         => now()
+            ]);
+
+            return $data;
+
+        } catch (\Exception $e) {
+            return null;
+        }
+    }
+
+    private function autorizarSolicitudCIEX($accessToken, $numeroSolicitud, $codigoEstado)
+    {
+        try {
+            $response = Http::withToken($accessToken)
+                ->post('https://qasfce.ciexelsalvador.gob.sv:9443/api/marn/autorizarSolicitud', [
+                    'numeroSolicitud'       => $numeroSolicitud,
+                    'numeroMandamientoPago' => null,
+                    'monto'                 => null,
+                    'codigoEstado'          => $codigoEstado,
+                    'estado'                => $codigoEstado == 1 ? 'Aprobado' : 'Rechazado',
+                    'observada'             => 'No',
+                    'codigoDeBarra'         => null,
+                    'mandamiento'           => null
+                ]);
+
+            return $response->successful();
+
+        } catch (\Exception $e) {
+            return false;
+        }
+    }
+
+
+}
