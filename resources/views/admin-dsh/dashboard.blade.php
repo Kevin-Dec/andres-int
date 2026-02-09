@@ -36,8 +36,10 @@
         </div>
 
         {{-- CARD 2: USUARIOS --}}
+             {{-- CARD 2: USUARIOS --}}
         <div class="col-sm-6 col-lg-3">
-            <a href="{{ route('admin.dsh.ptar.index', ['filtro' => 'solicitudes']) }}" class="card card-link card-link-pop text-decoration-none h-100 border-start-lg border-start-warning">
+            {{-- 1. Quitamos el 'href' del contenedor principal y lo volvemos un div --}}
+            <div class="card h-100 border-start-lg border-start-warning">
                 <div class="card-body">
                     <div class="d-flex align-items-center mb-3">
                         <div class="subheader text-warning fw-bold text-uppercase">Usuarios</div>
@@ -45,14 +47,25 @@
                             <span class="avatar bg-warning-lt rounded"><i class="fas fa-user-plus"></i></span>
                         </div>
                     </div>
-                    <div class="d-flex align-items-baseline">
-                        <div class="h1 mb-0 me-2">{{ $stats['pendientes_vinculacion'] }}</div>
-                        <div class="me-auto">
-                            <span class="text-muted lh-1">Solicitudes</span>
+                    
+                    {{-- 2. Enlace A: Al hacer clic en el número, te lleva al FILTRO (Solo ver) --}}
+                    <a href="{{ route('admin.dsh.ptar.index', ['filtro' => 'solicitudes']) }}" class="text-decoration-none text-reset">
+                        <div class="d-flex align-items-baseline">
+                            <div class="h1 mb-0 me-2">{{ $stats['pendientes_vinculacion'] }}</div>
+                            <div class="me-auto">
+                                <span class="text-muted lh-1">Solicitudes</span>
+                            </div>
                         </div>
+                    </a>
+
+                    {{-- 3. Enlace B: El botón ahora lleva a la pantalla de ACCIÓN (Aprobar/Rechazar) --}}
+                    <div class="mt-3">
+                        <a href="{{ route('admin.dsh.ptar.solicitudes') }}" class="btn btn-outline-warning w-100 btn-sm text-dark">
+                            Gestionar Accesos
+                        </a>
                     </div>
                 </div>
-            </a>
+            </div>
         </div>
 
         {{-- CARD 3: HISTORIAL --}}
@@ -356,7 +369,7 @@
                 </div>
             </div>
         </div>
-        
+
 
     </div>
 
