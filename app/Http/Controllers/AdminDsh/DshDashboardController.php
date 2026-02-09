@@ -15,39 +15,92 @@ class DshDashboardController extends Controller
     /**
      * Muestra el panel principal del módulo DSH con estadísticas y tareas pendientes.
      */
-    public function index()
-    {
-        // 1. CÁLCULO DE INDICADORES (KPIs) PARA EL DASHBOARD
-        // Se utilizan para las tarjetas de la parte superior
-        $stats = [
-            // A. Solicitudes de vinculación de usuarios a plantas
-            'pendientes_vinculacion' => Ptar::where('estado_gestion', 'PENDIENTE')->count(),
+    
 
-            // B. Programaciones que el usuario ya envió y esperan revisión del técnico
-            'pendientes_programacion' => DshProgramacionAnual::where('estado', 'ENVIADO')->count(),
+ 
 
-            // C. Programaciones que han sido devueltas con observaciones
-            'observados' => DshProgramacionAnual::where('estado', 'OBSERVADO')->count(),
 
-            // D. Programaciones aprobadas en el año actual (KPI de productividad anual)
-            'aprobados'  => DshProgramacionAnual::where('estado', 'APROBADO')
-                                                ->where('anio', date('Y'))
-                                                ->count(),
+public function index()
+{
+    $anioActual = now()->year; // Año dinámico (2026, 2027...)
 
-            // E. Total de plantas activas en el sistema
-            'ptars_activas' => Ptar::where('estado', 'ACTIVA')->count(),
-        ];
+    // -------------------------------------------------------------------------
+    // 1. CÁLCULO DE INDICADORES (KPIs)
+    // -------------------------------------------------------------------------
+    $stats = [
+        'pendientes_vinculacion'  => Ptar::where('estado_gestion', 'PENDIENTE')->count(),
+        'pendientes_programacion' => DshProgramacionAnual::where('estado', 'ENVIADO')->count(),
+        'observados'              => DshProgramacionAnual::where('estado', 'OBSERVADO')->count(),
+        'aprobados'               => DshProgramacionAnual::where('estado', 'APROBADO')
+                                        ->where('anio', $anioActual)->count(),
+        'ptars_activas'           => Ptar::where('estado', 'ACTIVA')->count(),
+    ];
 
-        // 2. LISTA DE TAREAS PENDIENTES (Tabla principal del Dashboard)
-        // Se carga 'ptar.gestor' también para evitar errores si la planta no tiene titular definido aún.
-        $pendientesProgramacion = DshProgramacionAnual::with(['ptar.titular', 'ptar.gestor'])
-            ->where('estado', 'ENVIADO')
-            ->orderBy('fecha_presentacion', 'asc') // FIFO: Lo más antiguo aparece primero para atenderlo antes
-            ->paginate(10);
+    // -------------------------------------------------------------------------
+    // 2. BANDEJA DE ENTRADA
+    // -------------------------------------------------------------------------
+    $pendientesProgramacion = DshProgramacionAnual::with(['ptar.titular', 'ptar.gestor'])
+        ->where('estado', 'ENVIADO')
+        ->orderBy('fecha_presentacion', 'asc')
+        ->paginate(10);
 
-        // 3. RETORNO DE LA VISTA
-        return view('admin-dsh.dashboard', compact('stats', 'pendientesProgramacion'));
-    }
+    // -------------------------------------------------------------------------
+    // 3. CARGA LABORAL: VINCULACIONES (Mes Actual)
+    // -------------------------------------------------------------------------
+    $cargaVinculaciones = \Illuminate\Support\Facades\DB::table('tecnico as t')
+        ->leftJoin('dsh_vinculacion_historial as h', function($join) {
+            $join->on('t.TECN_ID', '=', 'h.id_tecnico_asignado')
+                 ->whereMonth('h.fecha_solicitud', now()->month)
+                 ->whereYear('h.fecha_solicitud', now()->year);
+        })
+        ->selectRaw('
+            t.TECN_ALIAS,
+            t.dsh_tipo_asignacion,
+            COUNT(h.id_historial) as total,
+            SUM(CASE WHEN h.estado_final = "APROBADO" THEN 1 ELSE 0 END) as aprobadas,
+            SUM(CASE WHEN h.estado_final = "RECHAZADO" THEN 1 ELSE 0 END) as rechazadas
+        ')
+        ->where('t.GRUE_ID', 30)
+        ->where('t.TECN_ACTIVO', 1)
+        ->whereIn('t.dsh_tipo_asignacion', ['ESPECIAL', 'ORDINARIA', 'AMBAS']) 
+        ->groupBy('t.TECN_ID', 't.TECN_ALIAS', 't.dsh_tipo_asignacion')
+        ->orderByDesc('total')
+        ->get();
+
+    // -------------------------------------------------------------------------
+    // 4. CARGA LABORAL: ASIGNACIÓN ANUAL (Año Actual Dinámico)
+    // -------------------------------------------------------------------------
+    $cargaRevisiones = \Illuminate\Support\Facades\DB::table('tecnico as t')
+        ->leftJoin('dsh_programaciones_anuales as p', function($join) use ($anioActual) {
+            $join->on('t.TECN_ID', '=', 'p.id_revisor')
+                 ->where('p.anio', '=', $anioActual); // Filtro dinámico
+        })
+        ->selectRaw('
+            t.TECN_ALIAS,
+            t.dsh_tipo_asignacion,
+            COUNT(p.id_programacion) as total,
+            SUM(CASE WHEN p.estado = "APROBADO" THEN 1 ELSE 0 END) as aprobadas,
+            SUM(CASE WHEN p.estado = "OBSERVADO" THEN 1 ELSE 0 END) as observadas,
+            SUM(CASE WHEN p.estado = "ENVIADO" THEN 1 ELSE 0 END) as pendientes
+        ')
+        ->where('t.GRUE_ID', 30)
+        ->where('t.TECN_ACTIVO', 1)
+        ->whereIn('t.dsh_tipo_asignacion', ['ESPECIAL', 'ORDINARIA', 'AMBAS'])
+        ->groupBy('t.TECN_ID', 't.TECN_ALIAS', 't.dsh_tipo_asignacion')
+        ->orderByDesc('total')
+        ->get();
+
+    return view('admin-dsh.dashboard', compact(
+        'stats', 
+        'pendientesProgramacion', 
+        'cargaVinculaciones', 
+        'cargaRevisiones'
+    ));
+}
+
+
+
+
 
     public function indexCalendario()
 {
