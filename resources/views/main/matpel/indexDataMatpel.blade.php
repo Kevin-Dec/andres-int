@@ -1,4 +1,7 @@
 @extends('layouts.template')
+@section('pretittle')
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+@endsection
 @section('pretittle', 'Vista general')
 @section('tittle', 'DETALLE DE TRAMITES MATERIALES PELIGROSOS')
 
@@ -81,7 +84,7 @@
                 }
             }
 
-    </script>    
+    </script>  
 
     <script>
             function redirigirMapa() {
@@ -156,6 +159,9 @@
 @endsection
 
 @section('content')
+<p hidden class="text-center" id="CoorProyecto">
+    {{ $dataProyecto->PROY_UBICACION}}
+</p>
 <div class="col-sm-12 col-md-2">
     <a href="#" onclick="window.history.back()" class="btn btn-light" data-toggle='tooltip' title="Regresar"> <i
          class="fas fa-chevron-left"></i> &nbsp; Regresar
@@ -270,13 +276,10 @@
                                     <div class="d-flex justify-content-end mb-3">
                                         <a href="https://proximity.ambiente.gob.sv/html/mapproximity.php?id={{ $dataProyecto->PROY_ID }}" Target="_blank" class="btn btn-primary btn-lg">Verificar la proximidad de otros proyectos</a>
                                     </div>
-                                    <div class="card-body p-0" id="map" style="height: 400px; border-radius: 8px;">
-                                        <!-- Aquí se inicializaría el mapa con JavaScript -->
-                                    </div>
-                                    <!--div class="border rounded overflow-hidden" style="height: 420px;"-->
+                                    <div class="border rounded overflow-hidden" style="height: 420px;"-->
                                         <!-- MAPA -->
-                                        <!--div id="map" style="width:100%; height:100%;"></div-->
-                                    <!--/div-->
+                                        <div id="map" style="width:100%; height:100%;"></div>
+                                    </div>
                                 </div>
                             </div>
                         </div>
