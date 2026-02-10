@@ -121,14 +121,17 @@
     </script>   
 
     <script>
-        function verPdf(base64) {
-            const pdfData = `data:application/pdf;base64,${base64}`;
-            document.getElementById('pdfViewer').src = pdfData;
+        function verPdf(id) {
+            const url = `{{ url('administrar/proyecto/matpel/factura/pdf') }}/${id}`;
+            document.getElementById('pdfViewer').src = url;
 
-            const modal = new bootstrap.Modal(document.getElementById('pdfModal'));
+            const modal = new bootstrap.Modal(
+                document.getElementById('pdfModal')
+            );
             modal.show();
         }
     </script>
+
 
     <script>
         function accionTramite(accion) {
@@ -476,7 +479,7 @@
                                                 <td>
                                                     @if(str_starts_with($factura->ADJUNTO_FACTURA, 'JVBER'))
                                                         <button class="btn btn-sm btn-primary"
-                                                            onclick="verPdf('{{ $factura->ADJUNTO_FACTURA }}')">
+                                                            onclick="verPdf('{{ $factura->ID_FACTURA }}')">
                                                             Ver PDF
                                                         </button>
                                                     @else
@@ -649,8 +652,10 @@
                                     <h5 class="modal-title">Documento PDF</h5>
                                     <button class="btn-close" data-bs-dismiss="modal"></button>
                                 </div>
-                                <div class="modal-body">
-                                    <iframe id="pdfViewer" style="width:100%; height:80vh;" frameborder="0"></iframe>
+                                <div class="modal-body" style="height:80vh">
+                                    <iframe id="pdfViewer"
+                                            style="width:100%; height:100%; border:none;">
+                                    </iframe>
                                 </div>
                             </div>
                         </div>
