@@ -87,6 +87,24 @@ class MatpelController extends Controller
       ));
     }
 
+    public function verPdf($id)
+    {
+        $factura = TramiteFacturaMatpel::where('ID_FACTURA', $id)->firstOrFail();
+
+        $base64 = preg_replace('/\s+/', '', $factura->ADJUNTO_FACTURA);
+
+        if (str_starts_with($base64, 'data:')) {
+            $base64 = explode(',', $base64)[1];
+        }
+
+        $pdf = base64_decode($base64);
+
+        return response($pdf)
+            ->header('Content-Type', 'application/pdf')
+            ->header('Content-Disposition', 'inline; filename="factura.pdf"');
+    }
+
+
     public function accionTramite(Request $request)
     {
         Log::info('REQUEST ACCION', $request->all());

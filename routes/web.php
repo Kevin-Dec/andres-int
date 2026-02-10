@@ -515,6 +515,9 @@ route::group(['prefix'=> 'administrar','middleware' => ['auth','admin' , 'dobleF
         //Vista de datos tramites matpel
         Route::get('proyecto/view/tramites/matpel/{idTramite?}', [MatpelController::class, 'viewTramiteIndex'])->name('view-tramites-matpel');
         
+        //Vista archivo de factura de tramite
+        Route::get('proyecto/matpel/factura/pdf/{id}', [MatpelController::class, 'verPdf'])->name('factura.pdf');
+
         //Conexión APIs CIEX
         Route::post('proyecto/matpel/tramite/accion',[MatpelController::class, 'accionTramite'])->name('matpel.tramite.accion');
         ////////////-------------------------------MATPEL---------------------------------------////////////
