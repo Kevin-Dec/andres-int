@@ -6,6 +6,9 @@ use App\Http\Controllers\Controller;
 use App\Models\Ptar;
 use App\Models\DshProgramacionAnual;
 use App\Models\DshEventoMuestreo;
+use Illuminate\Http\Request; // <--- AGREGAR ESTA LÍNEA OBLIGATORIAMENTE
+use Illuminate\Support\Facades\DB; 
+use App\Models\DshHistorialRevisiones;
 
 class DshDashboardController extends Controller
 {
@@ -22,31 +25,29 @@ class DshDashboardController extends Controller
 
 public function index()
 {
-    $anioActual = now()->year; // Año dinámico (2026, 2027...)
+    $anioActual = now()->year;
 
-    // -------------------------------------------------------------------------
-    // 1. CÁLCULO DE INDICADORES (KPIs)
-    // -------------------------------------------------------------------------
+    // 1. KPIs
     $stats = [
         'pendientes_vinculacion'  => Ptar::where('estado_gestion', 'PENDIENTE')->count(),
         'pendientes_programacion' => DshProgramacionAnual::where('estado', 'ENVIADO')->count(),
         'observados'              => DshProgramacionAnual::where('estado', 'OBSERVADO')->count(),
-        'aprobados'               => DshProgramacionAnual::where('estado', 'APROBADO')
-                                        ->where('anio', $anioActual)->count(),
+        'aprobados'               => DshProgramacionAnual::where('estado', 'APROBADO')->where('anio', $anioActual)->count(),
         'ptars_activas'           => Ptar::where('estado', 'ACTIVA')->count(),
     ];
 
-    // -------------------------------------------------------------------------
-    // 2. BANDEJA DE ENTRADA
-    // -------------------------------------------------------------------------
-    $pendientesProgramacion = DshProgramacionAnual::with(['ptar.titular', 'ptar.gestor'])
+    // 2. BANDEJA
+    $pendientesProgramacion = DshProgramacionAnual::with([
+            'ptar.titular', 
+            'ptar.gestor', 
+            'revisor' // <--- AGREGAMOS ESTO para traer los datos del modelo Tecnicos
+        ])
         ->where('estado', 'ENVIADO')
         ->orderBy('fecha_presentacion', 'asc')
         ->paginate(10);
+        
 
-    // -------------------------------------------------------------------------
-    // 3. CARGA LABORAL: VINCULACIONES (Mes Actual)
-    // -------------------------------------------------------------------------
+    // 3. CARGA VINCULACIONES
     $cargaVinculaciones = \Illuminate\Support\Facades\DB::table('tecnico as t')
         ->leftJoin('dsh_vinculacion_historial as h', function($join) {
             $join->on('t.TECN_ID', '=', 'h.id_tecnico_asignado')
@@ -54,6 +55,7 @@ public function index()
                  ->whereYear('h.fecha_solicitud', now()->year);
         })
         ->selectRaw('
+            t.TECN_ID,  -- <<--- AGREGADO AQUÍ
             t.TECN_ALIAS,
             t.dsh_tipo_asignacion,
             COUNT(h.id_historial) as total,
@@ -67,21 +69,21 @@ public function index()
         ->orderByDesc('total')
         ->get();
 
-    // -------------------------------------------------------------------------
-    // 4. CARGA LABORAL: ASIGNACIÓN ANUAL (Año Actual Dinámico)
-    // -------------------------------------------------------------------------
+    // 4. CARGA REVISIONES (ASIGNACIÓN ANUAL)
     $cargaRevisiones = \Illuminate\Support\Facades\DB::table('tecnico as t')
         ->leftJoin('dsh_programaciones_anuales as p', function($join) use ($anioActual) {
             $join->on('t.TECN_ID', '=', 'p.id_revisor')
-                 ->where('p.anio', '=', $anioActual); // Filtro dinámico
+                 ->where('p.anio', '=', $anioActual);
         })
         ->selectRaw('
+            t.TECN_ID, -- <<--- AGREGADO AQUÍ (Esto solucionará el error)
             t.TECN_ALIAS,
             t.dsh_tipo_asignacion,
             COUNT(p.id_programacion) as total,
             SUM(CASE WHEN p.estado = "APROBADO" THEN 1 ELSE 0 END) as aprobadas,
             SUM(CASE WHEN p.estado = "OBSERVADO" THEN 1 ELSE 0 END) as observadas,
-            SUM(CASE WHEN p.estado = "ENVIADO" THEN 1 ELSE 0 END) as pendientes
+            SUM(CASE WHEN p.estado = "ENVIADO" THEN 1 ELSE 0 END) as pendientes,
+            SUM(CASE WHEN p.estado = "BORRADOR" THEN 1 ELSE 0 END) as borradores
         ')
         ->where('t.GRUE_ID', 30)
         ->where('t.TECN_ACTIVO', 1)
@@ -89,6 +91,8 @@ public function index()
         ->groupBy('t.TECN_ID', 't.TECN_ALIAS', 't.dsh_tipo_asignacion')
         ->orderByDesc('total')
         ->get();
+
+
 
     return view('admin-dsh.dashboard', compact(
         'stats', 
@@ -174,6 +178,26 @@ public function index()
         }
 
         return response()->json($dataCalendario);
+    }
+
+
+   public function obtenerAsignacionesTecnico(Request $request)
+    {
+        $idTecnico = $request->id_tecnico;
+        $anio = now()->year;
+
+        // Usamos Eloquent para traer la PTAR y el Historial anidado
+        $asignaciones = DshProgramacionAnual::with([
+                'ptar:id_ptar,nombre_ptar,codigo_dsh', // Solo campos necesarios
+                'historial' => function($q) {
+                    $q->orderBy('created_at', 'desc'); // Lo más reciente primero
+                }
+            ])
+            ->where('id_revisor', $idTecnico)
+            ->where('anio', $anio)
+            ->get();
+
+        return response()->json($asignaciones);
     }
 
 

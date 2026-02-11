@@ -152,21 +152,60 @@
                                             </div>
                                         </div>
                                     </td>
-                                    <td>
-                                        <div class="text-secondary small text-truncate" style="max-width: 150px;">
-                                            <i class="fas fa-user-circle me-1"></i> 
-                                            {{ $prog->ptar->titular->TITU_NOMBRE ?? ($prog->ptar->gestor->TITU_NOMBRE ?? 'Sin Asignar') }}
-                                        </div>
-                                        <div class="text-muted small">
-                                            <i class="far fa-clock me-1"></i> {{ \Carbon\Carbon::parse($prog->fecha_presentacion)->diffForHumans() }}
-                                        </div>
-                                    </td>
-                                    <td><span class="badge bg-orange-lt">Enviado</span></td>
-                                    <td class="text-end">
-                                        <a href="{{ route('admin.dsh.revision.show', $prog->id_programacion) }}" class="btn btn-primary btn-icon btn-sm" title="Revisar">
+                                    
+
+
+
+
+
+
+
+
+
+
+                                    {{-- ESTE ES EL BLOQUE QUE DEBES PEGAR EN LA COLUMNA DE "RESPONSABLE" --}}
+<td>
+    {{-- 1. EMISOR (Nombre de la Empresa / Titular) --}}
+    <div class="text-secondary small text-truncate" style="max-width: 200px;">
+        <i class="fas fa-building me-1"></i> 
+        {{ $prog->ptar->titular->TITU_NOMBRE ?? ($prog->ptar->gestor->TITU_NOMBRE ?? 'Sin Titular') }}
+    </div>
+
+    {{-- 2. TÉCNICO REVISOR (LO NUEVO) --}}
+    <div class="mt-1">
+        @if($prog->revisor)
+            {{-- Si hay revisor, mostramos el nombre del usuario o el alias --}}
+            <span class="text-primary fw-bold small" title="Revisor Asignado">
+                <i class="fas fa-user-check me-1"></i> 
+                {{ $prog->revisor->usuarios->USUA_NOMBRE ?? $prog->revisor->TECN_ALIAS }}
+            </span>
+        @else
+            {{-- Si NO hay revisor asignado --}}
+            <span class="badge bg-warning-lt badge-sm">
+                Sin Revisor
+            </span>
+        @endif
+    </div>
+
+    {{-- 3. TIEMPO (Hace X horas) --}}
+    <div class="text-muted small mt-1">
+        <i class="far fa-clock me-1"></i> 
+        {{ \Carbon\Carbon::parse($prog->fecha_presentacion)->diffForHumans() }}
+    </div>
+</td>
+
+
+
+
+
+
+
+                                        <td><span class="badge bg-orange-lt">Enviado</span></td>
+                                            <td class="text-end">
+                                            <a href="{{ route('admin.dsh.revision.show', $prog->id_programacion) }}" class="btn btn-primary btn-icon btn-sm" title="Revisar">
                                             <i class="fas fa-edit"></i>
-                                        </a>
-                                    </td>
+                                            </a>
+                                        </td>
                                 </tr>
                             @empty
                                 <tr>
@@ -305,11 +344,11 @@
 
         {{-- COLUMNA 2: ASIGNACIÓN ANUAL --}}
            {{-- COLUMNA 2: ASIGNACIÓN ANUAL --}}
+             {{-- COLUMNA 2: ASIGNACIÓN ANUAL --}}
         <div class="col-md-6">
             <div class="card h-100 shadow-sm">
                 <div class="card-header border-bottom">
                     <h3 class="card-title text-orange">
-                        {{-- Título Dinámico --}}
                         <i class="fas fa-clipboard-list me-2"></i> Asignación Anual ({{ date('Y') }})
                     </h3>
                 </div>
@@ -319,7 +358,8 @@
                             <tr>
                                 <th>Técnico</th>
                                 <th class="text-center">Total</th>
-                                <th>Estado (Ok / Obs / Pend)</th>
+                                <th>Estado</th>
+                                <th></th> {{-- Columna para botón --}}
                             </tr>
                         </thead>
                         <tbody>
@@ -331,38 +371,42 @@
                                                 {{ substr($tec->TECN_ALIAS, 0, 2) }}
                                             </span>
                                             <div class="flex-fill">
-                                                <div class="font-weight-medium text-truncate">{{ $tec->TECN_ALIAS }}</div>
-                                                <div class="text-muted small" style="font-size: 0.7rem;">
-                                                    {{ ucfirst(strtolower($tec->dsh_tipo_asignacion)) }}
-                                                </div>
+                                                <div class="font-weight-medium text-truncate" style="max-width: 100px;">{{ $tec->TECN_ALIAS }}</div>
+                                                <div class="text-muted small" style="font-size: 0.7rem;">{{ ucfirst(strtolower($tec->dsh_tipo_asignacion)) }}</div>
                                             </div>
                                         </div>
                                     </td>
                                     <td class="text-center">
                                         <span class="badge bg-orange-lt">{{ $tec->total }}</span>
                                     </td>
-                                    <td style="width: 40%">
+                                    <td style="width: 35%">
+                                        {{-- Barra de Progreso Completa --}}
                                         <div class="progress progress-sm mt-1 mb-1">
                                             @php $total = $tec->total ?: 1; @endphp
-                                            {{-- Verde: Aprobadas --}}
                                             <div class="progress-bar bg-success" style="width: {{ ($tec->aprobadas/$total)*100 }}%" title="Aprobadas"></div>
-                                            {{-- Naranja: Observadas --}}
                                             <div class="progress-bar bg-warning" style="width: {{ ($tec->observadas/$total)*100 }}%" title="Observadas"></div>
-                                            {{-- Gris (Vacío): Pendientes --}}
+                                            <div class="progress-bar bg-info" style="width: {{ ($tec->pendientes/$total)*100 }}%" title="Enviadas"></div>
+                                            <div class="progress-bar bg-secondary" style="width: {{ ($tec->borradores/$total)*100 }}%" title="Borradores"></div>
                                         </div>
-                                        <div class="d-flex justify-content-between small text-muted" style="font-size: 0.75rem;">
-                                            <span title="Aprobadas"><i class="fas fa-check text-success me-1"></i>{{ $tec->aprobadas }}</span>
-                                            <span title="Observadas"><i class="fas fa-exclamation-triangle text-warning me-1"></i>{{ $tec->observadas }}</span>
-                                            <span title="Pendientes"><i class="far fa-clock text-secondary me-1"></i>{{ $tec->pendientes }}</span>
+                                        
+                                        {{-- Leyenda Numérica --}}
+                                        <div class="d-flex justify-content-between small text-muted" style="font-size: 0.7rem;">
+                                            <span title="Aprobadas"><i class="fas fa-check text-success"></i> {{ $tec->aprobadas }}</span>
+                                            <span title="Observadas"><i class="fas fa-exclamation-triangle text-warning"></i> {{ $tec->observadas }}</span>
+                                            <span title="Enviadas/Pendientes"><i class="far fa-clock text-info"></i> {{ $tec->pendientes }}</span>
+                                            <span title="Borradores"><i class="fas fa-pencil-alt text-secondary"></i> {{ $tec->borradores }}</span>
                                         </div>
+                                    </td>
+                                    <td class="text-end">
+                                        {{-- Botón VER DETALLE --}}
+                                        <button type="button" class="btn btn-icon btn-ghost-secondary btn-sm" 
+                                                onclick="verDetalleAsignacion('{{ $tec->TECN_ID }}', '{{ $tec->TECN_ALIAS }}')">
+                                            <i class="fas fa-eye"></i>
+                                        </button>
                                     </td>
                                 </tr>
                             @empty
-                                <tr>
-                                    <td colspan="3" class="text-center py-4 text-muted small">
-                                        Sin asignaciones para el año {{ date('Y') }}.
-                                    </td>
-                                </tr>
+                                <tr><td colspan="4" class="text-center py-4 text-muted small">Sin asignaciones.</td></tr>
                             @endforelse
                         </tbody>
                     </table>
@@ -371,7 +415,209 @@
         </div>
 
 
+
+
+
     </div>
 
 </div>
+
+
+
+{{-- =============================================================== --}}
+{{-- MODAL DETALLE DE ASIGNACIONES (CON HISTORIAL) --}}
+{{-- =============================================================== --}}
+<div class="modal fade" id="modalDetalleTecnico" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header bg-light">
+                <h5 class="modal-title">
+                    <i class="fas fa-folder-open me-2 text-muted"></i>
+                    Asignaciones: <span id="modalTecnicoNombre" class="fw-bold text-dark"></span>
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            
+            <div class="modal-body p-0">
+                {{-- Spinner de Carga --}}
+                <div id="loadingModal" class="text-center py-5" style="display:none;">
+                    <div class="spinner-border text-primary" role="status"></div>
+                    <div class="mt-2 text-muted small">Cargando expediente...</div>
+                </div>
+
+                <div class="table-responsive" id="contenidoTabla" style="display:none;">
+                    <table class="table table-vcenter card-table table-hover">
+                        <thead class="sticky-top bg-white shadow-sm">
+                            <tr>
+                                <th style="width: 40px;"></th> {{-- Botón Expandir --}}
+                                <th>Código</th>
+                                <th>Planta</th>
+                                <th>Estado</th>
+                                <th>F. Presentación</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tablaAsignacionesBody">
+                            {{-- Se llena dinámicamente con JS --}}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            
+            <div class="modal-footer py-2">
+                <button type="button" class="btn btn-link link-secondary" data-bs-dismiss="modal">Cerrar</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+{{-- SCRIPT COMPLETO --}}
+<script>
+    function verDetalleAsignacion(idTecnico, nombreTecnico) {
+        // 1. Inicializar Modal
+        document.getElementById('modalTecnicoNombre').textContent = nombreTecnico;
+        const tbody = document.getElementById('tablaAsignacionesBody');
+        const loading = document.getElementById('loadingModal');
+        const contenido = document.getElementById('contenidoTabla');
+        
+        tbody.innerHTML = ''; 
+        loading.style.display = 'block'; 
+        contenido.style.display = 'none';
+        
+        var myModal = new bootstrap.Modal(document.getElementById('modalDetalleTecnico'));
+        myModal.show();
+
+        // 2. Petición al Servidor
+        fetch(`{{ route('admin.dsh.dashboard.asignaciones') }}?id_tecnico=${idTecnico}`)
+            .then(response => response.json())
+            .then(data => {
+                loading.style.display = 'none';
+                contenido.style.display = 'block';
+                
+                if (data.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="5" class="text-center py-4 text-muted">Este técnico no tiene asignaciones activas para este año.</td></tr>';
+                    return;
+                }
+
+                let html = '';
+                data.forEach((item, index) => {
+                    // Colores según estado
+                    let color = 'secondary';
+                    if(item.estado === 'APROBADO') color = 'success';
+                    if(item.estado === 'OBSERVADO') color = 'danger';
+                    if(item.estado === 'ENVIADO') color = 'info';
+                    if(item.estado === 'BORRADOR') color = 'secondary';
+
+                    // ID único para el acordeón
+                    let rowId = `historial-${index}`;
+                    // Fecha formateada
+                    let fecha = item.fecha_presentacion ? new Date(item.fecha_presentacion).toLocaleDateString() : '<span class="text-muted fst-italic">Sin envío</span>';
+
+                    // --- FILA 1: DATOS GENERALES ---
+                    html += `
+                        <tr>
+                            <td class="text-center">
+                                <button class="btn btn-icon btn-sm btn-ghost-primary" 
+                                        onclick="toggleHistorial('${rowId}', this)" 
+                                        title="Ver Historial de Observaciones">
+                                    <i class="fas fa-chevron-right transition-icon"></i>
+                                </button>
+                            </td>
+                            <td>
+                                <div class="fw-bold text-dark">${item.ptar?.codigo_dsh ?? 'S/C'}</div>
+                            </td>
+                            <td>
+                                <div class="text-truncate" style="max-width: 280px;" title="${item.ptar?.nombre_ptar}">
+                                    ${item.ptar?.nombre_ptar ?? 'Sin Nombre'}
+                                </div>
+                            </td>
+                            <td><span class="badge bg-${color}-lt">${item.estado}</span></td>
+                            <td class="text-muted small">${fecha}</td>
+                        </tr>
+                    `;
+
+                    // --- FILA 2: HISTORIAL (OCULTA) ---
+                    html += `
+                        <tr id="${rowId}" style="display: none;" class="bg-light">
+                            <td colspan="5" class="p-3 border-bottom">
+                                <div class="card card-sm shadow-none border">
+                                    <div class="card-header py-2 bg-white">
+                                        <h4 class="card-title text-muted small text-uppercase">
+                                            <i class="fas fa-history me-2"></i> Bitácora de Revisiones
+                                        </h4>
+                                    </div>
+                                    <div class="list-group list-group-flush">
+                    `;
+
+                    if (item.historial && item.historial.length > 0) {
+                        item.historial.forEach(h => {
+                            // Iconografía y colores del historial
+                            let icon = 'circle';
+                            let textClass = 'text-secondary';
+                            
+                            if(h.accion === 'APROBADO') { icon = 'check-circle'; textClass = 'text-success'; }
+                            if(h.accion === 'OBSERVADO') { icon = 'exclamation-triangle'; textClass = 'text-danger'; }
+                            if(h.accion === 'ENVIADO') { icon = 'paper-plane'; textClass = 'text-primary'; }
+
+                            // Formato de fecha larga
+                            let fechaHist = new Date(h.created_at).toLocaleString();
+
+                            html += `
+                                <div class="list-group-item">
+                                    <div class="d-flex justify-content-between align-items-center mb-1">
+                                        <span class="${textClass} fw-bold" style="font-size: 0.8rem;">
+                                            <i class="fas fa-${icon} me-1"></i> ${h.accion}
+                                        </span>
+                                        <span class="text-muted small">${fechaHist}</span>
+                                    </div>
+                                    <div class="text-dark bg-white p-2 rounded border border-light" style="font-size: 0.85rem; white-space: pre-wrap;">${h.observacion_texto || '<em class="text-muted">Sin comentarios registrados.</em>'}</div>
+                                </div>
+                            `;
+                        });
+                    } else {
+                        html += `
+                            <div class="list-group-item text-center py-3 text-muted small">
+                                <i class="far fa-comment-dots mb-1 d-block fs-3 opacity-50"></i>
+                                No hay historial de revisiones disponible.
+                            </div>
+                        `;
+                    }
+
+                    html += `       </div>
+                                </div>
+                            </td>
+                        </tr>
+                    `;
+                });
+                tbody.innerHTML = html;
+            })
+            .catch(error => {
+                loading.style.display = 'none';
+                console.error(error);
+                tbody.innerHTML = '<tr><td colspan="5" class="text-center text-danger py-3">Error de conexión. Intente nuevamente.</td></tr>';
+            });
+    }
+
+    // Función para mostrar/ocultar con rotación de ícono
+    function toggleHistorial(rowId, btn) {
+        const row = document.getElementById(rowId);
+        const icon = btn.querySelector('i');
+        
+        if (row.style.display === 'none') {
+            row.style.display = 'table-row';
+            // Cambiar ícono a flecha abajo
+            icon.classList.remove('fa-chevron-right');
+            icon.classList.add('fa-chevron-down');
+            btn.classList.add('btn-primary'); // Resaltar botón activo
+            btn.classList.remove('btn-ghost-primary');
+        } else {
+            row.style.display = 'none';
+            // Volver ícono a flecha derecha
+            icon.classList.remove('fa-chevron-down');
+            icon.classList.add('fa-chevron-right');
+            btn.classList.remove('btn-primary');
+            btn.classList.add('btn-ghost-primary');
+        }
+    }
+</script>
+
 @endsection
