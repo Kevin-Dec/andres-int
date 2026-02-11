@@ -6,7 +6,7 @@
 @section('content')
 <div class="container-xl">
     
-    {{-- ALERTAS DE SISTEMA (Para mostrar el resultado de la sincronización) --}}
+    {{-- ALERTAS --}}
     @if(session('success'))
         <div class="alert alert-success alert-dismissible" role="alert">
             <div class="d-flex">
@@ -17,22 +17,12 @@
         </div>
     @endif
 
-    @if(session('error'))
-        <div class="alert alert-danger alert-dismissible" role="alert">
-            <div class="d-flex">
-                <div><i class="fas fa-exclamation-triangle me-2"></i></div>
-                <div>{{ session('error') }}</div>
-            </div>
-            <a class="btn-close" data-bs-dismiss="alert" aria-label="close"></a>
-        </div>
-    @endif
-
-    {{-- FILTROS Y BÚSQUEDA --}}
+    {{-- FILTROS --}}
     <div class="card mb-3">
         <div class="card-body">
             <form action="{{ route('admin.dsh.revision.aprobadas') }}" method="GET">
                 <div class="row g-2">
-                    {{-- Filtro por Año --}}
+                    {{-- Filtro Año --}}
                     <div class="col-md-2">
                         <label class="form-label">Año</label>
                         <select name="anio" class="form-select" onchange="this.form.submit()">
@@ -45,8 +35,20 @@
                         </select>
                     </div>
 
-                    {{-- Buscador por Texto --}}
-                    <div class="col-md-8">
+                    {{-- FILTRO: CLASIFICACIÓN DE LA PLANTA --}}
+                    <div class="col-md-2">
+                        <label class="form-label">Clasificación PTAR</label>
+                        <select name="clasificacion" class="form-select" onchange="this.form.submit()">
+                            <option value="">Todos</option>
+                            {{-- ID 1 = Ordinaria en BD --}}
+                            <option value="ORDINARIA" {{ request('clasificacion') == 'ORDINARIA' ? 'selected' : '' }}>Ordinaria</option>
+                            {{-- ID 2 = Especial en BD --}}
+                            <option value="ESPECIAL" {{ request('clasificacion') == 'ESPECIAL' ? 'selected' : '' }}>Especial</option>
+                        </select>
+                    </div>
+
+                    {{-- Buscador --}}
+                    <div class="col-md-6">
                         <label class="form-label">Buscar PTAR</label>
                         <div class="input-group">
                             <input type="text" name="q" class="form-control" 
@@ -58,10 +60,10 @@
                         </div>
                     </div>
 
-                    {{-- Botón Limpiar --}}
+                    {{-- Limpiar --}}
                     <div class="col-md-2 d-flex align-items-end">
                         <a href="{{ route('admin.dsh.revision.aprobadas') }}" class="btn btn-outline-secondary w-100">
-                            Limpiar Filtros
+                            Limpiar
                         </a>
                     </div>
                 </div>
@@ -69,27 +71,19 @@
         </div>
     </div>
 
-    {{-- TABLA DE RESULTADOS --}}
+    {{-- TABLA --}}
     <div class="card">
-          <div class="card-header d-flex justify-content-between align-items-center">
+         <div class="card-header d-flex justify-content-between align-items-center">
             <h3 class="card-title">Listado de Cronogramas Oficiales</h3>
-            
-            <div class="d-flex align-items-center gap-2"> {{-- Cambié gap-3 a gap-2 --}}
-                
-                {{-- 1. BADGE --}}
+            <div class="d-flex align-items-center gap-2">
                 <span class="badge bg-success text-white me-2">
                     {{ $programaciones->total() }} registros
                 </span>
-
-                {{-- 2. BOTÓN VER CALENDARIO (NUEVO) --}}
                 <a href="{{ route('admin.dsh.calendario.index') }}" class="btn btn-outline-primary shadow-sm">
-                    <i class="fas fa-calendar-alt me-2"></i> Ver Agenda
+                    <i class="fas fa-calendar-alt me-2"></i> Agenda
                 </a>
-
-                {{-- 3. BOTÓN SINCRONIZACIÓN MASIVA (MODIFICADO) --}}
                 <form action="{{ route('admin.dsh.eventos.sincronizar_todo') }}" method="POST" id="form-sincronizacion">
                     @csrf
-                    {{-- Nota: type="button" para que no envíe el form automáticamente --}}
                     <button type="button" class="btn btn-primary shadow-sm" onclick="confirmarSincronizacion()">
                         <i class="fab fa-google me-2"></i> Sincronizar Todo
                     </button>
@@ -103,9 +97,9 @@
                     <tr>
                         <th class="w-1">Año</th>
                         <th>Código / PTAR</th>
-                        <th>Titular / Gestor</th>
+                        <th>Titular / Técnico / Tipo</th>
                         <th>Datos Operativos</th>
-                        <th>Aprobación</th>
+                        <th>Estado Actual</th>
                         <th class="text-end">Acciones</th>
                     </tr>
                 </thead>
@@ -122,18 +116,33 @@
                                 </div>
                             </td>
                             <td>
-                                {{-- Lógica para mostrar Titular --}}
+                                {{-- 1. TITULAR --}}
                                 <div class="text-truncate" style="max-width: 200px;">
-                                    <i class="fas fa-user text-muted"></i> 
+                                    <i class="fas fa-building text-muted me-1"></i> 
                                     {{ $prog->ptar->titular->TITU_NOMBRE ?? 'No definido' }}
                                 </div>
-                                {{-- Si hay un gestor diferente, mostrarlo --}}
-                                @if($prog->ptar->gestor)
-                                    <div class="small text-muted mt-1">
-                                        <i class="fas fa-user-cog"></i> 
-                                        {{ $prog->ptar->gestor->TITU_NOMBRE }}
-                                    </div>
-                                @endif
+
+                                {{-- 2. TÉCNICO Y CLASIFICACIÓN --}}
+                                <div class="mt-2 pt-1 border-top">
+                                    {{-- Revisor --}}
+                                    @if($prog->revisor)
+                                        <div class="text-azure fw-bold small me-2 mb-1" title="Revisor Asignado">
+                                            <i class="fas fa-user-check me-1"></i> 
+                                            {{ $prog->revisor->TECN_ALIAS }}
+                                        </div>
+                                    @else
+                                        <div class="small text-muted mb-1">Sin revisor</div>
+                                    @endif
+                                    
+                                    {{-- CLASIFICACIÓN DE LA PLANTA (Basado en id_tipo_ptar) --}}
+                                    @if($prog->ptar->id_tipo_ptar == 2)
+                                        {{-- ID 2 = ESPECIAL --}}
+                                        <span class="badge bg-purple-lt badge-sm" title="Planta Especial">Especial</span>
+                                    @elseif($prog->ptar->id_tipo_ptar == 1)
+                                        {{-- ID 1 = ORDINARIA --}}
+                                        <span class="badge bg-blue-lt badge-sm" title="Planta Ordinaria">Ordinaria</span>
+                                    @endif
+                                </div>
                             </td>
                             <td>
                                 <div class="small">
@@ -147,16 +156,23 @@
                             </td>
                             <td>
                                 <div>
-                                    <i class="fas fa-calendar-check text-success"></i>
-                                    {{ \Carbon\Carbon::parse($prog->fecha_actualizacion)->format('d/m/Y') }}
+                                    <span class="badge bg-success me-1"></span> Aprobado
                                 </div>
-                                <div class="small text-muted">
-                                    {{ \Carbon\Carbon::parse($prog->fecha_actualizacion)->format('H:i A') }}
+                                <div class="small text-muted mt-1">
+                                    {{ \Carbon\Carbon::parse($prog->fecha_actualizacion)->format('d/m/Y') }}
                                 </div>
                             </td>
                             <td class="text-end">
                                 <div class="btn-group">
-                                    {{-- Ver Detalle --}}
+                                    {{-- BOTÓN BITÁCORA --}}
+                                    <button type="button" 
+                                            class="btn btn-ghost-secondary btn-sm"
+                                            onclick='verBitacora(@json($prog->historial), "{{ $prog->ptar->codigo_dsh }}", "{{ $prog->ptar->nombre_ptar }}")'
+                                            data-bs-toggle="tooltip" 
+                                            title="Ver Bitácora de Revisiones">
+                                        <i class="fas fa-history"></i>
+                                    </button>
+
                                     <a href="{{ route('admin.dsh.revision.show', $prog->id_programacion) }}" 
                                        class="btn btn-ghost-primary btn-sm" 
                                        data-bs-toggle="tooltip" title="Ver Detalle">
@@ -169,7 +185,6 @@
                                         <i class="fas fa-cogs"></i> 
                                     </a>
 
-                                    {{-- Descargar PDF --}}
                                     <a href="{{ route('admin.dsh.revision.pdf', $prog->id_programacion) }}" 
                                        class="btn btn-ghost-danger btn-sm" 
                                        target="_blank" 
@@ -182,15 +197,10 @@
                     @empty
                         <tr>
                             <td colspan="6" class="text-center py-5">
-                                <div class="empty">
-                                    <div class="empty-icon">
-                                        <i class="fas fa-folder-open fa-2x text-muted"></i>
-                                    </div>
-                                    <p class="empty-title">No se encontraron resultados</p>
-                                    <p class="empty-subtitle text-muted">
-                                        Intenta cambiar el año seleccionado o el término de búsqueda.
-                                    </p>
+                                <div class="empty-icon">
+                                    <i class="fas fa-folder-open fa-2x text-muted"></i>
                                 </div>
+                                <p class="empty-title mt-3">No se encontraron resultados</p>
                             </td>
                         </tr>
                     @endforelse
@@ -198,44 +208,110 @@
             </table>
         </div>
 
-        {{-- Paginación --}}
         <div class="card-footer d-flex align-items-center">
             {{ $programaciones->withQueryString()->links() }}
         </div>
     </div>
 </div>
 
+{{-- MODAL BITÁCORA --}}
+<div class="modal fade" id="modalBitacora" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header bg-light">
+                <div>
+                    <h5 class="modal-title fw-bold" id="modalBitacoraTitulo">Bitácora de Revisiones</h5>
+                    <div class="text-muted small" id="modalBitacoraSubtitulo"></div>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body bg-light-lt">
+                <div class="card" style="min-height: 200px;">
+                    <div class="card-body">
+                        <div class="list-group list-group-flush" id="listaHistorial">
+                            {{-- JS INSERTA AQUÍ --}}
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-link link-secondary" data-bs-dismiss="modal">Cerrar</button>
+            </div>
+        </div>
+    </div>
+</div>
 
+{{-- SCRIPTS (CONCATENACIÓN TRADICIONAL + + +) --}}
 <script>
+    function verBitacora(historial, codigo, nombre) {
+        document.getElementById('modalBitacoraTitulo').textContent = codigo;
+        document.getElementById('modalBitacoraSubtitulo').textContent = nombre;
+
+        var lista = document.getElementById('listaHistorial');
+        lista.innerHTML = ''; 
+
+        if (!historial || historial.length === 0) {
+            // Concatenación tradicional
+            var emptyHtml = '<div class="text-center py-5 text-muted">' +
+                            '<i class="fas fa-info-circle fa-2x mb-3"></i><br>' +
+                            'No hay registros históricos para esta programación.' +
+                            '</div>';
+            lista.innerHTML = emptyHtml;
+        } else {
+            historial.forEach(function(h) {
+                var color = 'secondary';
+                var icon = 'circle';
+                
+                if (h.accion === 'APROBADO') { color = 'success'; icon = 'check-circle'; }
+                if (h.accion === 'OBSERVADO') { color = 'danger'; icon = 'exclamation-triangle'; }
+                if (h.accion === 'ENVIADO') { color = 'primary'; icon = 'paper-plane'; } 
+
+                var fechaObj = new Date(h.created_at);
+                var fecha = fechaObj.toLocaleString('es-SV', {
+                    day: 'numeric', month: 'numeric', year: 'numeric',
+                    hour: '2-digit', minute: '2-digit'
+                });
+
+                var observacion = h.observacion_texto ? h.observacion_texto : '<em class="text-muted">Sin comentarios adicionales.</em>';
+
+                // Concatenación Tradicional (SIN backticks)
+                var itemHtml = '<div class="list-group-item">';
+                itemHtml +=      '<div class="d-flex justify-content-between align-items-center mb-2">';
+                itemHtml +=        '<span class="text-' + color + ' fw-bold text-uppercase">';
+                itemHtml +=          '<i class="fas fa-' + icon + ' me-1"></i> ' + h.accion;
+                itemHtml +=        '</span>';
+                itemHtml +=        '<span class="text-muted small">' + fecha + '</span>';
+                itemHtml +=      '</div>';
+                itemHtml +=      '<div class="text-dark" style="white-space: pre-wrap; font-size: 0.9rem;">';
+                itemHtml +=         observacion;
+                itemHtml +=      '</div>';
+                itemHtml +=    '</div>';
+
+                lista.insertAdjacentHTML('beforeend', itemHtml);
+            });
+        }
+        var myModal = new bootstrap.Modal(document.getElementById('modalBitacora'));
+        myModal.show();
+    }
+
     function confirmarSincronizacion() {
         Swal.fire({
             title: '¿Estás seguro?',
-            text: "Se generarán los eventos en Google Calendar para todas las programaciones aprobadas pendientes. (No se enviarán correos electrónicos).",
+            text: "Se generarán los eventos en Google Calendar para todas las programaciones aprobadas pendientes.",
             icon: 'warning',
             showCancelButton: true,
-            confirmButtonColor: '#206bc4', // Azul Tabler
-            cancelButtonColor: '#d63939', // Rojo Tabler
+            confirmButtonColor: '#206bc4',
+            cancelButtonColor: '#d63939',
             confirmButtonText: '<i class="fab fa-google"></i> Sí, Sincronizar',
-            cancelButtonText: 'Cancelar',
-            reverseButtons: true,
-            backdrop: `
-                rgba(0,0,123,0.4)
-                left top
-                no-repeat
-            `
+            cancelButtonText: 'Cancelar'
         }).then((result) => {
             if (result.isConfirmed) {
-                // Mostrar un estado de "Cargando..." mientras el servidor trabaja
                 Swal.fire({
                     title: 'Procesando...',
-                    text: 'Conectando con Google Calendar, por favor espere.',
+                    text: 'Conectando con Google Calendar...',
                     allowOutsideClick: false,
-                    didOpen: () => {
-                        Swal.showLoading()
-                    }
+                    didOpen: () => { Swal.showLoading() }
                 });
-
-                // Enviar el formulario programáticamente
                 document.getElementById('form-sincronizacion').submit();
             }
         })

@@ -78,7 +78,6 @@ class DshRevisionController extends Controller
         $programacion->update([
             'estado' => $nuevoEstado,
             'observaciones_tecnicas' => $request->observaciones,
-            'id_revisor' => Auth::id(),
             'fecha_actualizacion' => now()
         ]);
 
@@ -210,15 +209,35 @@ class DshRevisionController extends Controller
         return $pdf->stream("Cronograma_{$prog->anio}_{$prog->ptar->codigo_dsh}.pdf");
     }
 
-    public function indexAprobadas(Request $request)
+         public function indexAprobadas(Request $request)
     {
-        $query = DshProgramacionAnual::with(['ptar.titular'])
+        // Cargamos relaciones (incluyendo 'ptar' para poder acceder a sus datos)
+        $query = DshProgramacionAnual::with(['ptar.titular', 'revisor', 'historial']) 
             ->where('estado', 'APROBADO');
 
+        // 1. Filtro Año
         if ($request->filled('anio')) {
             $query->where('anio', $request->anio);
         }
 
+        // 2. FILTRO CLASIFICACIÓN DE LA PLANTA (PTAR)
+        if ($request->filled('clasificacion')) {
+            // Mapeamos el valor del select a los IDs de tu base de datos (cat_tipos_ptar)
+            $tipoId = match($request->clasificacion) {
+                'ORDINARIA' => 1,
+                'ESPECIAL' => 2,
+                default => null
+            };
+
+            if ($tipoId) {
+                // Filtramos sobre la tabla dsh_ptars usando la relación
+                $query->whereHas('ptar', function($q) use ($tipoId) {
+                    $q->where('id_tipo_ptar', $tipoId); 
+                });
+            }
+        }
+
+        // 3. Buscador
         if ($request->filled('q')) {
             $search = $request->q;
             $query->whereHas('ptar', function($qPtar) use ($search) {
