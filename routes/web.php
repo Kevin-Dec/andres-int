@@ -63,6 +63,8 @@ use App\Http\Controllers\AdminDsh\DshPtarController;
 use App\Http\Controllers\AdminDsh\DshSimuladorController;
 use App\Http\Controllers\AdminDsh\DshAsignacionController;
 use App\Http\Controllers\AdminDsh\DshCatalogosController;
+use App\Http\Controllers\MatpelController;
+
 /*
 |--------------------------------------------------------------------------
 | Web Routes
@@ -509,6 +511,21 @@ route::group(['prefix'=> 'administrar','middleware' => ['auth','admin' , 'dobleF
       
         ////////////-------------------------------CATEGORIZACION---------------------------------------////////////
 
+        ////////////-------------------------------MATPEL---------------------------------------////////////
+
+        //Ventanilla verificación de tramites
+        Route::get('/proyecto/ventanilla/verificacion/matpel', [MatpelController::class, 'indexVentanillaTramitesMatpel'])->name('ventanilla_verificacion_tramites_matpel.index');
+        Route::get('/proyecto/ventanilla/buscar/verificacion/matpel/{palabra?}', [MatpelController::class, 'buscarTramiteMatpel'])->name('buscar-ventanilla-tramites-matpel');
+
+        //Vista de datos tramites matpel
+        Route::get('proyecto/view/tramites/matpel/{idTramite?}', [MatpelController::class, 'viewTramiteIndex'])->name('view-tramites-matpel');
+        
+        //Vista archivo de factura de tramite
+        Route::get('proyecto/matpel/factura/pdf/{id}', [MatpelController::class, 'verPdf'])->name('factura.pdf');
+
+        //Conexión APIs CIEX
+        Route::post('proyecto/matpel/tramite/accion',[MatpelController::class, 'accionTramite'])->name('matpel.tramite.accion');
+        ////////////-------------------------------MATPEL---------------------------------------////////////
 
         //RUTAS CHATBOT DE ASISTENCIA VIRTUAL IA
        Route::get('chatbot/', [VentanillaController::class, 'asistenteVirtual'])->name('chatbot');
