@@ -16,8 +16,10 @@ class DshRevisionController extends Controller
 {
     public function index(Request $request)
     {
-        $query = DshProgramacionAnual::with(['ptar.titular'])
-            ->whereIn('estado', ['ENVIADO']);
+        // AGREGAMOS 'revisor' AQUÍ
+    $query = DshProgramacionAnual::with(['ptar.titular', 'revisor']) 
+        ->whereIn('estado', ['ENVIADO']);
+
 
         if ($request->filled('q')) {
             $query->whereHas('ptar', function($q) use ($request) {

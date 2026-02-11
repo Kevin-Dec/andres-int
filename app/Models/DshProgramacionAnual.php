@@ -60,4 +60,15 @@ class DshProgramacionAnual extends Model
             'id_destino'
         );
     }
+
+    public function historial()
+{
+    return $this->hasMany(DshHistorialRevisiones::class, 'id_programacion', 'id_programacion');
+}
+
+public function revisor()
+    {
+        return $this->belongsTo(Tecnicos::class, 'id_revisor', 'TECN_ID');
+    }
+
 }

@@ -83,11 +83,16 @@ Route::get('/google/callback', [App\Http\Controllers\GoogleSetupController::clas
 Route::group(['prefix' => 'admin-dsh', 'middleware' => ['auth', 'admin-dsh', 'dobleFactor']], function () {
 
    
-   // ... (Rutas de Inventario PTAR) ...
+        // ... (Rutas de Inventario PTAR) ...
 
-    // 2. MESA DE CONTROL Y REVISIÓN DE PROGRAMACIONES
-    Route::controller(App\Http\Controllers\AdminDsh\DshRevisionController::class)->group(function() {
+        Route::get('/dashboard/asignaciones-tecnico', [App\Http\Controllers\AdminDsh\DshDashboardController::class, 'obtenerAsignacionesTecnico'])
+        ->name('admin.dsh.dashboard.asignaciones');
+
+        // 2. MESA DE CONTROL Y REVISIÓN DE PROGRAMACIONES
+        Route::controller(App\Http\Controllers\AdminDsh\DshRevisionController::class)->group(function() {
         
+        
+    
         // Bandeja de entrada (Listado general opcional si quieres ver historial)
         Route::get('/revision-programacion', 'index')
             ->name('admin.dsh.programacion.index');
@@ -101,7 +106,7 @@ Route::group(['prefix' => 'admin-dsh', 'middleware' => ['auth', 'admin-dsh', 'do
             ->name('admin.dsh.revision.update');
 
          // Ruta para el PDF del Cronograma
-    Route::get('/revision-programacion/{id}/pdf', 'imprimirCronograma')
+        Route::get('/revision-programacion/{id}/pdf', 'imprimirCronograma')
         ->name('admin.dsh.revision.pdf');    
 
 

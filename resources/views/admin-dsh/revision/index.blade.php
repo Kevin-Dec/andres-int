@@ -12,14 +12,14 @@
                 <div class="card-header">
                     <h3 class="card-title">Listado de Solicitudes Enviadas</h3>
                     
-                    {{-- Opcional: Buscador si quisieras implementarlo --}}
+                    {{-- Buscador --}}
                     <div class="card-actions ms-auto">
                         <form action="" method="GET">
                             <div class="input-icon">
                                 <span class="input-icon-addon">
                                     <i class="fas fa-search"></i>
                                 </span>
-                                <input type="text" class="form-control" placeholder="Buscar..." name="search">
+                                <input type="text" class="form-control" placeholder="Buscar..." name="q" value="{{ request('q') }}">
                             </div>
                         </form>
                     </div>
@@ -30,7 +30,7 @@
                         <thead>
                             <tr>
                                 <th>PTAR</th>
-                                <th>Titular</th>
+                                <th>Titular / Revisor</th> {{-- Título actualizado --}}
                                 <th>Año</th>
                                 <th>Fecha Recepción</th>
                                 <th>Estado</th>
@@ -38,7 +38,6 @@
                             </tr>
                         </thead>
                         <tbody>
-                            {{-- Usamos $programaciones porque así lo definimos en el Controlador --}}
                             @forelse($programaciones as $item)
                             <tr>
                                 <td>
@@ -52,10 +51,33 @@
                                         </div>
                                     </div>
                                 </td>
+                                
+                                {{-- COLUMNA MODIFICADA: TITULAR Y TÉCNICO --}}
                                 <td>
-                                    <i class="fas fa-user text-muted me-1"></i>
-                                    {{ $item->ptar->titular->nombre_titular ?? 'Sin Titular' }} 
+                                    {{-- 1. Titular (Empresa) --}}
+                                    <div class="mb-1 text-truncate" style="max-width: 250px;">
+                                        <i class="fas fa-building text-muted me-1" title="Titular"></i>
+                                        {{ $item->ptar->titular->TITU_NOMBRE ?? ($item->ptar->gestor->TITU_NOMBRE ?? 'Sin Titular') }} 
+                                    </div>
+
+                                    {{-- 2. Técnico Revisor --}}
+                                    <div class="small">
+                                        @if($item->revisor)
+                                            {{-- Si hay técnico asignado: Muestra Alias en Azul --}}
+                                            <span class="text-azure fw-bold" title="Técnico Revisor Asignado">
+                                                <i class="fas fa-user-check me-1"></i> 
+                                                {{ $item->revisor->TECN_ALIAS }}
+                                            </span>
+                                        @else
+                                            {{-- Si no hay técnico: Muestra Badge Naranja --}}
+                                            <span class="badge bg-orange-lt badge-sm">
+                                                Sin Revisor
+                                            </span>
+                                        @endif
+                                    </div>
                                 </td>
+                                {{-- FIN COLUMNA MODIFICADA --}}
+
                                 <td>
                                     <span class="badge bg-azure">{{ $item->anio }}</span>
                                 </td>
@@ -94,7 +116,7 @@
                 <div class="card-footer d-flex align-items-center">
                     <p class="m-0 text-muted">Mostrando {{ $programaciones->firstItem() }} a {{ $programaciones->lastItem() }} de {{ $programaciones->total() }} registros</p>
                     <ul class="pagination m-0 ms-auto">
-                        {{ $programaciones->links() }}
+                        {{ $programaciones->appends(request()->query())->links() }}
                     </ul>
                 </div>
             </div>
