@@ -16,6 +16,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Session;
 use SebastianBergmann\Environment\Console;
+use Carbon\Carbon;
 
 class MatpelController extends Controller
 {
@@ -107,6 +108,113 @@ class MatpelController extends Controller
 
     public function accionTramite(Request $request)
     {
+        /* Accion de asignar NFA a tramite */
+        $accion = $request->accion;
+        $numeroSolicitud = $request->numeroSolicitud;
+        Log::info($accion);
+
+        if ($accion === 'aprobar') {
+
+            DB::beginTransaction();
+
+            try {
+
+                // 1️⃣ Obtener trámite
+                $tramite = TramiteMatpel::where('ID_TRAMITE', $numeroSolicitud)
+                    ->lockForUpdate()
+                    ->firstOrFail();
+
+                $anio = Carbon::now()->year;
+
+                // 2️⃣ Determinar tipo entrada (CIEX o VUT)
+                $tipoEntrada = "NFA-MATPEL"; // CIEX o VUT
+
+                // 3️⃣ Obtener correlativo con LOCK
+                $correlativo = DB::table('numero_correlativo')
+                    ->where('NUMC_INICIAL', $tipoEntrada)
+                    ->where('NUMC_ANIO', $anio)
+                    ->lockForUpdate()
+                    ->first();
+
+                if (!$correlativo) {
+                    throw new \Exception("No existe correlativo configurado para $tipoEntrada - $anio");
+                }
+
+                $nuevoNumero = $correlativo->NUMC_CORRELATIVO + 1;
+
+                // 4️⃣ Actualizar PROYECTO
+                DB::table('proyecto')
+                    ->where('ID_TRAMITE_MATPEL', $tramite->ID_TRAMITE)
+                    ->update([
+                        'PROY_INICIALIDENTIFICADOR' => $correlativo->NUMC_INICIAL,
+                        'PROY_IDENTIFICADOR' => $nuevoNumero,
+                        'PROY_ANIOIDENTIFICADOR' => $anio
+                    ]);
+
+                // 5️⃣ Actualizar correlativo
+                DB::table('numero_correlativo')
+                    ->where('NUMC_ID', $correlativo->NUMC_ID)
+                    ->update([
+                        'NUMC_CORRELATIVO' => $nuevoNumero
+                    ]);
+
+                // 5️⃣ Actualizar tramite a aprobado
+                DB::table('tramite_matpel')
+                    ->where('ID_TRAMITE', $tramite->ID_TRAMITE)
+                    ->update([
+                        'APROBADO' => 1
+                    ]);
+
+                DB::commit();
+
+                return response()->json([
+                    'success' => true,
+                    'message' => 'Trámite aprobado correctamente'
+                ]);
+
+            } catch (\Exception $e) {
+
+                DB::rollBack();
+
+                return response()->json([
+                    'success' => false,
+                    'message' => $e->getMessage()
+                ], 500);
+            }
+        }
+        else{
+            try{
+                $tramite = TramiteMatpel::where('ID_TRAMITE', $numeroSolicitud)
+                    ->lockForUpdate()
+                    ->firstOrFail();
+
+                // 5️⃣ Actualizar tramite a rechazado
+                DB::table('tramite_matpel')
+                    ->where('ID_TRAMITE', $tramite->ID_TRAMITE)
+                    ->update([
+                        'APROBADO' => 2
+                    ]);
+
+                DB::commit();
+
+                return response()->json([
+                    'success' => true,
+                    'message' => 'Trámite rechazado correctamente'
+                ]);
+
+            }
+            catch (\Exception $e) {
+
+                DB::rollBack();
+
+                return response()->json([
+                    'success' => false,
+                    'message' => $e->getMessage()
+                ], 500);
+            }
+            
+        }
+        /* Accion de APIs CIEX */
         Log::info('REQUEST ACCION', $request->all());
 
         $request->validate([
