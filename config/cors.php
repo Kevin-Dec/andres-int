@@ -25,6 +25,7 @@ return [
      */
     'allowed_origins' => [
         'http://localhost:8081',
+        'http://localhost:8082',
         'https://simacc.ambiente.gob.sv',
         'https://seadec.ambiente.gob.sv',
     ],
