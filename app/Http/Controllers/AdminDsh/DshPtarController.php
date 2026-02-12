@@ -24,11 +24,11 @@ class DshPtarController extends Controller
 
 public function index(Request $request)
 {
-    // 1. Query Base con JOINS para obtener datos del Usuario
+    // 1. Query Base con JOINS
     $query = DB::table('dsh_ptars')
         ->join('cat_tipos_ptar', 'dsh_ptars.id_tipo_ptar', '=', 'cat_tipos_ptar.id_tipo_ptar')
-        ->leftJoin('titular', 'dsh_ptars.id_titular_gestiona', '=', 'titular.TITU_ID') // Usamos id_titular_gestiona
-        ->leftJoin('usuario', 'titular.USUA_CREACION', '=', 'usuario.USUA_ID') // Obtenemos el usuario del sistema
+        ->leftJoin('titular', 'dsh_ptars.id_titular_gestiona', '=', 'titular.TITU_ID')
+        ->leftJoin('usuario', 'titular.USUA_CREACION', '=', 'usuario.USUA_ID')
         ->leftJoin('dsh_ptars_detalle', 'dsh_ptars.id_ptar', '=', 'dsh_ptars_detalle.id_ptar')
         ->select(
             'dsh_ptars.*', 
@@ -39,47 +39,21 @@ public function index(Request $request)
         )
         ->whereNull('dsh_ptars.deleted_at');
 
-    // 2. Estadísticas EXACTAS (Dashboard)
+    // 2. Estadísticas (Dashboard)
     $stats = [
-        'total' => DB::table('dsh_ptars')
-            ->whereNull('deleted_at')
-            ->count(),
-
-        // VINCULADAS: Tienen ID asignado Y están APROBADAS
-        'vinculadas' => DB::table('dsh_ptars')
-            ->whereNotNull('id_titular_gestiona')
-            ->where('estado_gestion', 'APROBADO')
-            ->whereNull('deleted_at')
-            ->count(),
-
-        // SOLICITUDES: Tienen ID asignado pero están PENDIENTES (para que las veas rápido)
-        'solicitudes' => DB::table('dsh_ptars')
-            ->whereNotNull('id_titular_gestiona')
-            ->where('estado_gestion', 'PENDIENTE')
-            ->whereNull('deleted_at')
-            ->count(),
-
-        // LIBRES: No tienen nadie asignado
-        'libres' => DB::table('dsh_ptars')
-            ->whereNull('id_titular_gestiona')
-            ->whereNull('deleted_at')
-            ->count(),
+        'total' => DB::table('dsh_ptars')->whereNull('deleted_at')->count(),
+        'vinculadas' => DB::table('dsh_ptars')->whereNotNull('id_titular_gestiona')->where('estado_gestion', 'APROBADO')->whereNull('deleted_at')->count(),
+        'solicitudes' => DB::table('dsh_ptars')->whereNotNull('id_titular_gestiona')->where('estado_gestion', 'PENDIENTE')->whereNull('deleted_at')->count(),
+        'libres' => DB::table('dsh_ptars')->whereNull('id_titular_gestiona')->whereNull('deleted_at')->count(),
     ];
 
-    // 3. Filtros Interactivos
+    // 3. Filtros
     if ($request->has('filtro')) {
         if ($request->filtro == 'vinculadas') {
-            // Solo aprobadas
-            $query->whereNotNull('dsh_ptars.id_titular_gestiona')
-                  ->where('dsh_ptars.estado_gestion', 'APROBADO');
-
+            $query->whereNotNull('dsh_ptars.id_titular_gestiona')->where('dsh_ptars.estado_gestion', 'APROBADO');
         } elseif ($request->filtro == 'solicitudes') {
-            // Solo pendientes de aprobar
-            $query->whereNotNull('dsh_ptars.id_titular_gestiona')
-                  ->where('dsh_ptars.estado_gestion', 'PENDIENTE');
-
+            $query->whereNotNull('dsh_ptars.id_titular_gestiona')->where('dsh_ptars.estado_gestion', 'PENDIENTE');
         } elseif ($request->filtro == 'libres') {
-            // Sin asignar
             $query->whereNull('dsh_ptars.id_titular_gestiona');
         }
     }
@@ -91,14 +65,33 @@ public function index(Request $request)
             $q->where('dsh_ptars.codigo_dsh', 'LIKE', "%$b%")
               ->orWhere('dsh_ptars.nombre_ptar', 'LIKE', "%$b%")
               ->orWhere('titular.TITU_NOMBRE', 'LIKE', "%$b%")
-              ->orWhere('usuario.USUA_LOGIN', 'LIKE', "%$b%"); // También busca por correo
+              ->orWhere('usuario.USUA_LOGIN', 'LIKE', "%$b%");
         });
     }
 
+    // =========================================================================
+    // 5. EJECUTAR LA CONSULTA (CRÍTICO: ESTO DEBE IR ANTES DE LA LÓGICA DEL MAPA)
+    // =========================================================================
     $ptars = $query->orderBy('dsh_ptars.id_ptar', 'desc')->paginate(15);
 
-    return view('admin-dsh.ptar.index', compact('ptars', 'stats'));
+    // =========================================================================
+    // 6. LÓGICA PARA EL MAPA (Ahora sí existe la variable $ptars)
+    // =========================================================================
+    
+    // Obtenemos solo los IDs de la página actual para no sobrecargar la BD
+    $idsPtarVisibles = $ptars->pluck('id_ptar')->toArray();
+
+    // Buscamos sus puntos de descarga
+    $puntosDescarga = DB::table('dsh_puntos_descarga')
+        ->whereIn('id_ptar', $idsPtarVisibles)
+        ->select('id_ptar', 'nombre', 'latitud', 'longitud')
+        ->get()
+        ->groupBy('id_ptar'); // Agrupamos para facilitar el JS
+
+    // 7. Retornar vista
+    return view('admin-dsh.ptar.index', compact('ptars', 'stats', 'puntosDescarga'));
 }
+
 
 
     /**

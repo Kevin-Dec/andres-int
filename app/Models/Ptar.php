@@ -62,4 +62,12 @@ class Ptar extends Model
     {
         return $this->belongsTo(Proyecto::class, 'id_proyecto_sea', 'PROY_ID');
     }
+
+     /**
+     * Relación con las Programaciones Anuales.
+     */
+    public function programaciones()
+    {
+        return $this->hasMany(DshProgramacionAnual::class, 'id_ptar', 'id_ptar');
+    }
 }
