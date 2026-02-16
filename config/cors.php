@@ -19,7 +19,16 @@ return [
 
     'allowed_methods' => ['*'],
 
-    'allowed_origins' => ['*'],
+    /*
+     * DOMINIOS PERMITIDOS
+     * Solo estas URLs pueden consumir tu API. Cualquier otra será bloqueada.
+     */
+    'allowed_origins' => [
+        'http://localhost:8081',
+        'http://localhost:8082',
+        'https://simacc.ambiente.gob.sv',
+        'https://seadec.ambiente.gob.sv',
+    ],
 
     'allowed_origins_patterns' => [],
 
