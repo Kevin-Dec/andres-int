@@ -111,6 +111,7 @@ class MatpelController extends Controller
         /* Accion de asignar NFA a tramite */
         $accion = $request->accion;
         $numeroSolicitud = $request->numeroSolicitud;
+        $proyectoId = $request->proyectoId;
         Log::info($accion);
 
         if ($accion === 'aprobar') {
@@ -125,6 +126,7 @@ class MatpelController extends Controller
                     ->firstOrFail();
 
                 $anio = Carbon::now()->year;
+                $fechaActualizacion = Carbon::now();
 
                 // 2️⃣ Determinar tipo entrada (CIEX o VUT)
                 $tipoEntrada = "NFA-MATPEL"; // CIEX o VUT
@@ -148,7 +150,8 @@ class MatpelController extends Controller
                     ->update([
                         'PROY_INICIALIDENTIFICADOR' => $correlativo->NUMC_INICIAL,
                         'PROY_IDENTIFICADOR' => $nuevoNumero,
-                        'PROY_ANIOIDENTIFICADOR' => $anio
+                        'PROY_ANIOIDENTIFICADOR' => $anio,
+                        'PROY_FACTIVIDAD' => $fechaActualizacion
                     ]);
 
                 // 5️⃣ Actualizar correlativo
@@ -187,12 +190,33 @@ class MatpelController extends Controller
                 $tramite = TramiteMatpel::where('ID_TRAMITE', $numeroSolicitud)
                     ->lockForUpdate()
                     ->firstOrFail();
+                
+                $proy = Proyecto::where('PROY_ID', $proyectoId)
+                    ->lockForUpdate()
+                    ->firstOrFail();
+
+                $fechaActualizacion = Carbon::now();
 
                 // 5️⃣ Actualizar tramite a rechazado
                 DB::table('tramite_matpel')
                     ->where('ID_TRAMITE', $tramite->ID_TRAMITE)
                     ->update([
                         'APROBADO' => 2
+                    ]);
+
+                DB::table('proyecto')
+                    ->where('PROY_ID', $proy->PROY_ID)
+                    ->update([
+                        'ACTI_ID' => 61,
+                        'ESTP_ID' => 9,
+                        'PROY_FACTIVIDAD' => $fechaActualizacion
+                    ]);
+
+                DB::table('evaluacion')
+                    ->where('PROY_ID', $proy->PROY_ID)
+                    ->update([
+                        'ACTI_ID' => 61,
+                        'EVAL_FECHAACTIVIDAD' => $fechaActualizacion
                     ]);
 
                 DB::commit();
