@@ -207,7 +207,7 @@ class MatpelController extends Controller
                 DB::table('proyecto')
                     ->where('PROY_ID', $proy->PROY_ID)
                     ->update([
-                        'ACTI_ID' => 61,
+                        'ACTI_ID' => 43,
                         'ESTP_ID' => 9,
                         'PROY_FACTIVIDAD' => $fechaActualizacion
                     ]);
@@ -215,7 +215,7 @@ class MatpelController extends Controller
                 DB::table('evaluacion')
                     ->where('PROY_ID', $proy->PROY_ID)
                     ->update([
-                        'ACTI_ID' => 61,
+                        'ACTI_ID' => 43,
                         'EVAL_FECHAACTIVIDAD' => $fechaActualizacion
                     ]);
 
@@ -238,6 +238,7 @@ class MatpelController extends Controller
             }
             
         }
+        
         /* Accion de APIs CIEX */
         Log::info('REQUEST ACCION', $request->all());
 
