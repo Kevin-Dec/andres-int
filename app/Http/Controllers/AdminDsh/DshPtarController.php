@@ -24,22 +24,34 @@ class DshPtarController extends Controller
 
 public function index(Request $request)
 {
-    // 1. Query Base con JOINS
+    // 1. Query Base con JOINS y ALIAS CORRECTOS
     $query = DB::table('dsh_ptars')
         ->join('cat_tipos_ptar', 'dsh_ptars.id_tipo_ptar', '=', 'cat_tipos_ptar.id_tipo_ptar')
-        ->leftJoin('titular', 'dsh_ptars.id_titular_gestiona', '=', 'titular.TITU_ID')
-        ->leftJoin('usuario', 'titular.USUA_CREACION', '=', 'usuario.USUA_ID')
+        
+        // --- AQUÍ ESTÁ LA CORRECCIÓN CLAVE ---
+        // Definimos 'titular as t_gestor' para el usuario que usa el sistema
+        ->leftJoin('titular as t_gestor', 'dsh_ptars.id_titular_gestiona', '=', 't_gestor.TITU_ID')
+        
+        // Definimos 'titular as t_legal' para el dueño legal de la planta
+        ->leftJoin('titular as t_legal', 'dsh_ptars.TITU_ID', '=', 't_legal.TITU_ID')
+        
+        // Unimos usuario basándonos en el gestor
+        ->leftJoin('usuario', 't_gestor.USUA_CREACION', '=', 'usuario.USUA_ID')
         ->leftJoin('dsh_ptars_detalle', 'dsh_ptars.id_ptar', '=', 'dsh_ptars_detalle.id_ptar')
         ->select(
             'dsh_ptars.*', 
             'cat_tipos_ptar.nombre as nombre_tipo', 
-            'titular.TITU_NOMBRE', 
+            
+            // Seleccionamos con los alias definidos arriba
+            't_gestor.TITU_NOMBRE as nombre_gestor',        // Quien gestiona en sistema
+            't_legal.TITU_NOMBRE as nombre_titular_legal',  // Dueño legal (TITU_ID)
+            
             'usuario.USUA_LOGIN as email_usuario', 
             'dsh_ptars_detalle.administrador_planta'
         )
         ->whereNull('dsh_ptars.deleted_at');
 
-    // 2. Estadísticas (Dashboard)
+    // 2. Estadísticas
     $stats = [
         'total' => DB::table('dsh_ptars')->whereNull('deleted_at')->count(),
         'vinculadas' => DB::table('dsh_ptars')->whereNotNull('id_titular_gestiona')->where('estado_gestion', 'APROBADO')->whereNull('deleted_at')->count(),
@@ -58,37 +70,29 @@ public function index(Request $request)
         }
     }
 
-    // 4. Buscador
+    // 4. Buscador (Actualizado con los alias)
     if ($request->filled('busqueda')) {
         $b = $request->busqueda;
         $query->where(function($q) use ($b) {
             $q->where('dsh_ptars.codigo_dsh', 'LIKE', "%$b%")
               ->orWhere('dsh_ptars.nombre_ptar', 'LIKE', "%$b%")
-              ->orWhere('titular.TITU_NOMBRE', 'LIKE', "%$b%")
+              ->orWhere('t_gestor.TITU_NOMBRE', 'LIKE', "%$b%") // Busca por gestor
+              ->orWhere('t_legal.TITU_NOMBRE', 'LIKE', "%$b%")  // Busca por titular legal
               ->orWhere('usuario.USUA_LOGIN', 'LIKE', "%$b%");
         });
     }
 
-    // =========================================================================
-    // 5. EJECUTAR LA CONSULTA (CRÍTICO: ESTO DEBE IR ANTES DE LA LÓGICA DEL MAPA)
-    // =========================================================================
+    // 5. Ejecutar Consulta
     $ptars = $query->orderBy('dsh_ptars.id_ptar', 'desc')->paginate(15);
 
-    // =========================================================================
-    // 6. LÓGICA PARA EL MAPA (Ahora sí existe la variable $ptars)
-    // =========================================================================
-    
-    // Obtenemos solo los IDs de la página actual para no sobrecargar la BD
+    // 6. Mapa Lógica
     $idsPtarVisibles = $ptars->pluck('id_ptar')->toArray();
-
-    // Buscamos sus puntos de descarga
     $puntosDescarga = DB::table('dsh_puntos_descarga')
         ->whereIn('id_ptar', $idsPtarVisibles)
         ->select('id_ptar', 'nombre', 'latitud', 'longitud')
         ->get()
-        ->groupBy('id_ptar'); // Agrupamos para facilitar el JS
+        ->groupBy('id_ptar');
 
-    // 7. Retornar vista
     return view('admin-dsh.ptar.index', compact('ptars', 'stats', 'puntosDescarga'));
 }
 
@@ -435,47 +439,84 @@ public function index(Request $request)
 }
 
     // --- STORE (Guardar nuevo) ---
+    // --- STORE (Guardar nuevo) ---
     public function store(Request $request)
     {
+        // 1. Validaciones
         $request->validate([
-            'codigo_dsh' => 'required|unique:dsh_ptars,codigo_dsh',
-            'nombre_ptar' => 'required',
-            'id_tipo_ptar' => 'required',
-            'id_municipio' => 'required', // Es el ID del distrito
-            'id_proyecto_sea' => 'nullable|integer',
+            'codigo_dsh'       => 'required|unique:dsh_ptars,codigo_dsh|max:50',
+            'nombre_ptar'      => 'required|string|max:200',
+            'estado'           => 'required|in:ACTIVA,INACTIVA,EN_CIERRE',
+            'id_tipo_ptar'     => 'required|integer',
+            'id_municipio'     => 'required|integer', // Es el ID del distrito (DIST_ID)
+            'TITU_ID'          => 'nullable|integer', // Titular Legal
+            'id_proyecto_sea'  => 'nullable|integer',
+            'latitud'          => 'nullable|numeric',
+            'longitud'         => 'nullable|numeric',
+            
+            // VALIDACIÓN PERSONALIZADA DE EMAILS MÚLTIPLES
+            'contacto_email'   => [
+                'nullable',
+                'string',
+                function ($attribute, $value, $fail) {
+                    $emails = explode(';', $value);
+                    foreach ($emails as $email) {
+                        $email = trim($email);
+                        if (empty($email)) continue;
+                        if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+                            $fail('El correo "'.$email.'" no tiene un formato válido.');
+                        }
+                    }
+                },
+            ],
+        ], [
+            'codigo_dsh.unique' => 'El Código DSH ya existe en el sistema.',
+            'id_municipio.required' => 'Debe seleccionar una Ubicación Administrativa (Distrito).',
         ]);
 
-        DB::transaction(function () use ($request) {
-            // 1. Guardar Maestro
-            $ptar = new \App\Models\Ptar();
-            $ptar->codigo_dsh = $request->codigo_dsh;
-            $ptar->nombre_ptar = $request->nombre_ptar;
-            $ptar->estado = $request->estado;
-            $ptar->id_tipo_ptar = $request->id_tipo_ptar;
-            $ptar->TITU_ID = $request->TITU_ID;
-            $ptar->id_municipio = $request->id_municipio; // DIST_ID
+        try {
+            DB::beginTransaction();
+
+            // 2. Guardar Maestro (dsh_ptars)
+            $ptar = new Ptar();
+            $ptar->codigo_dsh       = trim($request->codigo_dsh);
+            $ptar->nombre_ptar      = trim($request->nombre_ptar);
+            $ptar->estado           = $request->estado;
+            $ptar->id_tipo_ptar     = $request->id_tipo_ptar;
+            $ptar->TITU_ID          = $request->TITU_ID;
+            $ptar->id_municipio     = $request->id_municipio; 
             $ptar->direccion_fisica = $request->direccion_fisica;
-            $ptar->latitud = $request->latitud;
-            $ptar->longitud = $request->longitud;
-            $ptar->fecha_creacion = now();
+            $ptar->latitud          = $request->latitud;
+            $ptar->longitud         = $request->longitud;
+            $ptar->id_proyecto_sea  = $request->id_proyecto_sea;
+            
+            // Valores por defecto
+            $ptar->estado_gestion   = 'SIN_ASIGNAR';
+            $ptar->fecha_creacion   = now();
+            
             $ptar->save();
 
-            // 2. Guardar Detalle
-            // Creamos el registro en la tabla hija
+            // 3. Guardar Detalle (dsh_ptars_detalle)
             DB::table('dsh_ptars_detalle')->insert([
-                'id_ptar' => $ptar->id_ptar,
-                'contacto_nombre' => $request->contacto_nombre,
-                'contacto_telefono' => $request->contacto_telefono,
-                'contacto_email' => $request->contacto_email,
-                'permiso_ambiental' => $request->permiso_ambiental,
+                'id_ptar'               => $ptar->id_ptar,
+                'contacto_nombre'       => $request->contacto_nombre,
+                'contacto_telefono'     => $request->contacto_telefono,
+                'contacto_email'        => $request->contacto_email, // Guarda el string con ; tal cual
+                'permiso_ambiental'     => $request->permiso_ambiental,
                 'nombre_medio_receptor' => $request->nombre_medio_receptor,
                 'estado_funcionamiento' => $request->estado_funcionamiento,
-                'observaciones' => $request->observaciones,
-                // Puedes agregar el resto de campos aquí...
+                'observaciones'         => $request->observaciones,
             ]);
-        });
 
-        return redirect()->route('admin.dsh.ptar.index')->with('success', 'Planta creada correctamente');
+            DB::commit();
+
+            return redirect()->route('admin.dsh.ptar.index')->with('success', 'Planta creada correctamente');
+
+        } catch (\Exception $e) {
+            DB::rollBack();
+            \Log::error("Error Store PTAR: " . $e->getMessage());
+            return back()->withInput()->with('error', 'Error al guardar: ' . $e->getMessage());
+        }
     }
 
     // --- EDIT (Mostrar formulario con datos) ---
@@ -510,71 +551,87 @@ public function index(Request $request)
 
 
     // --- UPDATE (Actualizar existente) ---
-    public function update(Request $request, $id)
-{
-    // Buscamos el registro principal
-    $ptar = \App\Models\Ptar::findOrFail($id);
+public function update(Request $request, $id)
+    {
+        $ptar = Ptar::findOrFail($id);
 
-    // 1. Validación (Importante para evitar errores SQL)
-    $request->validate([
-        // El unique debe ignorar el ID actual de la planta para permitir guardar sin cambiar el código
-        'codigo_dsh'       => 'required|max:50|unique:dsh_ptars,codigo_dsh,' . $ptar->id_ptar . ',id_ptar',
-        'nombre_ptar'      => 'required|string|max:200',
-        'estado'           => 'required',
-        'id_tipo_ptar'     => 'required|integer',
-        'id_municipio'     => 'required|integer',
-        'TITU_ID'          => 'nullable|integer', // Titular seleccionado
-        'id_proyecto_sea'  => 'nullable|integer', // <-- PROYECTO SELECCIONADO
-        'latitud'          => 'nullable|numeric',
-        'longitud'         => 'nullable|numeric',
-    ]);
+        // 1. Validaciones
+        $request->validate([
+            // Ignoramos el ID actual para permitir guardar sin cambiar el código
+            'codigo_dsh'       => 'required|max:50|unique:dsh_ptars,codigo_dsh,' . $ptar->id_ptar . ',id_ptar',
+            'nombre_ptar'      => 'required|string|max:200',
+            'estado'           => 'required|in:ACTIVA,INACTIVA,EN_CIERRE',
+            'id_tipo_ptar'     => 'required|integer',
+            'id_municipio'     => 'required|integer',
+            'TITU_ID'          => 'nullable|integer',
+            'id_proyecto_sea'  => 'nullable|integer',
+            'latitud'          => 'nullable|numeric',
+            'longitud'         => 'nullable|numeric',
 
-    try {
-        DB::beginTransaction();
-
-        // 2. Actualizar Maestro (Tabla dsh_ptars)
-        $ptar->update([
-            'codigo_dsh'       => $request->codigo_dsh,
-            'nombre_ptar'      => $request->nombre_ptar,
-            'estado'           => $request->estado,
-            'id_tipo_ptar'     => $request->id_tipo_ptar,
-            'id_municipio'     => $request->id_municipio,
-            'direccion_fisica' => $request->direccion_fisica,
-            'latitud'          => $request->latitud,
-            'longitud'         => $request->longitud,
-            
-            // Relaciones
-            'TITU_ID'          => $request->TITU_ID,
-            'id_proyecto_sea'  => $request->id_proyecto_sea, // Guardamos el proyecto vinculado
+            // VALIDACIÓN PERSONALIZADA DE EMAILS MÚLTIPLES
+            'contacto_email'   => [
+                'nullable',
+                'string',
+                function ($attribute, $value, $fail) {
+                    $emails = explode(';', $value);
+                    foreach ($emails as $email) {
+                        $email = trim($email);
+                        if (empty($email)) continue;
+                        if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+                            $fail('El correo "'.$email.'" no tiene un formato válido.');
+                        }
+                    }
+                },
+            ],
+        ], [
+            'codigo_dsh.unique' => 'El Código DSH ya está en uso por otra planta.',
+            'id_municipio.required' => 'Debe seleccionar una Ubicación Administrativa (Distrito).',
         ]);
 
-        // 3. Actualizar Detalle (Tabla dsh_ptars_detalle)
-        // updateOrCreate busca por 'id_ptar'. Si existe actualiza, si no (plantas viejas), crea.
-        $ptar->detalle()->updateOrCreate(
-            ['id_ptar' => $ptar->id_ptar], 
-            [
-                'contacto_nombre'       => $request->contacto_nombre,
-                'contacto_telefono'     => $request->contacto_telefono,
-                'contacto_email'        => $request->contacto_email,
-                'permiso_ambiental'     => $request->permiso_ambiental,
-                'nombre_medio_receptor' => $request->nombre_medio_receptor,
-                'estado_funcionamiento' => $request->estado_funcionamiento,
-                'observaciones'         => $request->observaciones,
-            ]
-        );
+        try {
+            DB::beginTransaction();
 
-        DB::commit();
+            // 2. Actualizar Maestro
+            $ptar->update([
+                'codigo_dsh'       => trim($request->codigo_dsh),
+                'nombre_ptar'      => trim($request->nombre_ptar),
+                'estado'           => $request->estado,
+                'id_tipo_ptar'     => $request->id_tipo_ptar,
+                'id_municipio'     => $request->id_municipio,
+                'direccion_fisica' => $request->direccion_fisica,
+                'latitud'          => $request->latitud,
+                'longitud'         => $request->longitud,
+                'TITU_ID'          => $request->TITU_ID,
+                'id_proyecto_sea'  => $request->id_proyecto_sea,
+            ]);
 
-        return redirect()->route('admin.dsh.ptar.index')
-                         ->with('success', 'Registro actualizado correctamente');
+            // 3. Actualizar Detalle
+            // Usamos updateOrCreate por si el registro detalle no existía (migración de datos viejos)
+            $ptar->detalle()->updateOrCreate(
+                ['id_ptar' => $ptar->id_ptar], 
+                [
+                    'contacto_nombre'       => $request->contacto_nombre,
+                    'contacto_telefono'     => $request->contacto_telefono,
+                    'contacto_email'        => $request->contacto_email,
+                    'permiso_ambiental'     => $request->permiso_ambiental,
+                    'nombre_medio_receptor' => $request->nombre_medio_receptor,
+                    'estado_funcionamiento' => $request->estado_funcionamiento,
+                    'observaciones'         => $request->observaciones,
+                ]
+            );
 
-    } catch (\Exception $e) {
-        DB::rollBack();
-        // Retornamos con error y con los datos del input para no perder lo escrito
-        return back()->withInput()
-                     ->withErrors(['msg' => 'Error al actualizar: ' . $e->getMessage()]);
+            DB::commit();
+
+            return redirect()->route('admin.dsh.ptar.index')->with('success', 'Registro actualizado correctamente');
+
+        } catch (\Exception $e) {
+            DB::rollBack();
+            \Log::error("Error Update PTAR: " . $e->getMessage());
+            return back()->withInput()->withErrors(['msg' => 'Error al actualizar: ' . $e->getMessage()]);
+        }
     }
-}
+
+    
 
  public function buscarTitulares(Request $request)
 {

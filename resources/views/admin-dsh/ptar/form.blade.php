@@ -3,10 +3,25 @@
 @section('pretittle', 'Gestión de PTAR')
 @section('tittle', isset($ptar) ? 'Editar Planta' : 'Nueva Planta')
 
+{{-- CSS ADICIONAL PARA LA VALIDACIÓN --}}
+<style>
+    /* Borde rojo para TomSelect cuando hay error */
+    .ts-control.is-invalid {
+        border-color: #d63939 !important;
+        background-image: none;
+        box-shadow: 0 0 0 0.25rem rgba(214, 57, 57, 0.25);
+    }
+    
+    /* Borde rojo para inputs normales */
+    .form-control.is-invalid {
+        border-color: #d63939;
+    }
+</style>
+
 @section('content')
 <div class="container-xl">
     
-    {{-- Mensajes de Error de Validación --}}
+    {{-- Mensajes de Error de Validación (Respaldo Servidor) --}}
     @if ($errors->any())
         <div class="alert alert-danger alert-dismissible" role="alert">
             <div class="d-flex">
@@ -24,7 +39,7 @@
         </div>
     @endif
 
-    <form action="{{ isset($ptar) ? route('admin.dsh.ptar.update', $ptar->id_ptar) : route('admin.dsh.ptar.store') }}" method="POST">
+    <form id="form-ptar" action="{{ isset($ptar) ? route('admin.dsh.ptar.update', $ptar->id_ptar) : route('admin.dsh.ptar.store') }}" method="POST">
         @csrf
         @if(isset($ptar)) @method('PUT') @endif
 
@@ -94,7 +109,8 @@
                             <div class="tab-pane active show" id="tab-ubicacion">
                                 <div class="mb-3">
                                     <label class="form-label required">Ubicación Administrativa (Distrito)</label>
-                                    <select name="id_municipio" id="select-distrito" placeholder="Escriba para buscar..." required>
+                                    {{-- SIN REQUIRED EN HTML --}}
+                                    <select name="id_municipio" id="select-distrito" placeholder="Escriba para buscar...">
                                         <option value="">Seleccione un distrito...</option>
                                         @foreach($distritos as $d)
                                             <option value="{{ $d->DIST_ID }}" 
@@ -184,9 +200,17 @@
                                         <label class="form-label">Teléfono</label>
                                         <input type="text" name="contacto_telefono" class="form-control" value="{{ old('contacto_telefono', $ptar->detalle->contacto_telefono ?? '') }}">
                                     </div>
+                                    
+                                    {{-- EMAIL CON VALIDACIÓN JS --}}
                                     <div class="col-12 mb-3">
-                                        <label class="form-label">Correo Electrónico</label>
-                                        <input type="email" name="contacto_email" class="form-control" value="{{ old('contacto_email', $ptar->detalle->contacto_email ?? '') }}">
+                                        <label class="form-label">Correo Electrónico (Múltiples separados por ";")</label>
+                                        <input type="text" 
+                                               id="input-email" 
+                                               name="contacto_email" 
+                                               class="form-control" 
+                                               placeholder="ejemplo@dominio.com; otro@dominio.com"
+                                               value="{{ old('contacto_email', $ptar->detalle->contacto_email ?? '') }}">
+                                        <small class="form-hint">Para agregar varios correos, sepárelos con punto y coma (;)</small>
                                     </div>
                                 </div>
                             </div>
@@ -233,27 +257,61 @@
 <link href="https://cdn.jsdelivr.net/npm/tom-select@2.2.2/dist/css/tom-select.bootstrap5.min.css" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/tom-select@2.2.2/dist/js/tom-select.complete.min.js"></script>
 
+<!-- CSS de SweetAlert2 -->
+<link href="https://cdn.jsdelivr.net/npm/@sweetalert2/theme-bootstrap-4/bootstrap-4.css" rel="stylesheet">
+<!-- JS de SweetAlert2 -->
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
 
 <script>
     document.addEventListener("DOMContentLoaded", function() {
         
-        // ------------------------------------------------------
-        // 1. CONFIGURACIÓN DEL SELECT DE PROYECTOS
-        // ------------------------------------------------------
+        // ======================================================
+        // 1. MANEJO DE ALERTAS DEL SERVIDOR (LARAVEL)
+        // ======================================================
+        @if(session('success'))
+            Swal.fire({
+                icon: 'success',
+                title: '¡Éxito!',
+                text: "{{ session('success') }}",
+                timer: 3000,
+                showConfirmButton: false
+            });
+        @endif
+
+        @if($errors->any())
+            Swal.fire({
+                icon: 'error',
+                title: 'Error de Validación',
+                html: `
+                    <ul style="text-align: left;">
+                        @foreach ($errors->all() as $error)
+                            <li>{{ $error }}</li>
+                        @endforeach
+                    </ul>
+                `,
+                confirmButtonText: 'Entendido'
+            });
+        @endif
+
+        // ======================================================
+        // 2. CONFIGURACIÓN DE TOMSELECT (PROYECTOS Y TITULARES)
+        // ======================================================
+        
+        // CONFIGURACIÓN PROYECTO SELECT
         var proyectoSelect = new TomSelect("#select-proyecto", {
             valueField: 'id',
             labelField: 'text',
             searchField: 'text',
             placeholder: "Seleccione un proyecto...",
             plugins: ['clear_button'],
+            // Renderizado personalizado para que se vea bien
             render: {
-                option: function(item, escape) {
-                    return `<div>
-                                <span class="d-block text-truncate">${escape(item.text)}</span>
-                            </div>`;
+                option: function(data, escape) {
+                    return '<div class="py-2 px-3 border-bottom text-wrap">' + escape(data.text) + '</div>';
                 },
-                item: function(item, escape) {
-                    return `<div>${escape(item.text)}</div>`;
+                item: function(data, escape) {
+                    return '<div class="text-truncate">' + escape(data.text) + '</div>';
                 }
             }
         });
@@ -262,11 +320,9 @@
         function cargarProyectos(nit, proyectoPreseleccionado = null) {
             if(!nit) return;
 
-            // Bloquear visualmente mientras carga
             var wrapper = proyectoSelect.wrapper;
             wrapper.style.opacity = '0.5';
 
-            // Limpiamos opciones viejas para evitar duplicados
             proyectoSelect.clearOptions();
 
             var url = "{{ route('admin.dsh.api.proyectos') }}?nit=" + encodeURIComponent(nit);
@@ -274,11 +330,9 @@
             fetch(url)
                 .then(response => response.json())
                 .then(json => {
-                    // 1. Llenamos el select con los datos recibidos
                     proyectoSelect.addOption(json);
                     proyectoSelect.refreshOptions(false);
 
-                    // 2. Si estamos editando y ya había un proyecto guardado (ID), lo seleccionamos
                     if (proyectoPreseleccionado) {
                         proyectoSelect.setValue(proyectoPreseleccionado);
                     }
@@ -289,9 +343,7 @@
                 });
         }
 
-        // ------------------------------------------------------
-        // 2. CONFIGURACIÓN DEL SELECT DE TITULARES
-        // ------------------------------------------------------
+        // CONFIGURACIÓN TITULAR SELECT
         var titularSelect = new TomSelect("#select-titular", {
             valueField: 'id',
             labelField: 'text',
@@ -299,12 +351,16 @@
             placeholder: "Buscar titular...",
             plugins: ['clear_button'],
             
+            // Renderizado bonito
             render: {
-                option: function(item, escape) {
-                    return `<div class="py-1">
-                                <div class="fw-bold">${escape(item.text.split('(')[0])}</div>
-                                <div class="small text-muted">${escape(item.nit ? 'NIT: '+item.nit : '')}</div>
-                            </div>`;
+                option: function(data, escape) {
+                    return '<div class="py-2 px-3 border-bottom">' +
+                        '<div class="font-weight-bold">' + escape(data.text.split('(')[0]) + '</div>' +
+                        '<div class="text-muted small">' + escape(data.nit ? 'NIT: ' + data.nit : '') + '</div>' +
+                    '</div>';
+                },
+                item: function(data, escape) {
+                    return '<div class="text-truncate" title="' + escape(data.text) + '">' + escape(data.text) + '</div>';
                 }
             },
 
@@ -317,7 +373,7 @@
 
             // AL CAMBIAR MANUALMENTE EL TITULAR
             onChange: function(value) {
-                proyectoSelect.clear(); // Borrar selección actual
+                proyectoSelect.clear(); 
                 
                 if (!value) {
                     proyectoSelect.clearOptions();
@@ -327,12 +383,9 @@
                 var data = this.options[value];
                 var nit = null;
 
-                // Intentar sacar el NIT del objeto de TomSelect
                 if (data && data.nit) {
                     nit = data.nit;
-                } 
-                // Fallback: Intentar sacarlo del DOM si es carga inicial
-                else {
+                } else {
                     var domOption = document.querySelector(`#select-titular option[value="${value}"]`);
                     if(domOption) nit = domOption.getAttribute('data-nit');
                 }
@@ -341,35 +394,114 @@
             }
         });
 
-        // ------------------------------------------------------
-        // 3. LÓGICA DE INICIO (CRUCIAL PARA EDICIÓN)
-        // ------------------------------------------------------
+        // 3. LÓGICA DE INICIO (EDICIÓN)
         function inicializarEdicion() {
-            // Buscamos la opción que PHP marcó como 'selected' en el HTML
             var opcionSeleccionada = document.querySelector('#select-titular option[selected]');
             
             if (opcionSeleccionada) {
-                // Obtenemos el NIT que pusimos en el data-attribute
                 var nitInicial = opcionSeleccionada.getAttribute('data-nit');
-                
-                // Obtenemos el ID del proyecto guardado (si existe) directo de PHP
                 var proyectoGuardadoId = "{{ $ptar->id_proyecto_sea ?? '' }}";
 
                 if (nitInicial) {
-                    console.log("Modo Edición Detectado. Cargando proyectos para NIT:", nitInicial);
-                    // Llamamos a la función. Si proyectoGuardadoId es vacío, solo llena la lista.
-                    // Si tiene valor, llena la lista Y lo selecciona.
                     cargarProyectos(nitInicial, proyectoGuardadoId);
                 }
             }
         }
 
-        // Ejecutar la inicialización
         inicializarEdicion();
 
-        // 4. Inicializar Distritos (si existe)
+        // 4. Inicializar Distrito (Si existe)
         if(document.getElementById("select-distrito")){
-            new TomSelect("#select-distrito", { create: false, sortField: {field: "text"}, plugins: ['clear_button'] });
+            new TomSelect("#select-distrito", { 
+                create: false, 
+                sortField: {field: "text"}, 
+                plugins: ['clear_button'] 
+            });
+        }
+
+        // ======================================================
+        // 5. VALIDACIÓN CON SWEETALERT ANTES DE ENVIAR
+        // ======================================================
+        var formulario = document.getElementById('form-ptar');
+
+        if(formulario) {
+            formulario.addEventListener('submit', function(event) {
+                event.preventDefault(); 
+
+                let errores = [];
+                let foco = null;
+
+                // --- A. Validar Ubicación ---
+                var selectMuni = document.getElementById('select-distrito');
+                var tsWrapperMuni = selectMuni.nextElementSibling.querySelector('.ts-control');
+
+                if (!selectMuni.value) {
+                    errores.push("Debe seleccionar una <b>Ubicación Administrativa</b>.");
+                    tsWrapperMuni.classList.add('is-invalid'); 
+                } else {
+                    tsWrapperMuni.classList.remove('is-invalid');
+                }
+
+                // --- B. Validar Titular (Opcional) ---
+                var selectTitu = document.getElementById('select-titular');
+                if(selectTitu && !selectTitu.value) {
+                     // Si quieres que sea obligatorio descomenta:
+                     // errores.push("Debe asignar un <b>Titular (Propietario)</b>.");
+                }
+
+                // --- C. Validar Emails Múltiples ---
+                var inputEmail = document.getElementById('input-email'); 
+                var rawEmails = inputEmail.value.trim();
+                
+                if (rawEmails.length > 0) {
+                    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+                    // Separar por ; y limpiar espacios vacíos
+                    var emails = rawEmails.split(';').map(e => e.trim()).filter(e => e !== "");
+                    var hayErrorEmail = false;
+
+                    // Revisamos si alguno falla
+                    for (let email of emails) {
+                        if (!emailRegex.test(email)) {
+                            hayErrorEmail = true;
+                            break; 
+                        }
+                    }
+
+                    if (hayErrorEmail) {
+                        // Mensaje GENÉRICO
+                        errores.push("El campo de <b>Correo Electrónico</b> contiene direcciones no válidas.<br><small class='text-muted'>Asegúrese de usar formatos correctos (ej: usuario@dominio.com) y separarlos únicamente con punto y coma (;).</small>");
+                        inputEmail.classList.add('is-invalid');
+                    } else {
+                        inputEmail.classList.remove('is-invalid');
+                    }
+                }
+
+                // --- D. DECISIÓN FINAL ---
+                if (errores.length > 0) {
+                    Swal.fire({
+                        icon: 'warning',
+                        title: 'Datos Incompletos',
+                        html: '<ul style="text-align: left;"><li>' + errores.join('</li><li>') + '</li></ul>',
+                        confirmButtonText: 'Corregir',
+                        confirmButtonColor: '#d63939'
+                    });
+                } else {
+                    Swal.fire({
+                        title: '¿Guardar Cambios?',
+                        text: "Se actualizará la información de la planta en el sistema.",
+                        icon: 'question',
+                        showCancelButton: true,
+                        confirmButtonColor: '#206bc4',
+                        cancelButtonColor: '#d63939',
+                        confirmButtonText: 'Sí, Guardar',
+                        cancelButtonText: 'Cancelar'
+                    }).then((result) => {
+                        if (result.isConfirmed) {
+                            formulario.submit();
+                        }
+                    });
+                }
+            });
         }
     });
 </script>
