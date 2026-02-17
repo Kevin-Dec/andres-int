@@ -146,6 +146,7 @@
                 body: JSON.stringify({
                     accion: accion,
                     numeroSolicitud: "{{ $dataTramite->ID_TRAMITE }}",
+                    proyectoId: "{{$dataProyecto->PROY_ID}}",
                     monto: null
                 })
             })
