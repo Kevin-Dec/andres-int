@@ -224,7 +224,7 @@
                 
                 @if($pendientesProgramacion->hasPages())
                 <div class="card-footer d-flex align-items-center py-2">
-                    {{ $pendientesProgramacion->links() }}
+                   {{ $pendientesProgramacion->withQueryString()->links('pagination.simple-dsh') }}
                 </div>
                 @endif
             </div>

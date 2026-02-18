@@ -209,8 +209,10 @@
         </div>
 
         <div class="card-footer d-flex align-items-center">
-            {{ $programaciones->withQueryString()->links() }}
+            {{-- Usamos explícitamente tu vista personalizada de paginación --}}
+            {{ $programaciones->withQueryString()->links('pagination.simple-dsh') }}
         </div>
+        
     </div>
 </div>
 
