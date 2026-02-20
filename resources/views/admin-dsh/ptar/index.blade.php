@@ -11,7 +11,18 @@
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
     
     <style>
-        /* Contenedor del mapa local */
+
+    /* Animación de parpadeo suave para la alerta roja */
+        @keyframes pulse-red {
+            0% { opacity: 1; }
+            50% { opacity: 0.7; }
+            100% { opacity: 1; }
+        }
+        .blink-animation {
+            animation: pulse-red 2s infinite;
+        }
+
+            /* Contenedor del mapa local */
         #mapa-ptar { 
             height: 600px !important; 
             width: 100% !important;
@@ -204,63 +215,116 @@
                 </div>
                 
                 <div class="table-responsive">
+                    
+
                     <table class="table card-table table-vcenter text-nowrap datatable">
-                        <thead>
-                            <tr>
-                                <th>Código</th>
-                                <th>Nombre PTAR</th>
-                                <th>Ubicación</th>
-                                <th>Usuario Vinculado</th>
-                                <th>Estado Gestión</th>
-                                <th class="text-end">Opciones</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @forelse($ptars as $ptar)
-                            <tr>
-                                <td><span class="text-muted">{{ $ptar->codigo_dsh }}</span></td>
-                                <td>
-                                    <span class="font-weight-bold">{{ $ptar->nombre_ptar }}</span>
-                                    @if($ptar->latitud && $ptar->longitud)
-                                        <i class="fas fa-map-marker-alt text-red ms-1" title="Georreferenciada"></i>
-                                    @endif
-                                </td>
-                                <td>{{ Str::limit($ptar->direccion_fisica, 25) }}</td>
-                                <td>
-                                    @if($ptar->id_titular_gestiona && $ptar->estado_gestion == 'APROBADO')
-                                        <div class="d-flex flex-column">
-                                            <div class="text-success font-weight-bold" style="font-size: 0.85rem;">
-                                                <i class="fas fa-user-check me-1"></i> {{ Str::limit($ptar->TITU_NOMBRE, 25) }}
-                                            </div>
-                                            <div class="small text-muted"><i class="fas fa-envelope me-1"></i> {{ $ptar->email_usuario ?? 'Sin email' }}</div>
-                                        </div>
-                                    @elseif($ptar->id_titular_gestiona && $ptar->estado_gestion == 'PENDIENTE')
-                                        <div class="d-flex flex-column">
-                                            <div class="text-warning font-weight-bold"><i class="fas fa-clock me-1"></i> {{ Str::limit($ptar->TITU_NOMBRE, 25) }}</div>
-                                            <div class="small text-muted">Solicitud Pendiente</div>
-                                        </div>
-                                    @else
-                                        <span class="text-muted"><i class="fas fa-minus me-1"></i> Disponible</span>
-                                    @endif
-                                </td>
-                                <td>
-                                    @if($ptar->estado_gestion == 'APROBADO') <span class="badge bg-success-lt">APROBADO</span>
-                                    @elseif($ptar->estado_gestion == 'PENDIENTE') <span class="badge bg-warning-lt blink">PENDIENTE</span>
-                                    @else <span class="badge bg-secondary-lt">LIBRE</span>
-                                    @endif
-                                </td>
-                                <td class="text-end">
-                                    <div class="btn-list flex-nowrap justify-content-end">
-                                        <a href="{{ route('admin.dsh.ptar.show', $ptar->id_ptar) }}" class="btn btn-icon btn-ghost-secondary btn-sm" title="Ver"><i class="fas fa-eye"></i></a>
-                                        <a href="{{ route('admin.dsh.ptar.edit', $ptar->id_ptar) }}" class="btn btn-icon btn-ghost-primary btn-sm" title="Editar"><i class="fas fa-edit"></i></a>
-                                    </div>
-                                </td>
-                            </tr>
-                            @empty
-                            <tr><td colspan="6" class="text-center py-5">No se encontraron registros.</td></tr>
-                            @endforelse
-                        </tbody>
-                    </table>
+    <thead>
+        <tr>
+            <th>Código</th>
+            <th>Información PTAR</th> <!-- Columna agrupada -->
+            <th>Ubicación</th>
+            <th>Usuario Gestor</th>
+            <th>Estado Gestión</th>
+            <th class="text-end">Opciones</th>
+        </tr>
+    </thead>
+    <tbody>
+        @forelse($ptars as $ptar)
+        <tr>
+            <!-- COLUMNA 1: CÓDIGO Y TIPO -->
+            <td>
+                <span class="text-muted">{{ $ptar->codigo_dsh }}</span>
+                <br>
+                <span class="badge badge-sm bg-blue-lt">{{ $ptar->nombre_tipo }}</span>
+            </td>
+
+            <!-- COLUMNA 2: PTAR + TITULAR LEGAL (AGRUPADOS Y DESTACADOS) -->
+<td>
+    <!-- 1. Nombre de la Planta (Grande y en negrita) -->
+    <div class="font-weight-bold text-dark mb-1" style="font-size: 1rem;">
+        {{ Str::limit($ptar->nombre_ptar, 60) }}
+    </div>
+
+    <!-- 2. Estado del Titular Legal -->
+    <div class="mt-2">
+        @if($ptar->nombre_titular_legal)
+            {{-- CASO: TIENE TITULAR (Estilo tarjeta suave) --}}
+            <div class="p-1 px-2 rounded bg-light border d-inline-block text-secondary small">
+                <i class="fas fa-building me-1 text-muted"></i>
+                <strong>Titular:</strong> {{ Str::limit($ptar->nombre_titular_legal, 40) }}
+            </div>
+        @else
+            {{-- CASO: FALTA TITULAR (Alerta Roja Visual) --}}
+            <span class="badge bg-danger text-white blink-animation">
+                <i class="fas fa-exclamation-triangle me-1"></i> FALTA ASIGNAR TITULAR
+            </span>
+        @endif
+    </div>
+
+    <!-- 3. Indicador de GPS (Sutil, si existe) -->
+    @if($ptar->latitud && $ptar->longitud)
+        <div class="mt-1">
+            <span class="badge badge-sm bg-azure-lt" title="Georreferenciada">
+                <i class="fas fa-map-marker-alt"></i> Con Coordenadas
+            </span>
+        </div>
+    @endif
+</td>
+
+            <!-- COLUMNA 3: UBICACIÓN FÍSICA -->
+            <td>
+                <div class="text-wrap" style="width: 200px;">
+                    {{ $ptar->direccion_fisica }}
+                </div>
+            </td>
+            
+            <!-- COLUMNA 4: GESTOR (USUARIO DEL SISTEMA) -->
+            <td>
+                @if($ptar->id_titular_gestiona && $ptar->estado_gestion == 'APROBADO')
+                    <div class="d-flex flex-column">
+                        <div class="text-success font-weight-bold" style="font-size: 0.85rem;">
+                            <i class="fas fa-user-check me-1"></i> {{ Str::limit($ptar->nombre_gestor, 20) }}
+                        </div>
+                        <div class="small text-muted"><i class="fas fa-envelope me-1"></i> {{ $ptar->email_usuario ?? 'Sin email' }}</div>
+                    </div>
+                @elseif($ptar->id_titular_gestiona && $ptar->estado_gestion == 'PENDIENTE')
+                    <div class="d-flex flex-column">
+                        <div class="text-warning font-weight-bold">
+                            <i class="fas fa-clock me-1"></i> {{ Str::limit($ptar->nombre_gestor, 20) }}
+                        </div>
+                        <div class="small text-muted">Solicitud Pendiente</div>
+                    </div>
+                @else
+                    <span class="text-muted"><i class="fas fa-minus me-1"></i> Disponible</span>
+                @endif
+            </td>
+            
+            <!-- COLUMNA 5: ESTADO -->
+            <td>
+                @if($ptar->estado_gestion == 'APROBADO') 
+                    <span class="badge bg-success-lt">APROBADO</span>
+                @elseif($ptar->estado_gestion == 'PENDIENTE') 
+                    <span class="badge bg-warning-lt blink">PENDIENTE</span>
+                @else 
+                    <span class="badge bg-secondary-lt">LIBRE</span>
+                @endif
+            </td>
+
+            <!-- COLUMNA 6: OPCIONES -->
+            <td class="text-end">
+                <div class="btn-list flex-nowrap justify-content-end">
+                    <a href="{{ route('admin.dsh.ptar.show', $ptar->id_ptar) }}" class="btn btn-icon btn-ghost-secondary btn-sm" title="Ver Detalle"><i class="fas fa-eye"></i></a>
+                    <a href="{{ route('admin.dsh.ptar.edit', $ptar->id_ptar) }}" class="btn btn-icon btn-ghost-primary btn-sm" title="Editar"><i class="fas fa-edit"></i></a>
+                </div>
+            </td>
+        </tr>
+        @empty
+        <tr><td colspan="6" class="text-center py-5">No se encontraron registros.</td></tr>
+        @endforelse
+    </tbody>
+</table>
+
+
                 </div>
                 
                 <div class="card-footer d-flex align-items-center">
