@@ -630,6 +630,8 @@
         @forelse ($estudioImpactoAmbiental as $impacto => $items)
             <div style="margin-bottom: 12px;">
                 <p><strong>Requisito:</strong> {{ $impacto }}</p>
+                <p><strong>Termino de referencia:</strong></p><a href="https://appsdec.ambiente.gob.sv/docs/T%C3%89RMINOS%20DE%20REFERENCIA%20GENERALES_APROBADOS.pdf">Descargue en el siguiente enlace</a>
+                <p>Completar atendiendo los formatos mostrados en el ANEXO 3, disponibles en: </p><a href="https://appsdec.ambiente.gob.sv/docs/GU%C3%8DA%20T%C3%89CNICA%20PARA%20EL%20AN%C3%81LISIS%20Y%20EVALUACI%C3%93N%20AMBIENTAL%20APROBADA%20.pdf">Guía Técnica para la Elaboración del Programa de Manejo Ambiental (PMA) y Planes de Gestión Ambiental (PGA)</a>
             </div>
             <hr>
         @empty

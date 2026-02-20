@@ -523,8 +523,15 @@ route::group(['prefix'=> 'administrar','middleware' => ['auth','admin' , 'dobleF
         //Vista archivo de factura de tramite
         Route::get('proyecto/matpel/factura/pdf/{id}', [MatpelController::class, 'verPdf'])->name('factura.pdf');
 
-        //Conexión APIs CIEX
+        //Conexión APIs CIEX - Registros de tramites
         Route::post('proyecto/matpel/tramite/accion',[MatpelController::class, 'accionTramite'])->name('matpel.tramite.accion');
+
+        Route::get('test-obtener-token', [MatpelController::class, 'obtenerTokenCiex'])->name('matpel.token');
+        Route::get('/test-ciex-token', function() {
+            return app(App\Http\Controllers\MatpelController::class)
+                ->obtenerTokenCiex();
+        });
+
         ////////////-------------------------------MATPEL---------------------------------------////////////
 
         //RUTAS CHATBOT DE ASISTENCIA VIRTUAL IA
