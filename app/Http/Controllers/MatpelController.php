@@ -10,6 +10,8 @@ use App\Models\TramiteMaterialesMatpel;
 use App\Models\TramiteVehiculosMatpel;
 use App\Models\TramiteConductoresMatpel;
 use App\Models\TramiteFacturaMatpel;
+use App\Models\CiexToken;
+use App\Services\CiexTokenService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\DB;
@@ -170,6 +172,16 @@ class MatpelController extends Controller
 
                 DB::commit();
 
+                /* ===== NUEVO: CONSUMIR CIEX TOKEN ===== */
+                $token = $this->obtenerTokenCiex();
+
+                if (!$token) {
+                    Log::error('No se pudo obtener token CIEX para tramite', [
+                        'tramite' => $tramite->ID_TRAMITE
+                    ]);
+                }
+                /* ===================================== */
+
                 return response()->json([
                     'success' => true,
                     'message' => 'Trámite aprobado correctamente'
@@ -239,87 +251,69 @@ class MatpelController extends Controller
             
         }
         
-        /* Accion de APIs CIEX */
-        Log::info('REQUEST ACCION', $request->all());
+        /* Accion de APIs CIEX AQUI */
 
-        $request->validate([
-            'accion' => 'required|in:aprobar,rechazar',
-            'numeroSolicitud' => 'required|string'
-        ]);
+        // 1️⃣ bbtenerToken
+       
 
-        Log::info('ANTES DE OBTENER TOKEN');
-
-        // 1️⃣ Obtener token CIEX
-        $tokenData = $this->obtenerTokenCIEX();
-
-        Log::info('DESPUES DE OBTENER TOKEN', $token ?? []);
-
-        if (!$tokenData) {
-            return response()->json([
-                'success' => false,
-                'message' => 'No se pudo obtener token de CIEX'
-            ], 500);
-        }
-
-        // 2️⃣ Autorizar solicitud
-        $estado = $request->accion === 'aprobar' ? 1 : 2;
-
-        $response = $this->autorizarSolicitudCIEX(
-            $tokenData['access_token'],
-            $request->numeroSolicitud,
-            $estado
-        );
-
-        if (!$response) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Error al autorizar la solicitud en CIEX'
-            ], 500);
-        }
-
-        return response()->json([
-            'success' => true,
-            'message' => 'Solicitud procesada correctamente'
-        ]);
+        // 2️⃣ autorizarSolicitud 
+        
     }
 
-    private function obtenerTokenCIEX()
+    public function obtenerTokenCiex()
     {
         try {
-            $response = Http::asForm()->post(
-                'https://keycloakqa.ciexelsalvador.gob.sv:8443/realms/sfce-uat/protocol/openid-connect/token',
-                [
-                    'client_id'     => 'sfce-autorizar-solicitud',
-                    'client_secret' => 'TH6A7maubc95F1joUFqjO70IG6dM1Yc3',
-                    'grant_type'    => 'password',
-                    'username'      => 'marn',
-                    'password'      => 'marn2025'
-                ]
-            );
+
+            $response = Http::asForm()
+                ->withoutVerifying() // IMPORTANTE por self signed SSL
+                ->timeout(60)
+                ->post(config('services.ciex.token_url'), [
+                    'client_id' => config('services.ciex.client_id'),
+                    'client_secret' => config('services.ciex.client_secret'),
+                    'grant_type' => 'password',
+                    'username' => config('services.ciex.username'),
+                    'password' => config('services.ciex.password'),
+                ]);
 
             if (!$response->successful()) {
+                Log::error('CIEX TOKEN ERROR', [
+                    'status' => $response->status(),
+                    'body' => $response->body()
+                ]);
                 return null;
             }
 
             $data = $response->json();
+            Log::info('ANTES INSERT TOKEN');
 
-            // Guardar token
-            DB::table('sea.ciex_tokens')->insert([
-                'access_token'       => $data['access_token'],
-                'expires_in'         => $data['expires_in'],
+            DB::table('ciex_tokens')->insert([
+                'access_token' => $data['access_token'],
+                'refresh_token' => $data['refresh_token'],
+                'token_type' => $data['token_type'],
+                'expires_in' => $data['expires_in'],
                 'refresh_expires_in' => $data['refresh_expires_in'],
-                'refresh_token'      => $data['refresh_token'],
-                'token_type'         => $data['token_type'],
-                'not_before_policy'  => $data['not-before-policy'],
-                'session_state'      => $data['session_state'],
-                'scope'              => $data['scope'],
-                'created_at'         => now()
+                'not_before_policy' => $data['not-before-policy'] ?? 0,
+                'session_state' => $data['session_state'] ?? null,
+                'scope' => $data['scope'] ?? null,
+                'created_at' => now()
             ]);
+
+            DB::commit();
+
+            // Guardar en BD
+
+            Log::info('DESPUES INSERT TOKEN');
 
             return $data;
 
         } catch (\Exception $e) {
-            return null;
+
+            /*Log::error('CIEX TOKEN EXCEPTION', [
+                'message' => $e->getMessage()
+            ]);
+
+            return null;*/
+            dd($e->getMessage());
         }
     }
 
@@ -342,6 +336,35 @@ class MatpelController extends Controller
 
         } catch (\Exception $e) {
             return false;
+        }
+    }
+
+     public function aprobar($id, CiexTokenService $ciexService)
+    {
+        DB::beginTransaction();
+
+        try {
+
+            $token = $ciexService->obtenerToken();
+
+            if (!$token) {
+                throw new \Exception('No se pudo obtener token CIEX');
+            }
+
+            DB::commit();
+
+            return response()->json([
+                'success' => true
+            ]);
+
+        } catch (\Exception $e) {
+
+            DB::rollBack();
+
+            return response()->json([
+                'success' => false,
+                'message' => $e->getMessage()
+            ], 500);
         }
     }
 

@@ -621,6 +621,12 @@
         @empty
             <div class="empty-message">No se encontraron documentos para este proyecto.</div>
         @endforelse
+
+        <h2>Plan de gestión ambiental (PGA) </h2>
+        <div style="margin-bottom: 12px;">
+            <p><strong>Completar siguiendo las instrucciones establecidas en el ANEXO 3 de la “Guía Técnica para la Elaboración del Programa de Manejo Ambiental (PMA) y Planes de Gestión Ambiental (PGA)”, disponible en: :</strong></p><a href="https://appsdec.ambiente.gob.sv/docs/GU%C3%8DA%20T%C3%89CNICA%20PARA%20EL%20AN%C3%81LISIS%20Y%20EVALUACI%C3%93N%20AMBIENTAL%20APROBADA%20.pdf">guía</a>
+        </div>
+        <hr>
     </div>
 
     </div>

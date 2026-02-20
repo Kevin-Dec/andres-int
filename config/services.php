@@ -36,4 +36,13 @@ return [
         'key_file' => env('GOOGLE_CLOUD_KEY_FILE'),
     ],
 
+    'ciex' => [
+        'token_url' => env('CIEX_TOKEN_URL'),
+        'client_id' => env('CIEX_CLIENT_ID'),
+        'client_secret' => env('CIEX_CLIENT_SECRET'),
+        'username' => env('CIEX_USERNAME'),
+        'password' => env('CIEX_PASSWORD'),
+    ],
+
+
 ];
