@@ -556,13 +556,14 @@
                         <i class="fas fa-cloud-download-alt me-2"></i> Documentos
                     </button>
 
-                    {{-- Botón PDF --}}
+                    {{-- Botón PDF 
                     <a href="{{ route('reporte.pdf')}}" target="_blank" 
                        class="btn btn-dark btn-sm rounded-1 shadow-sm d-flex align-items-center" 
-                       style="background-color: #030F4F; border-color: #030F4F;">
+                       style="display: none; background-color: #030F4F; border-color: #030F4F;">
                         <i class="fas fa-file-pdf me-2"></i> Reporte
                     </a>
-
+                    --}} 
+                    
                     {{-- Botón Google Doc --}}
                     <a href="{{ route('reporte.google-doc') }}" target="_blank" 
                        class="btn btn-primary btn-sm rounded-1 shadow-sm d-flex align-items-center" 
