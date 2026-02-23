@@ -150,7 +150,14 @@
 
         <p style="font-weight: bold; margin-top: 40px; margin-bottom: 5px;">Nota:</p>
         <p style="text-align: justify; font-size: 8.5pt; color: #333; margin-top: 0;">
-            El Ministerio de Medio Ambiente y Recursos Naturales, o la autoridad competente, podrá solicitar información adicional a la requerida en esta nota si se identifican componentes o aspectos ambientales que no hayan sido declarados por el Titular, en función de las características particulares y específicas del proyecto. Asimismo, en caso de que, tras la revisión de la información proporcionada, se determine que el proyecto no corresponde a la categoría emitida, el Titular deberá completar nuevamente el Formulario Ambiental correspondiente. En tal caso, el proceso actual será cerrado y finalizado, debiendo el Titular iniciar un nuevo procedimiento. Se aclara que este documento no constituye, en ningún caso, una autorización, permiso o licencia ambiental para el inicio de actividades del proyecto y no tendrá validez sin sus anexos y firmas correspondientes, ni exime al Titular del cumplimiento de la normativa vigente, así como de los trámites, autorizaciones o requisitos que deban gestionarse ante otras instituciones competentes.
+            El Ministerio de Medio Ambiente y Recursos Naturales, o la autoridad competente, podrá solicitar información adicional a la requerida en esta 
+            nota si se identifican componentes o aspectos ambientales que no hayan sido declarados por el Titular, en función de las características particulares
+            y específicas del proyecto. Asimismo, en caso de que, tras la revisión de la información proporcionada, se determine que el proyecto no
+            corresponde a la categoría emitida, el Titular deberá completar nuevamente el Formulario Ambiental correspondiente. En tal caso, el proceso 
+            actual será cerrado y finalizado, debiendo el Titular iniciar un nuevo procedimiento. Se aclara que este documento no constituye, en ningún caso,
+            una autorización, permiso o licencia ambiental para el inicio de actividades del proyecto y no tendrá validez sin sus anexos y firmas
+            correspondientes, ni exime al Titular del cumplimiento de la normativa vigente, así como de los trámites, autorizaciones o requisitos que deban
+            gestionarse ante otras instituciones competentes.
         </p>
     </div>
 
@@ -162,10 +169,9 @@
 
     <h2 align="center" style="font-size: 16pt; color: #030F4F; text-align: center; margin-top: 0;">ANEXO</h2>
 
-    @if(isset($mapasUrls) && $mapasUrls['mapa_satelite_url'])
+    @if(isset($mapasUrls) && $mapasUrls['mapa_ubicacion_url'])
         <div align="center" style="text-align: center; margin-bottom: 20px;">
-            <img src="{{ $mapasUrls['mapa_satelite_url'] }}" width="{{ $imgW600 }}" style="max-width: 100%; height: auto;" alt="Mapa de Ubicación Satelital">
-            <p style="font-size: 9pt; color: #555; text-align: center; margin-top: 5px;">Ubicación del proyecto</p>
+            <img src="{{ $mapasUrls['mapa_ubicacion_url'] }}" width="{{ $imgW600 }}" style="max-width: 100%; height: auto;" alt="Mapa de Ubicación Satelital">
         </div>
     @endif
 
@@ -360,6 +366,13 @@
         <div style="background-color: #f9f9f9; padding: 10px; border: 1px solid #ccc; text-align: center; color: #666; font-style: italic;">No se encontraron requisitos legales para este proyecto.</div>
     @endforelse
 
+    <!-- PLAN DE GESTIÓN AMBIENTAL (PGA) - EXCLUSIVO N2 -->
+    <h2 align="center" style="color: #030F4F; text-align: center; margin-top: 30px;">Plan de gestión ambiental (PGA)</h2>
+    <div style="width: {{ $w110 }}; margin: 0 auto; text-align: justify; margin-bottom: 12px;">
+        <p style="margin-bottom: 5px;"><strong style="color: #030F4F;">Completar siguiendo las instrucciones establecidas en el ANEXO 3 de la “Guía Técnica para la Elaboración del Programa de Manejo Ambiental (PMA) y Planes de Gestión Ambiental (PGA)”, disponible en:</strong></p>
+        <p style="margin-top: 0; text-align: center;"><a href="https://appsdec.ambiente.gob.sv/docs/GU%C3%8DA%20T%C3%89CNICA%20PARA%20EL%20AN%C3%81LISIS%20Y%20EVALUACI%C3%93N%20AMBIENTAL%20APROBADA%20.pdf" target="_blank" style="color: #0000EE; text-decoration: underline;">Descargar Guía</a></p>
+    </div>
+
     <!-- ÁREAS ISA INTERCEPTADAS (MAPA FINAL) -->
     <br clear="all" style="page-break-before: always;" />
 
@@ -376,22 +389,24 @@
         <div style="background-color: #f9f9f9; padding: 10px; border: 1px solid #ccc; text-align: center; color: #666; font-style: italic;">No se han interceptado áreas ISA por polígono.</div>
     @endif
 
-    <!-- MAPA ISA -->
-    @if(isset($mapasUrls) && isset($mapasUrls['mapa_isa_url']))
+    <!-- MAPAS FINALES -->
+    @if(isset($mapasUrls) && ($mapasUrls['mapa_isa_url'] || $mapasUrls['mapa_satelite_url']))
         <br><br>
-        <h4 align="center" style="text-align: center; font-size: 11pt; color: #030F4F; margin-top: 20px;">Mapa de Significancia Ambiental (ISA)</h4>
-        <div align="center" style="text-align: center;">
-            <img src="{{ $mapasUrls['mapa_isa_url'] }}" width="{{ $imgW600 }}" style="max-width: 100%; height: auto;" alt="Mapa ISA">
-        </div>
-    @endif
-    
-    <!-- MAPA DE UBICACION -->
-    @if(isset($mapasUrls) && isset($mapasUrls['mapa_ubicacion_url']))
-        <br><br>
-        <h4 align="center" style="text-align: center; font-size: 11pt; color: #030F4F; margin-top: 30px;">Mapa de Ubicación</h4>
-        <div align="center" style="text-align: center;">
-            <img src="{{ $mapasUrls['mapa_ubicacion_url'] }}" width="{{ $imgW600 }}" style="max-width: 100%; height: auto;" alt="Mapa de Ubicación">
-        </div>
+        
+        @if(isset($mapasUrls['mapa_isa_url']))
+            <h4 align="center" style="text-align: center; font-size: 11pt; color: #030F4F; margin-top: 20px;">Mapa de Significancia Ambiental (ISA)</h4>
+            <div align="center" style="text-align: center;">
+                <img src="{{ $mapasUrls['mapa_isa_url'] }}" width="{{ $imgW600 }}" style="max-width: 100%; height: auto;" alt="Mapa ISA">
+            </div>
+        @endif
+
+        @if(isset($mapasUrls['mapa_satelite_url']))
+            <h4 align="center" style="text-align: center; font-size: 11pt; color: #030F4F; margin-top: 30px;">Mapa Satélital</h4>
+            <div align="center" style="text-align: center;">
+                <img src="{{ $mapasUrls['mapa_satelite_url'] }}" width="{{ $imgW600 }}" style="max-width: 100%; height: auto;" alt="Mapa Satélital">
+            </div>
+        @endif
+
     @endif
 
 </body>
