@@ -3550,8 +3550,15 @@ public function exportarGoogleDoc()
       'fields' => 'id, webViewLink'
     ]);
     
-    // Esperar propagación
+    
+
+
+
+
+    
+// Esperar propagación
     sleep(1);
+
 
     // ==============================================================
     // REINTEGRADO: REDUCIR LOS MÁRGENES DEL DOCUMENTO CON GOOGLE DOCS API
