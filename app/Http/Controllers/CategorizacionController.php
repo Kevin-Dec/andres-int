@@ -3439,147 +3439,165 @@ public function orquestadorView($idProyecto) {
 
 public function exportarGoogleDoc()
 {
-    try {
-        $idProyecto = Session::get('nuevoProyectoCategorizado');
-        
-        // Obtenemos el usuario actual para compartirle el archivo
-        // Asumo que USUA_LOGIN es el correo, si tienes un campo USUA_EMAIL, úsalo.
-         // ---------------------------------------------------------
-        
-        // 1. Intentamos obtener el usuario de la autenticación de Laravel (Más seguro)
-        $user = auth()->user();
-
-        // 2. Si falla, intentamos obtenerlo de la sesión personalizada (Legacy)
-        if (!$user) {
-            $user = Session::get('User');
-        }
-
-        // 3. Validación final para evitar el error "on null"
-        if (!$user) {
-            throw new \Exception("No se pudo identificar al usuario logueado. Por favor recargue la página e inicie sesión nuevamente.");
-        }
-
-        $userEmail = $user->USUA_LOGIN;
-        // ----------
-        // 1. BUSCAR SI YA EXISTE UN DOCUMENTO REGISTRADO
-        $registroCategorizacion = CategorizacionPorProyecto::where('PROY_ID', $idProyecto)->first();
-        $docIdExistente = $registroCategorizacion->GOOGLE_DOC_ID;
-
-        // Configuración del Cliente Google
-        $client = new Client();
-        $client->setClientId(env('GOOGLE_DRIVE_CLIENT_ID'));
-        $client->setClientSecret(env('GOOGLE_DRIVE_CLIENT_SECRET'));
-        $client->setAccessType('offline');
-        $accessToken = $client->fetchAccessTokenWithRefreshToken(env('GOOGLE_DRIVE_REFRESH_TOKEN'));
-        
-        if (array_key_exists('error', $accessToken)) {
-            throw new \Exception("Error token Google: " . join(', ', $accessToken));
-        }
-        $client->setAccessToken($accessToken);
-        $driveService = new Drive($client);
-
-        // 2. VERIFICAR SI EL ARCHIVO EXISTE REALMENTE EN DRIVE
-        if ($docIdExistente) {
-            try {
-                // Intentamos obtener el archivo de Google
-                $archivoExistente = $driveService->files->get($docIdExistente, ['fields' => 'webViewLink, id']);
-                
-                // Si llegamos aquí, el archivo EXISTE.
-                
-                // A) Compartimos acceso con el usuario actual (por si es otro usuario diferente al que lo creó)
-                $this->compartirArchivoGoogle($driveService, $archivoExistente->id, $userEmail);
-
-                // B) Redirigimos al archivo existente (NO LO CREAMOS DE NUEVO)
-                return redirect()->away($archivoExistente->webViewLink);
-
-            } catch (\Exception $e) {
-                // Si da error (ej. 404), significa que alguien lo borró manualmente en Drive.
-                // Entonces dejamos que el código continúe para crear uno nuevo.
-                $docIdExistente = null; 
-            }
-        }
-
-        // =============================================================
-        // SI NO EXISTE, PROCEDEMOS A GENERAR EL CONTENIDO Y CREARLO
-        // =============================================================
-
-        // ... (Tu lógica de recopilación de datos existente) ...
-        $datosGenerales = Proyecto::where('PROY_ID', $idProyecto)->select('proyecto.*')->first();
-        $municipio = Municipio::where('MUNI_ID', $datosGenerales->MUNI_ID)->select('MUNI_NOMBRE', 'DEPA_ID')->first();
-        $departamento = Departamento::where('DEPA_ID', $municipio->DEPA_ID)->select('DEPA_NOMBRE')->first();
-        $titular = Titular::where('TITU_ID', $datosGenerales->TITU_ID)->select('titular.*')->first();
-        $seguimientoProyecto = CategorizacionPorProyecto::where('PROY_ID', $idProyecto)->select('CATE_ID')->first();
-        
-        $inaProyecto = $this->calcularInaFinal($idProyecto);
-        $piaProyecto = $this->calcularPiaFinal($idProyecto);
-        $isaProyecto = $this->calcularIsaFinal($idProyecto);
-        $ria = $inaProyecto + $piaProyecto + $isaProyecto;
-        $categorizacion = $this->calcularCategorizacionFinal($ria);
-        
-        $actividadesInaSeleccionadas = $this->obtenerActividadesInaSeleccionadas($idProyecto);
-        $subActividadesGuardadas = $this->obtenerSubActividadesSeleccinadas($idProyecto);
-        $documentosTecnicos = $this->mostrarDocumentosPorProyecto($idProyecto);
-        $detalleIna = $this->obtenerIndicesPorInaDetalle($idProyecto);
-        $detallePia = $this->obtenerIndicesPorPiaDetalle($idProyecto);
-        
-        $detalleIsa = $this->obtenerIndicesPorIsaDetalle($idProyecto);
-        $conservanIsa = $detalleIsa['conservan'];
-        $noConservanIsa = $detalleIsa['noConservan'];
-        
-        $categoriasIsa = $this->obtenerActividadesIsa($idProyecto);
-        $requisitosLegalesFactibilidades = $this->obtenerRequisitosDocumentos($idProyecto, 0);
-        $estudioImpactoAmbiental = $this->obtenerRequisitosDocumentos($idProyecto, 1);
-
-        // Renderizar HTML
-        $plantilla = "";
-        switch ($seguimientoProyecto->CATE_ID) {
-            case 1: $plantilla = "rai.reporteN1"; break;
-            case 7: $plantilla = "rai.reporteN2"; break;
-            case 3: $plantilla = "rai.reporteN3"; break;
-            default: throw new \Exception("Categoría no válida.");
-        }
-
-        // ---------------------------------------------------------------
-// AGREGA 'esGoogleDoc' => true AL ARRAY DE DATOS
-// ---------------------------------------------------------------
-$htmlContent = view($plantilla, compact(
-    'datosGenerales', 'titular', 'municipio', 'departamento',
-    'inaProyecto', 'piaProyecto', 'isaProyecto', 'ria', 'categorizacion',
-    'actividadesInaSeleccionadas', 'subActividadesGuardadas',
-    'documentosTecnicos', 'detalleIna', 'detallePia',
-    'conservanIsa', 'noConservanIsa', 'categoriasIsa',
-    'requisitosLegalesFactibilidades', 'estudioImpactoAmbiental'
-) + ['esGoogleDoc' => true])->render(); // <--- OJO AL + ['esGoogleDoc' => true]
-
-
-        // Crear Metadata del archivo
-        $fileMetadata = new \Google\Service\Drive\DriveFile([
-            'name'   => 'Reporte Categorización - ' . $datosGenerales->PROY_NOMBRE,
-            'parents'  => [env('GOOGLE_DRIVE_FOLDER_ID')],
-            'mimeType' => 'application/vnd.google-apps.document'
-        ]);
-
-        // Subir archivo
-        $createdFile = $driveService->files->create($fileMetadata, [
-            'data' => $htmlContent,
-            'mimeType' => 'text/html',
-            'uploadType' => 'multipart',
-            'fields' => 'id, webViewLink'
-        ]);
-
-        // 3. GUARDAR EL ID EN LA BASE DE DATOS (Para no duplicar después)
-        $registroCategorizacion->GOOGLE_DOC_ID = $createdFile->id;
-        $registroCategorizacion->save();
-
-        // 4. COMPARTIR EL ARCHIVO CON EL USUARIO SOLICITANTE
-        $this->compartirArchivoGoogle($driveService, $createdFile->id, $userEmail);
-
-        return redirect()->away($createdFile->webViewLink);
-
-    } catch (\Exception $e) {
-        Log::error("Error Google Doc: " . $e->getMessage());
-        return "Error: " . $e->getMessage();
+  try {
+    $idProyecto = Session::get('nuevoProyectoCategorizado');
+     
+    // 1. Intentamos obtener el usuario
+    $user = auth()->user();
+    if (!$user) {
+      $user = Session::get('User');
     }
+    if (!$user) {
+      throw new \Exception("No se pudo identificar al usuario logueado.");
+    }
+    $userEmail = $user->USUA_LOGIN;
+    
+    // ----------
+    // 1. BUSCAR SI YA EXISTE UN DOCUMENTO REGISTRADO
+    $registroCategorizacion = CategorizacionPorProyecto::where('PROY_ID', $idProyecto)->first();
+    $docIdExistente = $registroCategorizacion->GOOGLE_DOC_ID;
+
+    // Configuración del Cliente Google
+    $client = new Client();
+    $client->setClientId(env('GOOGLE_DRIVE_CLIENT_ID'));
+    $client->setClientSecret(env('GOOGLE_DRIVE_CLIENT_SECRET'));
+    $client->setAccessType('offline');
+    $accessToken = $client->fetchAccessTokenWithRefreshToken(env('GOOGLE_DRIVE_REFRESH_TOKEN'));
+     
+    if (array_key_exists('error', $accessToken)) {
+      throw new \Exception("Error token Google: " . join(', ', $accessToken));
+    }
+    $client->setAccessToken($accessToken);
+    $driveService = new Drive($client);
+
+    // 2. VERIFICAR SI EL ARCHIVO EXISTE REALMENTE EN DRIVE
+    if ($docIdExistente) {
+      try {
+        $archivoExistente = $driveService->files->get($docIdExistente, ['fields' => 'webViewLink, id']);
+        // Compartimos acceso con el usuario actual
+        $this->compartirArchivoGoogle($driveService, $archivoExistente->id, $userEmail);
+        return redirect()->away($archivoExistente->webViewLink);
+      } catch (\Exception $e) {
+        $docIdExistente = null; 
+      }
+    }
+
+    // =============================================================
+    // SI NO EXISTE, PROCEDEMOS A GENERAR EL CONTENIDO Y CREARLO
+    // =============================================================
+
+    $datosGenerales = Proyecto::where('PROY_ID', $idProyecto)->select('proyecto.*')->first();
+    $municipio = Municipio::where('MUNI_ID', $datosGenerales->MUNI_ID)->select('MUNI_NOMBRE', 'DEPA_ID')->first();
+    $departamento = Departamento::where('DEPA_ID', $municipio->DEPA_ID)->select('DEPA_NOMBRE')->first();
+    $titular = Titular::where('TITU_ID', $datosGenerales->TITU_ID)->select('titular.*')->first();
+    $seguimientoProyecto = CategorizacionPorProyecto::where('PROY_ID', $idProyecto)->select('CATE_ID')->first();
+     
+    $inaProyecto = $this->calcularInaFinal($idProyecto);
+    $piaProyecto = $this->calcularPiaFinal($idProyecto);
+    $isaProyecto = $this->calcularIsaFinal($idProyecto);
+    $ria = $inaProyecto + $piaProyecto + $isaProyecto;
+    $categorizacion = $this->calcularCategorizacionFinal($ria);
+     
+    $actividadesInaSeleccionadas = $this->obtenerActividadesInaSeleccionadas($idProyecto);
+    $subActividadesGuardadas = $this->obtenerSubActividadesSeleccinadas($idProyecto);
+    $documentosTecnicos = $this->mostrarDocumentosPorProyecto($idProyecto);
+    $detalleIna = $this->obtenerIndicesPorInaDetalle($idProyecto);
+    $detallePia = $this->obtenerIndicesPorPiaDetalle($idProyecto);
+     
+    $detalleIsa = $this->obtenerIndicesPorIsaDetalle($idProyecto);
+    $conservanIsa = $detalleIsa['conservan'];
+    $noConservanIsa = $detalleIsa['noConservan'];
+     
+    $categoriasIsa = $this->obtenerActividadesIsa($idProyecto);
+    $requisitosLegalesFactibilidades = $this->obtenerRequisitosDocumentos($idProyecto, 0);
+    $estudioImpactoAmbiental = $this->obtenerRequisitosDocumentos($idProyecto, 1);
+
+    // Generar Mapas API
+    $mapasUrls = $this->generarMapasISA($datosGenerales->PROY_UBICACION);     
+    
+    // Selección de Plantilla
+    $plantilla = "";
+    switch ($seguimientoProyecto->CATE_ID) {
+      case 1: $plantilla = "rai.reporteN1-google"; break;
+      case 7: $plantilla = "rai.reporteN2-google"; break;
+      case 3: $plantilla = "rai.reporteN3-google"; break;
+      default: throw new \Exception("Categoría no válida.");
+    }
+
+    // Renderizar HTML (Avisamos a la vista que es para Google Doc)
+    $htmlContent = view($plantilla, compact(
+      'datosGenerales', 'titular', 'municipio', 'departamento',
+      'inaProyecto', 'piaProyecto', 'isaProyecto', 'ria', 'categorizacion',
+      'actividadesInaSeleccionadas', 'subActividadesGuardadas',
+      'documentosTecnicos', 'detalleIna', 'detallePia',
+      'conservanIsa', 'noConservanIsa', 'categoriasIsa',
+      'requisitosLegalesFactibilidades', 'estudioImpactoAmbiental'
+    ) + ['esGoogleDoc' => true, 'mapasUrls'  => $mapasUrls])->render();
+
+
+    // Crear Metadata del archivo
+    $fileMetadata = new \Google\Service\Drive\DriveFile([
+      'name'  => 'Reporte Categorización - ' . $datosGenerales->PROY_NOMBRE,
+      'parents' => [env('GOOGLE_DRIVE_FOLDER_ID')],
+      'mimeType' => 'application/vnd.google-apps.document'
+    ]);
+
+    // Subir archivo
+    $createdFile = $driveService->files->create($fileMetadata, [
+      'data' => $htmlContent,
+      'mimeType' => 'text/html',
+      'uploadType' => 'multipart',
+      'fields' => 'id, webViewLink'
+    ]);
+    
+    // Esperar propagación
+    sleep(1);
+
+    // ==============================================================
+    // REINTEGRADO: REDUCIR LOS MÁRGENES DEL DOCUMENTO CON GOOGLE DOCS API
+    // ==============================================================
+    try {
+        $docsService = new \Google\Service\Docs($client);
+        $requests = [
+            new \Google\Service\Docs\Request([
+                'updateDocumentStyle' => [
+                    'documentStyle' => [
+                        // Margenes en Puntos (PT)
+                        'marginTop' => ['magnitude' => 30, 'unit' => 'PT'],
+                        'marginBottom' => ['magnitude' => 40, 'unit' => 'PT'],
+                        'marginLeft' => ['magnitude' => 40, 'unit' => 'PT'],
+                        'marginRight' => ['magnitude' => 30, 'unit' => 'PT'],
+                    ],
+                    'fields' => 'marginTop,marginBottom,marginLeft,marginRight'
+                ]
+            ])
+        ];
+        
+        $batchUpdateRequest = new \Google\Service\Docs\BatchUpdateDocumentRequest([
+            'requests' => $requests
+        ]);
+        
+        // Ejecutamos la reducción de márgenes
+        $docsService->documents->batchUpdate($createdFile->id, $batchUpdateRequest);
+        
+    } catch (\Exception $ex) {
+        Log::warning("No se pudieron ajustar los márgenes del documento vía API: " . $ex->getMessage());
+    }
+    // ==============================================================
+         
+    // 3. GUARDAR EL ID EN LA BASE DE DATOS
+    $registroCategorizacion->GOOGLE_DOC_ID = $createdFile->id;
+    $registroCategorizacion->save();
+
+    // 4. COMPARTIR EL ARCHIVO CON EL USUARIO SOLICITANTE
+    $this->compartirArchivoGoogle($driveService, $createdFile->id, $userEmail);
+
+    return redirect()->away($createdFile->webViewLink);
+
+  } catch (\Exception $e) {
+    Log::error("Error Google Doc: " . $e->getMessage());
+    return "Error: " . $e->getMessage();
+  }
 }
 
 /**
@@ -3593,8 +3611,12 @@ private function compartirArchivoGoogle($driveService, $fileId, $email) {
         $userPermission->setRole('writer'); // O 'reader' si solo quieres que lea
         $userPermission->setEmailAddress($email);
 
-        $driveService->permissions->create($fileId, $userPermission, ['fields' => 'id']);
-        
+        // AGREGAR 'sendNotificationEmail' => false
+        $driveService->permissions->create($fileId, $userPermission, [
+            'fields' => 'id',
+            'sendNotificationEmail' => false 
+        ]);
+
     } catch (\Exception $e) {
         // A veces falla si el usuario ya tiene permiso o el email es inválido.
         // Lo logueamos pero no detenemos el proceso.
@@ -3785,5 +3807,72 @@ public function procesarAnulacionDocumento(Request $request) {
 
     return view('main.ventanilla.modal_content_descargas', compact('documentos'));
 }
+
+
+private function generarMapasISA($ubicacionDB) {
+    $mapasUrls = [
+        'mapa_isa_url' => null,
+        'mapa_satelite_url' => null,
+        'mapa_ubicacion_url' => null
+    ];
+
+    try {
+        // 1. Limpiar y formatear coordenadas al formato [Latitud, Longitud]
+        $cadenaLimpia = str_replace(['(', ')', ' '], '', $ubicacionDB);
+        $arrayDatos = explode(',', $cadenaLimpia);
+        $coordinates = [];
+
+        for ($i = 0; $i < count($arrayDatos); $i += 2) {
+            if (isset($arrayDatos[$i]) && isset($arrayDatos[$i+1])) {
+                $lat = (float) trim($arrayDatos[$i]);
+                $lon = (float) trim($arrayDatos[$i + 1]);
+                $coordinates[] = [$lat, $lon];
+            }
+        }
+
+        // El polígono debe tener al menos 3 puntos
+        if (count($coordinates) < 3) {
+            Log::warning("No hay suficientes coordenadas para generar el mapa ISA.");
+            return $mapasUrls;
+        }
+
+        // 2. Obtener Token de Autenticación
+        $authPayload = [
+            "email" => "apaulino@ambiente.gob.sv", // Sugerencia: Mover esto a archivo .env a futuro
+            "password" => "M4rn2026##1..", 
+            "audience" => "https://api-mapas-isa-710050554249.us-west2.run.app"
+        ];
+
+        $authResponse = Http::post('https://fn-api-generate-tokens-710050554249.us-west2.run.app/', $authPayload);
+
+        if ($authResponse->successful()) {
+            $token = $authResponse->json('token');
+
+            // 3. Generar Mapas (Con timeout de 60 segundos)
+            $mapResponse = Http::withToken($token)
+                ->timeout(60) 
+                ->post('https://api-mapas-isa-710050554249.us-west2.run.app/generate-maps', [
+                    'coordinates' => $coordinates
+                ]);
+
+            if ($mapResponse->successful()) {
+                $images = $mapResponse->json('images');
+                if ($images) {
+                   $mapasUrls = $images;
+                }
+            } else {
+                Log::error('Error Mapas ISA (API Render): ' . $mapResponse->body());
+            }
+        } else {
+            Log::error('Error Mapas ISA (Auth): ' . $authResponse->body());
+        }
+
+    } catch (\Exception $e) {
+        Log::error('Excepción al generar mapas ISA: ' . $e->getMessage());
+    }
+
+    return $mapasUrls;
+}
+
 
 }
