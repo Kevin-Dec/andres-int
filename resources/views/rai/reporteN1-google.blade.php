@@ -142,9 +142,9 @@
 
     <h2 align="center" style="font-size: 16pt; color: #030F4F; text-align: center; margin-top: 0;">ANEXO</h2>
 
-    @if(isset($mapasUrls) && $mapasUrls['mapa_satelite_url'])
+    @if(isset($mapasUrls) && $mapasUrls['mapa_ubicacion_url'])
         <div align="center" style="text-align: center; margin-bottom: 20px;">
-            <img src="{{ $mapasUrls['mapa_satelite_url'] }}" width="{{ $imgW600 }}" style="max-width: 100%; height: auto;" alt="Mapa de Ubicación Satelital">
+            <img src="{{ $mapasUrls['mapa_ubicacion_url'] }}" width="{{ $imgW600 }}" style="max-width: 100%; height: auto;" alt="Mapa de Ubicación Satelital">
         </div>
     @endif
 
@@ -301,7 +301,7 @@
     @endforelse
 
     <!-- MAPA ISA Y UBICACIÓN -->
-    @if(isset($mapasUrls) && ($mapasUrls['mapa_isa_url'] || $mapasUrls['mapa_ubicacion_url']))
+    @if(isset($mapasUrls) && ($mapasUrls['mapa_isa_url'] || $mapasUrls['mapa_satelite_url']))
         <br clear="all" style="page-break-before: always;" />
         <h2 align="center" style="color: #030F4F; text-align: center;">Anexos: Mapas del Proyecto</h2>
         
@@ -312,10 +312,10 @@
             </div>
         @endif
 
-        @if(isset($mapasUrls['mapa_ubicacion_url']))
+        @if(isset($mapasUrls['mapa_satelite_url']))
             <h4 align="center" style="text-align: center; font-size: 11pt; color: #030F4F; margin-top: 30px;">Mapa de Ubicación</h4>
             <div align="center" style="text-align: center;">
-                <img src="{{ $mapasUrls['mapa_ubicacion_url'] }}" width="{{ $imgW600 }}" style="max-width: 100%; height: auto;" alt="Mapa Ubicación">
+                <img src="{{ $mapasUrls['mapa_satelite_url'] }}" width="{{ $imgW600 }}" style="max-width: 100%; height: auto;" alt="Mapa Ubicación">
             </div>
         @endif
     @endif

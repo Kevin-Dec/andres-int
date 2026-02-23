@@ -172,9 +172,9 @@
 
     <h2 align="center" style="font-size: 16pt; color: #030F4F; text-align: center; margin-top: 0;">ANEXO</h2>
 
-    @if(isset($mapasUrls) && $mapasUrls['mapa_satelite_url'])
+    @if(isset($mapasUrls) && $mapasUrls['mapa_ubicacion_url'])
         <div align="center" style="text-align: center; margin-bottom: 20px;">
-            <img src="{{ $mapasUrls['mapa_satelite_url'] }}" width="{{ $imgW600 }}" style="max-width: 100%; height: auto;" alt="Mapa de Ubicación Satelital">
+            <img src="{{ $mapasUrls['mapa_ubicacion_url'] }}" width="{{ $imgW600 }}" style="max-width: 100%; height: auto;" alt="Mapa de Ubicación">
         </div>
     @endif
 
@@ -411,10 +411,10 @@
             </div>
         @endif
 
-        @if(isset($mapasUrls['mapa_ubicacion_url']))
-            <h4 align="center" style="text-align: center; font-size: 11pt; color: #030F4F; margin-top: 30px;">Mapa de Ubicación</h4>
+        @if(isset($mapasUrls['mapa_satelite_url']))
+            <h4 align="center" style="text-align: center; font-size: 11pt; color: #030F4F; margin-top: 30px;">Mapa Satélital</h4>
             <div align="center" style="text-align: center;">
-                <img src="{{ $mapasUrls['mapa_ubicacion_url'] }}" width="{{ $imgW600 }}" style="max-width: 100%; height: auto;" alt="Mapa Ubicación">
+                <img src="{{ $mapasUrls['mapa_satelite_url'] }}" width="{{ $imgW600 }}" style="max-width: 100%; height: auto;" alt="Mapa Satélital">
             </div>
         @endif
     @endif
