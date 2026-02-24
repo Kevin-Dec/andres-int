@@ -51,11 +51,17 @@
                 <img src="https://storage.googleapis.com/documentos-varios/LOGOS/logo_marn.png" width="160" alt="Logo MARN">
             </td>
             <td width="{{ $w50 }}" align="center" style="width: {{ $w50 }}; vertical-align: middle;">
-                <h4 style="color: #030F4F; margin: 0; font-size: 11pt; font-weight: bold;">CATEGORIZACIÓN AMBIENTAL DEL PROYECTO</h4>
-                <p style="margin: 10px 0 0 0; font-size: 10pt;">Fecha Emisión: {{ \Carbon\Carbon::parse($datosGenerales->PROY_FCREACION)->format('d/m/Y') }}</p>
+                <h4 style="color: #030F4F; margin: 0 0 10px 0; font-size: 10pt; font-weight: bold;">CATEGORIZACIÓN AMBIENTAL DEL PROYECTO</h4>
+                
+                <div style="font-weight: bold; font-size: 13pt; color: #000; text-align: center; margin-bottom: 10px;">
+                    EN TRÁMITE-REQUERIMIENTO DE<br>DOCUMENTACIÓN
+                </div>
+
+                <p style="margin: 0; font-size: 9pt;">Fecha Emisión: {{ \Carbon\Carbon::parse($datosGenerales->PROY_FCREACION)->format('d/m/Y') }}</p>
             </td>
             <td width="{{ $w20 }}" align="center" style="width: {{ $w20 }}; vertical-align: middle;">
-                <!-- Celda vacía reservada para pegar el código QR manualmente -->
+                <!-- Celda con letras QR en grande -->
+                <h1 style="color: #ccc; font-size: 26pt; margin: 0; font-weight: bold;">QR</h1>
             </td>
         </tr>
     </table>
@@ -169,9 +175,9 @@
 
     <h2 align="center" style="font-size: 16pt; color: #030F4F; text-align: center; margin-top: 0;">ANEXO</h2>
 
-    @if(isset($mapasUrls) && $mapasUrls['mapa_ubicacion_url'])
+    @if(isset($mapasUrls) && isset($mapasUrls['mapa_ubicacion_url']))
         <div align="center" style="text-align: center; margin-bottom: 20px;">
-            <img src="{{ $mapasUrls['mapa_ubicacion_url'] }}" width="{{ $imgW600 }}" style="max-width: 100%; height: auto;" alt="Mapa de Ubicación Satelital">
+            <img src="{{ $mapasUrls['mapa_ubicacion_url'] }}" width="{{ $imgW600 }}" style="max-width: 100%; height: auto;" alt="Mapa de Ubicación">
         </div>
     @endif
 
@@ -366,7 +372,7 @@
         <div style="background-color: #f9f9f9; padding: 10px; border: 1px solid #ccc; text-align: center; color: #666; font-style: italic;">No se encontraron requisitos legales para este proyecto.</div>
     @endforelse
 
-    <!-- PLAN DE GESTIÓN AMBIENTAL (PGA) - EXCLUSIVO N2 -->
+    <!-- PLAN DE GESTIÓN AMBIENTAL (PGA) -->
     <h2 align="center" style="color: #030F4F; text-align: center; margin-top: 30px;">Plan de gestión ambiental (PGA)</h2>
     <div style="width: {{ $w110 }}; margin: 0 auto; text-align: justify; margin-bottom: 12px;">
         <p style="margin-bottom: 5px;"><strong style="color: #030F4F;">Completar siguiendo las instrucciones establecidas en el ANEXO 3 de la “Guía Técnica para la Elaboración del Programa de Manejo Ambiental (PMA) y Planes de Gestión Ambiental (PGA)”, disponible en:</strong></p>
@@ -401,12 +407,12 @@
         @endif
 
         @if(isset($mapasUrls['mapa_satelite_url']))
-            <h4 align="center" style="text-align: center; font-size: 11pt; color: #030F4F; margin-top: 30px;">Mapa Satélital</h4>
+            <br clear="all" style="page-break-before: always;" />
+            <h4 align="center" style="text-align: center; font-size: 11pt; color: #030F4F; margin-top: 30px;">Mapa Satelital</h4>
             <div align="center" style="text-align: center;">
-                <img src="{{ $mapasUrls['mapa_satelite_url'] }}" width="{{ $imgW600 }}" style="max-width: 100%; height: auto;" alt="Mapa Satélital">
+                <img src="{{ $mapasUrls['mapa_satelite_url'] }}" width="{{ $imgW600 }}" style="max-width: 100%; height: auto;" alt="Mapa Satelital">
             </div>
         @endif
-
     @endif
 
 </body>
