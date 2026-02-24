@@ -313,9 +313,9 @@
         @endif
 
         @if(isset($mapasUrls['mapa_satelite_url']))
-            <h4 align="center" style="text-align: center; font-size: 11pt; color: #030F4F; margin-top: 30px;">Mapa de Ubicación</h4>
+            <h4 align="center" style="text-align: center; font-size: 11pt; color: #030F4F; margin-top: 30px;">Mapa Satélital</h4>
             <div align="center" style="text-align: center;">
-                <img src="{{ $mapasUrls['mapa_satelite_url'] }}" width="{{ $imgW600 }}" style="max-width: 100%; height: auto;" alt="Mapa Ubicación">
+                <img src="{{ $mapasUrls['mapa_satelite_url'] }}" width="{{ $imgW600 }}" style="max-width: 100%; height: auto;" alt="Mapa Satélital">
             </div>
         @endif
     @endif

@@ -3550,11 +3550,26 @@ public function exportarGoogleDoc()
       'fields' => 'id, webViewLink'
     ]);
     
-    
+// Esperar propagación
+    sleep(1);
 
 
-
-
+    // ==============================================================
+    // NUEVO: AGREGAR NUMERACIÓN NATIVA USANDO GOOGLE APPS SCRIPT
+    // ==============================================================
+    try {
+        // Tu URL exacta del Webhook de Apps Script
+        $appsScriptUrl = "https://script.google.com/macros/s/AKfycbwui8FTkV8LNqpSBW7v8sF25FNBjoUuPLWtSm8W-MXFB8vx0GsAkWfcyNUArz33sFt1/exec";
+        
+        // Hacemos una petición HTTP en segundo plano pasándole el ID del documento
+        \Illuminate\Support\Facades\Http::get($appsScriptUrl, [
+            'docId' => $createdFile->id
+        ]);
+        
+    } catch (\Exception $ex) {
+        \Illuminate\Support\Facades\Log::warning("No se pudo contactar al webhook de numeración: " . $ex->getMessage());
+    }
+    // ==============================================================
     
 // Esperar propagación
     sleep(1);
