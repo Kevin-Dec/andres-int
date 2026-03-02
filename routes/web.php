@@ -63,7 +63,9 @@ use App\Http\Controllers\AdminDsh\DshPtarController;
 use App\Http\Controllers\AdminDsh\DshSimuladorController;
 use App\Http\Controllers\AdminDsh\DshAsignacionController;
 use App\Http\Controllers\AdminDsh\DshCatalogosController;
+use App\Http\Controllers\AdminDsh\DshRevisionController;
 use App\Http\Controllers\MatpelController;
+
 
 /*
 |--------------------------------------------------------------------------
@@ -137,6 +139,7 @@ Route::group(['prefix' => 'admin-dsh', 'middleware' => ['auth', 'admin-dsh', 'do
     Route::get('/api/agenda-json', [App\Http\Controllers\AdminDsh\DshDashboardController::class, 'getEventosJson'])
     ->name('admin.dsh.calendario.json');
 
+    Route::post('/programacion/{id}/reasignar', [DshRevisionController::class, 'reasignarTecnico'])->name('admin.dsh.programacion.reasignar');
     
 
     // NOTA: Para el PDF (iframe), usamos la ruta de impresión que ya tenías en DshPtarController:
