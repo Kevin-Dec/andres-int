@@ -11,6 +11,7 @@ use App\Models\Tecnicos;
 use PDF; 
 use Illuminate\Support\Facades\Mail;
 use App\Mail\NotificacionDictamenDsh;
+use App\Mail\NotificacionReasignacionDsh;
 
 class DshRevisionController extends Controller
 {
@@ -251,7 +252,12 @@ class DshRevisionController extends Controller
         $aniosDisponibles = DshProgramacionAnual::where('estado', 'APROBADO')
             ->distinct()->orderBy('anio', 'desc')->pluck('anio');
 
-        return view('admin-dsh.revision.aprobadas', compact('programaciones', 'aniosDisponibles'));
+            // 🔥 AQUÍ ESTÁ EL CAMBIO: Filtramos por el Grupo 30 y que estén Activos
+        $tecnicos = Tecnicos::where('GRUE_ID', 30)
+                            ->where('TECN_ACTIVO', 1)
+                            ->get();
+
+        return view('admin-dsh.revision.aprobadas', compact('programaciones', 'aniosDisponibles', 'tecnicos'));
     }
 
     // =========================================================================
@@ -317,6 +323,95 @@ class DshRevisionController extends Controller
             'real_lodos'   => $realLodos,
             'cumple_lodos' => $realLodos >= $freqLodos['num']
         ];
+    }
+
+
+
+    public function reasignarTecnico(Request $request, $id)
+    {
+        $request->validate([
+            'id_tecnico' => 'required|exists:tecnico,TECN_ID',
+            'motivo_reasignacion' => 'required|string|max:1000'
+        ]);
+
+        $programacion = DshProgramacionAnual::with('ptar')->findOrFail($id);
+        
+        $tecnicoAnterior = DB::table('tecnico')->where('TECN_ID', $programacion->id_revisor)->first();
+        $tecnicoNuevo = DB::table('tecnico')->where('TECN_ID', $request->id_tecnico)->first();
+
+        if ($programacion->id_revisor == $request->id_tecnico) {
+            return back()->with('warning', 'El técnico seleccionado ya es el encargado actual.');
+        }
+
+        // 1. Ejecutamos la transacción en la Base de Datos
+        // 1. Ejecutamos la transacción en la Base de Datos
+        DB::transaction(function () use ($programacion, $request, $tecnicoAnterior, $tecnicoNuevo) {
+            
+            // 🔥 SOLUCIÓN DEFINITIVA: SQL puro para que Laravel no elimine el campo
+            // Al decirle a MySQL explícitamente "fecha = fecha", desactivamos su trigger de tiempo.
+            DB::update("
+                UPDATE dsh_programaciones_anuales 
+                SET id_revisor = ?, fecha_actualizacion = fecha_actualizacion 
+                WHERE id_programacion = ?
+            ", [
+                $request->id_tecnico, 
+                $programacion->id_programacion
+            ]);
+
+
+            $aliasAnterior = $tecnicoAnterior ? $tecnicoAnterior->TECN_ALIAS : 'Sin Asignar';
+            $textoHistorial = "Reasignación de técnico revisor de [{$aliasAnterior}] a [{$tecnicoNuevo->TECN_ALIAS}]. Motivo: " . $request->motivo_reasignacion;
+
+            DB::table('dsh_historial_revisiones')->insert([
+                'id_programacion'   => $programacion->id_programacion,
+                'id_usuario'        => Auth::id(), 
+                'accion'            => 'REASIGNADO', 
+                'observacion_texto' => $textoHistorial,
+                'numero_revision'   => DB::table('dsh_historial_revisiones')->where('id_programacion', $programacion->id_programacion)->count() + 1,
+                'created_at'        => now()
+            ]);
+        });
+
+        // 2. OBTENER CORREO DEL NUEVO TÉCNICO Y ENVIAR EMAIL
+        $emailEnviado = false;
+        try {
+            // Buscamos el correo cruzando la tabla tecnico con la tabla usuario
+            $datosUsuario = DB::table('tecnico as t')
+                ->join('usuario as u', 't.USUA_ID', '=', 'u.USUA_ID')
+                ->where('t.TECN_ID', $request->id_tecnico)
+                ->select('u.USUA_LOGIN as email', 't.TECN_ALIAS as nombre')
+                ->first();
+
+            // Verificamos que tenga un email válido
+            if ($datosUsuario && filter_var($datosUsuario->email, FILTER_VALIDATE_EMAIL)) {
+                
+                $datosEmail = [
+                    'tecnico' => $datosUsuario->nombre,
+                    'ptar'    => $programacion->ptar->nombre_ptar,
+                    'codigo'  => $programacion->ptar->codigo_dsh,
+                    'anio'    => $programacion->anio,
+                    'motivo'  => $request->motivo_reasignacion
+                ];
+
+                // Si manejas CC (Copia) por .env como antes, lo usamos
+                $emailCopia = env('MAIL_CC_DSH', 'apaulino@ambiente.gob.sv');
+
+                Mail::to($datosUsuario->email)
+                    ->cc($emailCopia)
+                    ->send(new NotificacionReasignacionDsh($datosEmail));
+
+                $emailEnviado = true;
+            }
+        } catch (\Exception $e) {
+            \Log::error("Error enviando correo de Reasignación DSH: " . $e->getMessage());
+        }
+
+        // 3. RETORNAR MENSAJE DINÁMICO
+        if ($emailEnviado) {
+            return back()->with('success', "Expediente reasignado exitosamente. Se notificó a {$tecnicoNuevo->TECN_ALIAS} por correo.");
+        } else {
+            return back()->with('success', "Expediente reasignado exitosamente, pero hubo un error al enviar el correo a {$tecnicoNuevo->TECN_ALIAS}.");
+        }
     }
 
 }
