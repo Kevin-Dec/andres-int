@@ -164,6 +164,14 @@
                             </td>
                             <td class="text-end">
                                 <div class="btn-group">
+                                    {{-- NUEVO BOTÓN: REASIGNAR TÉCNICO --}}
+                                    <button type="button" 
+                                            class="btn btn-ghost-warning btn-sm"
+                                            onclick="abrirModalReasignar({{ $prog->id_programacion }}, '{{ $prog->revisor ? $prog->revisor->TECN_ALIAS : 'Sin Asignar' }}', {{ $prog->id_revisor ?? 'null' }})"
+                                            data-bs-toggle="tooltip" 
+                                            title="Reasignar Técnico Revisor">
+                                        <i class="fas fa-exchange-alt"></i>
+                                    </button>
                                     {{-- BOTÓN BITÁCORA --}}
                                     <button type="button" 
                                             class="btn btn-ghost-secondary btn-sm"
@@ -243,8 +251,129 @@
     </div>
 </div>
 
+
+{{-- MODAL REASIGNAR TÉCNICO --}}
+<div class="modal fade" id="modalReasignar" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header bg-light">
+                <h5 class="modal-title fw-bold">Reasignar Técnico Revisor</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            
+            <form id="formReasignar" action="" method="POST">
+                @csrf
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label text-muted">Técnico Actual</label>
+                        <div class="form-control-plaintext fs-4">
+                            <i class="fas fa-user text-secondary me-2"></i> 
+                            <span id="txtTecnicoActual" class="fw-bold"></span>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label required">Nuevo Técnico a Asignar</label>
+                        <select name="id_tecnico" id="selectNuevoTecnico" class="form-select" required>
+                            <option value="">Seleccione un técnico...</option>
+                            @if(isset($tecnicos))
+                                @foreach($tecnicos as $tecnico)
+                                    <option value="{{ $tecnico->TECN_ID }}">{{ $tecnico->TECN_ALIAS }}</option>
+                                @endforeach
+                            @endif
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label required">Motivo de la reasignación</label>
+                        <textarea class="form-control" name="motivo_reasignacion" rows="3" placeholder="Ej: Balanceo de carga, periodo vacacional, etc." required maxlength="1000"></textarea>
+                        <small class="form-hint">Este motivo quedará registrado en la bitácora oficial del expediente.</small>
+                    </div>
+                </div>
+                
+                <div class="modal-footer bg-light-lt">
+                    <button type="button" class="btn btn-link link-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-warning ms-auto">
+                        <i class="fas fa-save me-2"></i> Aplicar Reasignación
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+
+
 {{-- SCRIPTS (CONCATENACIÓN TRADICIONAL + + +) --}}
 <script>
+
+    function abrirModalReasignar(idProgramacion, nombreTecnicoActual, idRevisorActual) {
+        
+        // 1. Poner el nombre del técnico actual en el texto
+        document.getElementById('txtTecnicoActual').textContent = nombreTecnicoActual;
+        
+        // 2. Construir la URL del action del formulario dinámicamente
+        // Usamos un comodín '__ID__' para que Blade genere la ruta correctamente y luego lo reemplazamos en JS.
+        var form = document.getElementById('formReasignar');
+        var urlBase = "{{ route('admin.dsh.programacion.reasignar', '__ID__') }}";
+        form.action = urlBase.replace('__ID__', idProgramacion);
+
+        // 3. Ocultar al técnico actual del menú desplegable para que no se reasigne a sí mismo
+        var select = document.getElementById('selectNuevoTecnico');
+        select.value = ''; // Limpiar selección previa
+        
+        for (var i = 0; i < select.options.length; i++) {
+            if (select.options[i].value == idRevisorActual) {
+                select.options[i].style.display = 'none'; // Ocultar
+            } else {
+                select.options[i].style.display = 'block'; // Mostrar
+            }
+        }
+
+        // 4. Mostrar el Modal
+        var myModal = new bootstrap.Modal(document.getElementById('modalReasignar'));
+        myModal.show();
+    }
+
+    // INTERCEPTAR EL ENVÍO DEL FORMULARIO DE REASIGNACIÓN
+    document.getElementById('formReasignar').addEventListener('submit', function(e) {
+        e.preventDefault(); // Detenemos el envío automático del formulario
+
+        // Obtenemos el nombre del técnico seleccionado para mostrarlo en la alerta
+        var select = document.getElementById('selectNuevoTecnico');
+        var nombreNuevoTecnico = select.options[select.selectedIndex].text;
+
+        Swal.fire({
+            title: '¿Confirmar reasignación?',
+            html: "El expediente será asignado a <strong>" + nombreNuevoTecnico + "</strong> y este cambio quedará registrado en la bitácora.",
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#f59f00', // Color amarillo/warning
+            cancelButtonColor: '#6c7a89',  // Color gris/cancelar
+            confirmButtonText: '<i class="fas fa-exchange-alt"></i> Sí, reasignar',
+            cancelButtonText: 'Cancelar'
+        }).then((result) => {
+            if (result.isConfirmed) {
+                // Cerramos el modal de Bootstrap (opcional, para que se vea más limpio)
+                var myModalEl = document.getElementById('modalReasignar');
+                var modal = bootstrap.Modal.getInstance(myModalEl);
+                modal.hide();
+
+                // Mostramos el Loading de SweetAlert
+                Swal.fire({
+                    title: 'Procesando...',
+                    text: 'Guardando los cambios en el sistema...',
+                    allowOutsideClick: false,
+                    didOpen: () => { Swal.showLoading() }
+                });
+
+                // Enviamos el formulario al servidor
+                this.submit();
+            }
+        });
+    });
+
+
     function verBitacora(historial, codigo, nombre) {
         document.getElementById('modalBitacoraTitulo').textContent = codigo;
         document.getElementById('modalBitacoraSubtitulo').textContent = nombre;
