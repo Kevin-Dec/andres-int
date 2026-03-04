@@ -132,6 +132,17 @@
         }
     </script>
 
+    <script>
+        function verPdfMsds(id) {
+            const url = `{{ url('administrar/proyecto/matpel/material/pdf') }}/${id}`;
+            document.getElementById('pdfViewer').src = url;
+
+            const modal = new bootstrap.Modal(
+                document.getElementById('pdfModal')
+            );
+            modal.show();
+        }
+    </script>
 
     <script>
         function accionTramite(accion) {
@@ -202,7 +213,7 @@
                                 Rechazar
                             </button>
                             <!-- Botón para generar Google Doc (NUEVO) -->
-                            <a href="{{ route('reporte.google-doc') }}" class="btn text-white" target="_blank" style="padding-bottom: 10px; border-radius: 20px; background-color: #4285F4; display:none" title="Generar un documento editable en Google Docs">
+                            <a href="{{ route('reporte.google-doc') }}" class="btn" target="_blank" style="padding-bottom: 10px; border-radius: 20px; background-color: #4285F4; display:none" title="Generar un documento editable en Google Docs">
                                 <i class="fab fa-google-drive"></i>&nbsp;
                                 Generar Google Doc
                             </a>
@@ -308,7 +319,7 @@
                                                                 {{ $mat->NOMBRE_COMERCIAL ?? 'Material sin nombre comercial' }}
                                                             </h4>
                                                             <h5 class="mb-1 fw-bold">
-                                                                Nombre Quimico: {{ $mat->NOMBRE_QUIMICO_REG ?? 'N/D'}}
+                                                                Nombre Quimico: {{ $mat->DESCRIPCION_MATERIAL ?? 'N/D'}}
                                                             </h5>
                                                             <small class="text-muted">
                                                                 CAS: {{ $mat->NUMERO_CAS ?? 'N/D' }} |
@@ -346,10 +357,10 @@
                                                         </div>
 
                                                         <div class="col-md-4">
-                                                            <p><strong>Tipo de envase / embalaje:</strong>
+                                                            <p><strong>Tipo y tamaño de envase:</strong>
                                                                 {{ $mat->TIPO_ENVASE_EMBALAJE ?? '-' }}
                                                             </p>
-                                                            <p><strong>Transporte:</strong>
+                                                            <p><strong>Vía de Importación:</strong>
                                                                 {{ $mat->TRANSPORTE ?? '-' }}
                                                             </p>
                                                             <p><strong>Fecha de importación:</strong>
@@ -364,10 +375,13 @@
 
                                                     <div class="d-flex flex-wrap gap-2">
 
-                                                        @if(!empty($mat->ADJUNTO_DATOS_SEGURIDAD))
-                                                            <button class="btn btn-outline-primary btn-sm">
+                                                        @if(str_starts_with($mat->ADJUNTO_DATOS_SEGURIDAD, 'JVBER'))
+                                                            <button class="btn btn-outline-primary btn-sm" onclick="verPdfMsds('{{$mat->ID_MATERIAL}}')">
                                                                 Hoja de Datos de Seguridad
                                                             </button>
+
+                                                        @else
+                                                            <span class="text-muted">Hoja De Datos De Seguridad No Disponible</span>
                                                         @endif
 
                                                         @if(!empty($mat->ADJUNTO_CARACTERIZACION_MAT))

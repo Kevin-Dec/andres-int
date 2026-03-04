@@ -107,6 +107,22 @@ class MatpelController extends Controller
             ->header('Content-Disposition', 'inline; filename="factura.pdf"');
     }
 
+    public function verPdfSeguridad($id)
+    {
+        // 1. Buscamos el material por su ID
+        $material = TramiteMaterialesMatpel::findOrFail($id);
+
+        // 2. Obtenemos el contenido Base64
+        $base64Data = $material->ADJUNTO_DATOS_SEGURIDAD;
+
+        // 3. Decodificamos el contenido
+        $pdfContent = base64_decode($base64Data);
+
+        // 4. Retornamos la respuesta indicando que es un PDF para que el navegador lo renderice
+        return response($pdfContent)
+                ->header('Content-Type', 'application/pdf')
+                ->header('Content-Disposition', 'inline; filename="hoja_seguridad.pdf"');
+    }
 
     public function accionTramite(Request $request)
     {
