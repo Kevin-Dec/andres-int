@@ -145,20 +145,45 @@
     </script>
 
     <script>
-        function accionTramite(accion) {
-            if (!confirm(`¿Está seguro de ${accion} este trámite?`)) return;
+        let accionPendiente = '';
+        const modalObs = new bootstrap.Modal(document.getElementById('modalObservacion'));
 
+        function accionTramite(accion) {
+            accionPendiente = accion;
+            
+            if (accion === 'observado') {
+                // En tu caso 'rechazar' equivale a 'observar' para el API
+                document.getElementById('txtObservacion').value = "";
+                modalObs.show();
+            } else {
+                if (confirm("¿Está seguro de aprobar este trámite?")) {
+                    ejecutarPeticion(accion, "No");
+                }
+            }
+        }
+
+        function confirmarAccionConObservacion() {
+            const obs = document.getElementById('txtObservacion').value.trim();
+            if (obs === "") {
+                alert("Debe ingresar una observación.");
+                return;
+            }
+            modalObs.hide();
+            ejecutarPeticion(accionPendiente, obs);
+        }
+
+        function ejecutarPeticion(accion, observacion) {
             fetch("{{ route('matpel.tramite.accion') }}", {
                 method: "POST",
                 headers: {
                     "Content-Type": "application/json",
-                    "X-CSRF-TOKEN": "{{ csrf_token() }}"
+                    "X-CSRF-TOKEN": "{{ csrf_token() }}" 
                 },
                 body: JSON.stringify({
-                    accion: accion,
-                    numeroSolicitud: "{{ $dataTramite->ID_TRAMITE }}",
-                    proyectoId: "{{$dataProyecto->PROY_ID}}",
-                    monto: null
+                    accion: accion, 
+                    numeroSolicitud: "{{ $dataTramite->ID_TRAMITE }}", 
+                    proyectoId: "{{$dataProyecto->PROY_ID}}", 
+                    observacion: observacion 
                 })
             })
             .then(res => res.json())
@@ -209,7 +234,7 @@
                             </button>
 
                             <button class="btn btn-danger rounded-3 px-4"
-                                onclick="accionTramite('rechazar')">
+                                onclick="accionTramite('observado')">
                                 Rechazar
                             </button>
                             <!-- Botón para generar Google Doc (NUEVO) -->
@@ -671,6 +696,25 @@
                                     <iframe id="pdfViewer"
                                             style="width:100%; height:100%; border:none;">
                                     </iframe>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- MODAL DE OBSERVACION DE TRAMITE -->
+                     <div class="modal fade" id="modalObservacion" tabindex="-1" aria-hidden="true">
+                        <div class="modal-dialog">
+                            <div class="modal-content">
+                                <div class="modal-header bg-warning">
+                                    <h5 class="modal-title">Observar Trámite</h5>
+                                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                </div>
+                                <div class="modal-body">
+                                    <label for="txtObservacion" class="form-label">Indique el motivo de la observación:</label>
+                                    <textarea id="txtObservacion" class="form-control" rows="4" placeholder="Escriba aquí..."></textarea>
+                                </div>
+                                <div class="modal-footer">
+                                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                                    <button type="button" class="btn btn-warning" onclick="confirmarAccionConObservacion()">Enviar Observación</button>
                                 </div>
                             </div>
                         </div>

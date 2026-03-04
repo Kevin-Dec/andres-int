@@ -130,6 +130,18 @@ class MatpelController extends Controller
         $accion = $request->accion;
         $numeroSolicitud = $request->numeroSolicitud;
         $proyectoId = $request->proyectoId;
+        $observacion = $request->observacion ?? "No"; // Recibimos la observación del técnico
+        
+        $mapeoEstados = [
+            'aprobar' => ['codigo' => 1, 'texto' => 'Autorizado'],
+            'observado' => ['codigo' => 2, 'texto' => 'Observado'],
+            'rechazar' => ['codigo' => 3, 'texto' => 'Rechazado']
+        ];
+
+        $config = $mapeoEstados[$accion] ?? $mapeoEstados['observado'];
+        $codigoEstado = $config['codigo'];
+        $estadoTexto = $config['texto'];
+
         Log::info($accion);
 
         if ($accion === 'aprobar') {
@@ -249,9 +261,30 @@ class MatpelController extends Controller
 
                 DB::commit();
 
+                /* ===== NUEVO: CONSUMIR CIEX TOKEN ===== */
+                $token = $this->obtenerTokenCiex();
+
+                if (!$token) {
+                    Log::error('No se pudo obtener token CIEX para tramite', [
+                        'tramite' => $tramite->ID_TRAMITE
+                    ]);
+                }
+                /* ===================================== */
+
+                /* ===== NUEVO: CONSUMIR CIEX AUTORIZAR  ===== */
+                $tokenData = $this->obtenerTokenCiex();
+
+                if($tokenData && isset($tokenData['access_token'])) {
+                    $this->enviarAutorizacionCiex($tokenData['access_token'], $numeroSolicitud, $estadoTexto, $codigoEstado, $observacion);
+                } else {
+                    Log::error("No se pudo proceder con CIEX: Error al obtener Token.");
+                }
+
+                /* ===================================== */
+
                 return response()->json([
                     'success' => true,
-                    'message' => 'Trámite rechazado correctamente'
+                    'message' => 'Trámite $numeroSolicitud rechazado correctamente'
                 ]);
 
             }
@@ -266,13 +299,6 @@ class MatpelController extends Controller
             }
             
         }
-        
-        /* Accion de APIs CIEX AQUI */
-
-        // 1️⃣ bbtenerToken
-       
-
-        // 2️⃣ autorizarSolicitud 
         
     }
 
@@ -333,54 +359,30 @@ class MatpelController extends Controller
         }
     }
 
-    private function autorizarSolicitudCIEX($accessToken, $numeroSolicitud, $codigoEstado)
+    public function enviarAutorizacionCiex($token, $numeroSolicitud, $estadoTexto, $codigoEstado, $observacion)
     {
         try {
-            $response = Http::withToken($accessToken)
-                ->post('https://qasfce.ciexelsalvador.gob.sv:9443/api/marn/autorizarSolicitud', [
-                    'numeroSolicitud'       => $numeroSolicitud,
-                    'numeroMandamientoPago' => null,
-                    'monto'                 => null,
-                    'codigoEstado'          => $codigoEstado,
-                    'estado'                => $codigoEstado == 1 ? 'Aprobado' : 'Rechazado',
-                    'observada'             => 'No',
-                    'codigoDeBarra'         => null,
-                    'mandamiento'           => null
+            $response = Http::withToken($token)
+                ->withoutVerifying() // Requerido por el puerto 9443/SSL Self-signed [cite: 346]
+                ->post(config('services.ciex.autorizacion_url'), [
+                    "numeroSolicitud" => $numeroSolicitud,
+                    "numeroMandamientoPago" => null,
+                    "monto" => null,
+                    "codigoEstado" => $codigoEstado,
+                    "estado" => $estadoTexto,
+                    "observada" => $observacion,
+                    "codigoDeBarra" => null,
+                    "mandamiento" => null
                 ]);
 
-            return $response->successful();
-
-        } catch (\Exception $e) {
-            return false;
-        }
-    }
-
-     public function aprobar($id, CiexTokenService $ciexService)
-    {
-        DB::beginTransaction();
-
-        try {
-
-            $token = $ciexService->obtenerToken();
-
-            if (!$token) {
-                throw new \Exception('No se pudo obtener token CIEX');
+            if (!$response->successful()) {
+                Log::error('CIEX AUTORIZACION ERROR', [
+                    'status' => $response->status(),
+                    'body' => $response->body()
+                ]);
             }
-
-            DB::commit();
-
-            return response()->json([
-                'success' => true
-            ]);
-
         } catch (\Exception $e) {
-
-            DB::rollBack();
-
-            return response()->json([
-                'success' => false,
-                'message' => $e->getMessage()
-            ], 500);
+            Log::error('Error en petición de autorización CIEX: ' . $e->getMessage());
         }
     }
 
