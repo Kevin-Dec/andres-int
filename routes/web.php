@@ -522,6 +522,7 @@ route::group(['prefix'=> 'administrar','middleware' => ['auth','admin' , 'dobleF
         
         //Vista archivo de factura de tramite
         Route::get('proyecto/matpel/factura/pdf/{id}', [MatpelController::class, 'verPdf'])->name('factura.pdf');
+        Route::get('proyecto/matpel/material/pdf/{id}', [MatpelController::class, 'verPdfSeguridad'])->name('material.pdf');
 
         //Conexión APIs CIEX - Registros de tramites
         Route::post('proyecto/matpel/tramite/accion',[MatpelController::class, 'accionTramite'])->name('matpel.tramite.accion');
