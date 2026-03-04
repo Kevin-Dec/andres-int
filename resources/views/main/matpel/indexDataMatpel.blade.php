@@ -132,22 +132,58 @@
         }
     </script>
 
+    <script>
+        function verPdfMsds(id) {
+            const url = `{{ url('administrar/proyecto/matpel/material/pdf') }}/${id}`;
+            document.getElementById('pdfViewer').src = url;
+
+            const modal = new bootstrap.Modal(
+                document.getElementById('pdfModal')
+            );
+            modal.show();
+        }
+    </script>
 
     <script>
-        function accionTramite(accion) {
-            if (!confirm(`¿Está seguro de ${accion} este trámite?`)) return;
+        let accionPendiente = '';
+        const modalObs = new bootstrap.Modal(document.getElementById('modalObservacion'));
 
+        function accionTramite(accion) {
+            accionPendiente = accion;
+            
+            if (accion === 'observado') {
+                // En tu caso 'rechazar' equivale a 'observar' para el API
+                document.getElementById('txtObservacion').value = "";
+                modalObs.show();
+            } else {
+                if (confirm("¿Está seguro de aprobar este trámite?")) {
+                    ejecutarPeticion(accion, "No");
+                }
+            }
+        }
+
+        function confirmarAccionConObservacion() {
+            const obs = document.getElementById('txtObservacion').value.trim();
+            if (obs === "") {
+                alert("Debe ingresar una observación.");
+                return;
+            }
+            modalObs.hide();
+            ejecutarPeticion(accionPendiente, obs);
+        }
+
+        function ejecutarPeticion(accion, observacion) {
             fetch("{{ route('matpel.tramite.accion') }}", {
                 method: "POST",
                 headers: {
                     "Content-Type": "application/json",
-                    "X-CSRF-TOKEN": "{{ csrf_token() }}"
+                    "X-CSRF-TOKEN": "{{ csrf_token() }}" 
                 },
                 body: JSON.stringify({
-                    accion: accion,
-                    numeroSolicitud: "{{ $dataTramite->ID_TRAMITE }}",
-                    proyectoId: "{{$dataProyecto->PROY_ID}}",
-                    monto: null
+                    accion: accion, 
+                    numeroSolicitud: "{{ $dataTramite->ID_TRAMITE }}", 
+                    proyectoId: "{{$dataProyecto->PROY_ID}}", 
+                    observacion: observacion 
                 })
             })
             .then(res => res.json())
@@ -198,11 +234,11 @@
                             </button>
 
                             <button class="btn btn-danger rounded-3 px-4"
-                                onclick="accionTramite('rechazar')">
+                                onclick="accionTramite('observado')">
                                 Rechazar
                             </button>
                             <!-- Botón para generar Google Doc (NUEVO) -->
-                            <a href="{{ route('reporte.google-doc') }}" class="btn text-white" target="_blank" style="padding-bottom: 10px; border-radius: 20px; background-color: #4285F4; display:none" title="Generar un documento editable en Google Docs">
+                            <a href="{{ route('reporte.google-doc') }}" class="btn" target="_blank" style="padding-bottom: 10px; border-radius: 20px; background-color: #4285F4; display:none" title="Generar un documento editable en Google Docs">
                                 <i class="fab fa-google-drive"></i>&nbsp;
                                 Generar Google Doc
                             </a>
@@ -308,7 +344,7 @@
                                                                 {{ $mat->NOMBRE_COMERCIAL ?? 'Material sin nombre comercial' }}
                                                             </h4>
                                                             <h5 class="mb-1 fw-bold">
-                                                                Nombre Quimico: {{ $mat->NOMBRE_QUIMICO_REG ?? 'N/D'}}
+                                                                Nombre Quimico: {{ $mat->DESCRIPCION_MATERIAL ?? 'N/D'}}
                                                             </h5>
                                                             <small class="text-muted">
                                                                 CAS: {{ $mat->NUMERO_CAS ?? 'N/D' }} |
@@ -346,10 +382,10 @@
                                                         </div>
 
                                                         <div class="col-md-4">
-                                                            <p><strong>Tipo de envase / embalaje:</strong>
+                                                            <p><strong>Tipo y tamaño de envase:</strong>
                                                                 {{ $mat->TIPO_ENVASE_EMBALAJE ?? '-' }}
                                                             </p>
-                                                            <p><strong>Transporte:</strong>
+                                                            <p><strong>Vía de Importación:</strong>
                                                                 {{ $mat->TRANSPORTE ?? '-' }}
                                                             </p>
                                                             <p><strong>Fecha de importación:</strong>
@@ -364,10 +400,13 @@
 
                                                     <div class="d-flex flex-wrap gap-2">
 
-                                                        @if(!empty($mat->ADJUNTO_DATOS_SEGURIDAD))
-                                                            <button class="btn btn-outline-primary btn-sm">
+                                                        @if(str_starts_with($mat->ADJUNTO_DATOS_SEGURIDAD, 'JVBER'))
+                                                            <button class="btn btn-outline-primary btn-sm" onclick="verPdfMsds('{{$mat->ID_MATERIAL}}')">
                                                                 Hoja de Datos de Seguridad
                                                             </button>
+
+                                                        @else
+                                                            <span class="text-muted">Hoja De Datos De Seguridad No Disponible</span>
                                                         @endif
 
                                                         @if(!empty($mat->ADJUNTO_CARACTERIZACION_MAT))
@@ -657,6 +696,25 @@
                                     <iframe id="pdfViewer"
                                             style="width:100%; height:100%; border:none;">
                                     </iframe>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- MODAL DE OBSERVACION DE TRAMITE -->
+                     <div class="modal fade" id="modalObservacion" tabindex="-1" aria-hidden="true">
+                        <div class="modal-dialog">
+                            <div class="modal-content">
+                                <div class="modal-header bg-warning">
+                                    <h5 class="modal-title">Observar Trámite</h5>
+                                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                </div>
+                                <div class="modal-body">
+                                    <label for="txtObservacion" class="form-label">Indique el motivo de la observación:</label>
+                                    <textarea id="txtObservacion" class="form-control" rows="4" placeholder="Escriba aquí..."></textarea>
+                                </div>
+                                <div class="modal-footer">
+                                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                                    <button type="button" class="btn btn-warning" onclick="confirmarAccionConObservacion()">Enviar Observación</button>
                                 </div>
                             </div>
                         </div>

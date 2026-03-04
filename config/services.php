@@ -38,6 +38,7 @@ return [
 
     'ciex' => [
         'token_url' => env('CIEX_TOKEN_URL'),
+        'autorizacion_url' => env('CIEX_AUTORIZACION_URL'),
         'client_id' => env('CIEX_CLIENT_ID'),
         'client_secret' => env('CIEX_CLIENT_SECRET'),
         'username' => env('CIEX_USERNAME'),
