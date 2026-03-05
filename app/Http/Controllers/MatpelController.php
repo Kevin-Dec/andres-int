@@ -78,16 +78,30 @@ class MatpelController extends Controller
         print("DATOS DE FACTURAS:".$dataFactura."<br>");
         print("DATOS DE COMPUESTO MERCURIO:".$dataMercurio."<br>");
         print("DATOS DE PROYECTO:".$dataProyecto."<br>");*/
-        return view('main.matpel.indexDataMatpel', compact(
-          'dataTramite',
-          'dataMateriales',
-          'dataVehiculo',
-          'dataConductores',
-          'dataSitioAlmacen',
-          'dataFactura',
-          'dataMercurio',
-          'dataProyecto'
-      ));
+        if ($dataTramite->APROBADO == 0){
+            return view('main.matpel.indexDataMatpel', compact(
+                'dataTramite',
+                'dataMateriales',
+                'dataVehiculo',
+                'dataConductores',
+                'dataSitioAlmacen',
+                'dataFactura',
+                'dataMercurio',
+                'dataProyecto'
+            ));
+
+        } else {
+            return view('main.matpel.DetalleDataMatpel', compact(
+                'dataTramite',
+                'dataMateriales',
+                'dataVehiculo',
+                'dataConductores',
+                'dataSitioAlmacen',
+                'dataFactura',
+                'dataMercurio',
+                'dataProyecto'
+            ));
+        }
     }
 
     public function verPdf($id)
@@ -129,6 +143,7 @@ class MatpelController extends Controller
         /* Accion de asignar NFA a tramite */
         $accion = $request->accion;
         $numeroSolicitud = $request->numeroSolicitud;
+        $numeroInterno = $request->numeroInterno;
         $proyectoId = $request->proyectoId;
         $observacion = $request->observacion ?? "No"; // Recibimos la observación del técnico
         
@@ -265,26 +280,26 @@ class MatpelController extends Controller
                 $token = $this->obtenerTokenCiex();
 
                 if (!$token) {
-                    Log::error('No se pudo obtener token CIEX para tramite', [
+                    Log::error('No se pudo obtener token CIEX para tramite ', [
                         'tramite' => $tramite->ID_TRAMITE
                     ]);
                 }
                 /* ===================================== */
 
                 /* ===== NUEVO: CONSUMIR CIEX AUTORIZAR  ===== */
-                $tokenData = $this->obtenerTokenCiex();
+                #$tokenData = $this->obtenerTokenCiex();
 
-                if($tokenData && isset($tokenData['access_token'])) {
-                    $this->enviarAutorizacionCiex($tokenData['access_token'], $numeroSolicitud, $estadoTexto, $codigoEstado, $observacion);
+                if($token&& isset($token['access_token'])) {
+                    $this->enviarAutorizacionCiex($token['access_token'], $numeroInterno, $estadoTexto, $codigoEstado, $observacion, $numeroSolicitud, $proyectoId);
                 } else {
-                    Log::error("No se pudo proceder con CIEX: Error al obtener Token.");
+                    Log::error("No se pudo proceder autorizar tramite CIEX: Error al obtener Token.");
                 }
 
                 /* ===================================== */
 
                 return response()->json([
                     'success' => true,
-                    'message' => 'Trámite $numeroSolicitud rechazado correctamente'
+                    'message' => 'Trámite '. $numeroSolicitud. ' rechazado correctamente'
                 ]);
 
             }
@@ -359,13 +374,13 @@ class MatpelController extends Controller
         }
     }
 
-    public function enviarAutorizacionCiex($token, $numeroSolicitud, $estadoTexto, $codigoEstado, $observacion)
+    public function enviarAutorizacionCiex($token, $numeroInterno, $estadoTexto, $codigoEstado, $observacion, $numeroSolicitud, $proyectoId)
     {
         try {
             $response = Http::withToken($token)
                 ->withoutVerifying() // Requerido por el puerto 9443/SSL Self-signed [cite: 346]
                 ->post(config('services.ciex.autorizacion_url'), [
-                    "numeroSolicitud" => $numeroSolicitud,
+                    "numeroSolicitud" => $numeroInterno,
                     "numeroMandamientoPago" => null,
                     "monto" => null,
                     "codigoEstado" => $codigoEstado,
@@ -375,14 +390,85 @@ class MatpelController extends Controller
                     "mandamiento" => null
                 ]);
 
-            if (!$response->successful()) {
-                Log::error('CIEX AUTORIZACION ERROR', [
-                    'status' => $response->status(),
-                    'body' => $response->body()
-                ]);
-            }
+            $resBody = $response->json();
+
+            // C. Guardar Tracking en MySQL
+            DB::table('ciex_peticiones_tracking')->insert([
+                'estado'               => $resBody['estado'] ?? 'Observado',
+                'numero_solicitud'     => $resBody['numeroSolicitud'] ?? $numeroInterno,
+                'id_tramite'           => $numeroSolicitud,
+                'proy_id'              => $proyectoId,
+                'codigo_respuesta'     => $resBody['motivos']['codigo'] ?? 0,
+                'status_code_api'      => $response->status(),
+                'descripcion_respuesta'=> $resBody['motivos']['descripcion'] ?? 'Sin descripción',
+                'payload_enviado'      => json_encode(["numeroSolicitud" => $numeroInterno]),
+                'fecha_peticion'       => now()
+            ]); 
+
+            // Loguear siempre para trazabilidad en auditorías
+            Log::info("Respuesta CIEX para Solicitud $numeroInterno:", [
+                'status' => $response->status(),
+                'body' => $response->json()
+            ]);
+            return $response->successful();
         } catch (\Exception $e) {
             Log::error('Error en petición de autorización CIEX: ' . $e->getMessage());
+
+            Log::info("Respuesta CIEX para Solicitud $numeroInterno:");
+        }
+    }
+
+    // Procesa la aprobación directa a CIEX
+    public function accionTramiteSoloApi(Request $request) {
+        $numeroSolicitud = $request->numeroSolicitud; // ID_TRAMITE
+        $numeroInterno = $request->numeroInterno;     // Numero CIEX
+        $proyectoId = $request->proyectoId;
+
+        try {
+            // A. Obtener Token
+            $tokenData = $this->obtenerTokenCiex();
+            if (!$tokenData || !isset($tokenData['access_token'])) {
+                return response()->json(['success' => false, 'message' => 'Error al obtener Token CIEX'], 500);
+            }
+
+            // B. Ejecutar Autorización (Configuración fija: 1 -> Autorizado)
+            $response = Http::withToken($tokenData['access_token'])
+                ->withoutVerifying()
+                ->post(config('services.ciex.autorizacion_url'), [
+                    "numeroSolicitud" => $numeroInterno,
+                    "numeroMandamientoPago" => null,
+                    "monto" => null,
+                    "codigoEstado" => 1,
+                    "estado" => "Autorizado",
+                    "observada" => "No",
+                    "codigoDeBarra" => null,
+                    "mandamiento" => null
+                ]);
+
+            $resBody = $response->json();
+
+            // C. Guardar Tracking en MySQL
+            DB::table('ciex_peticiones_tracking')->insert([
+                'estado'               => $resBody['estado'] ?? 'Autorizado',
+                'numero_solicitud'     => $resBody['numeroSolicitud'] ?? $numeroInterno,
+                'id_tramite'           => $numeroSolicitud,
+                'proy_id'              => $proyectoId,
+                'codigo_respuesta'     => $resBody['motivos']['codigo'] ?? 0,
+                'status_code_api'      => $response->status(),
+                'descripcion_respuesta'=> $resBody['motivos']['descripcion'] ?? 'Sin descripción',
+                'payload_enviado'      => json_encode(["numeroSolicitud" => $numeroInterno]),
+                'fecha_peticion'       => now()
+            ]);
+
+            if ($response->successful()) {
+                return response()->json(['success' => true, 'message' => 'Sincronizado con CIEX: ' . ($resBody['motivos']['descripcion'] ?? '')]);
+            }
+
+            return response()->json(['success' => false, 'message' => 'CIEX rechazó la petición'], 400);
+
+        } catch (\Exception $e) {
+            Log::error("Error en accionTramiteSoloApi: " . $e->getMessage());
+            return response()->json(['success' => false, 'message' => $e->getMessage()], 500);
         }
     }
 

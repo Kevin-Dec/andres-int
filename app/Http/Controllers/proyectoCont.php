@@ -385,7 +385,7 @@ private function GetProyectsByRol($GrupoEvaluador = 0) {
 
 
     public function detallecate($IdProyecto){
-        $Proyecto = Proyecto::where('PROY_ID', $IdProyecto)->select('PROY_ID','PROY_NOMBRE','SECT_NOMBRE','PROY_MONTO','PROY_DESCRIPCION','DEPA_NOMBRE','MUNI_NOMBRE','PROY_DIRECCION','PROY_UBICACION', 'PROY_MIGRADO','PROY_ITEM_VUC','CATEGORIZACION')
+        $Proyecto = Proyecto::where('PROY_ID', $IdProyecto)->select('PROY_ID','ID_TRAMITE_MATPEL','NUMERO_CONTROL_INTERNO_MATPEL','PROY_NOMBRE','SECT_NOMBRE','PROY_MONTO','PROY_DESCRIPCION','DEPA_NOMBRE','MUNI_NOMBRE','PROY_DIRECCION','PROY_UBICACION', 'PROY_MIGRADO','PROY_ITEM_VUC','CATEGORIZACION')
                 ->join('sector','sector.SECT_ID','proyecto.SECT_ID')->leftjoin('municipio','municipio.MUNI_ID','proyecto.MUNI_ID')->leftjoin('departamento','departamento.DEPA_ID','municipio.DEPA_ID')->first();
 
 
@@ -417,6 +417,9 @@ private function GetProyectsByRol($GrupoEvaluador = 0) {
             $categorizacion = new CategorizacionController();
 
            return  $categorizacion->obtenerRai($IdProyecto);
+
+        }elseif ($Proyecto->ID_TRAMITE_MATPEL != 0){
+            return redirect()->route('view-tramites-matpel',['idTramite'=>$Proyecto->ID_TRAMITE_MATPEL]);
 
         } else {
 
