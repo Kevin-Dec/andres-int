@@ -50,7 +50,7 @@
                 <em>Favor ingresar al Sistema de Evaluación Ambiental (SEA) para continuar con el proceso correspondiente.</em>
             </p>
 
-            <!-- BOTÓN AL SEA -->
+            <!-- BOTÓN AL SEA. -->
             <div class="btn-container">
                 <a href="https://seadec.ambiente.gob.sv" target="_blank" class="btn-sea">
                     Ingresar al Sistema SEA
