@@ -76,8 +76,9 @@ class DshCatalogosController extends Controller
         'unidad', 
         'configuraciones', 
         'reglasSectoriales.sector',
-        'reglasReuso.tipoReuso', // <--- NUEVA CARGA DE RELACIÓN
-        'limites'
+        'reglasReuso.tipoReuso', 
+        'limites.sector',      // <--- IMPORTANTE: Carga el nombre del sector
+        'limites.tipoReuso'    // <--- IMPORTANTE: Carga el nombre del reúso
     ]);
     
     if ($request->has('busqueda') && $request->busqueda != '') {
@@ -245,7 +246,7 @@ class DshCatalogosController extends Controller
 
     /*
     |--------------------------------------------------------------------------
-    | GESTIÓN DE LÍMITES NORMATIVOS (AJAX)
+    | GESTIÓN DE LÍMITES NORMATIVOS (AJAX) - ACTUALIZADO PARA MOTOR DE REGLAS
     |--------------------------------------------------------------------------
     */
     public function storeLimite(Request $request)
@@ -256,21 +257,34 @@ class DshCatalogosController extends Controller
             'criterio'           => 'required|in:CUMPLIR_LIMITE,REPORTAR',
             'limite_min'         => 'nullable|numeric',
             'limite_max'         => 'nullable|numeric',
+            // Nuevos campos del motor de reglas
+            'id_matriz'          => 'nullable|integer',
+            'id_destino'         => 'nullable|integer',
+            'id_tipo_ptar'       => 'nullable|integer',
+            'id_sector'          => 'nullable|exists:cat_sectores_industriales,id_sector',
+            'id_tipo_reuso'      => 'nullable|exists:cat_tipos_reuso,id_tipo_reuso',
         ]);
 
-        // Tu tabla tiene unique index en (id_parametro, etiqueta_normativa)
-        // Usamos updateOrCreate para manejar duplicados de etiqueta limpiamente
+        // Evitamos duplicados basándonos en la combinación exacta del contexto
         $limite = CatLimiteNormativo::updateOrCreate(
             [
-                'id_parametro' => $request->id_parametro,
-                'etiqueta_normativa' => strtoupper($request->etiqueta_normativa)
+                'id_parametro'  => $request->id_parametro,
+                'id_matriz'     => $request->id_matriz,
+                'id_destino'    => $request->id_destino,
+                'id_tipo_ptar'  => $request->id_tipo_ptar,
+                'id_sector'     => $request->id_sector,
+                'id_tipo_reuso' => $request->id_tipo_reuso,
             ],
             [
-                'criterio'   => $request->criterio,
-                'limite_min' => $request->limite_min ?? 0,
-                'limite_max' => $request->limite_max
+                'etiqueta_normativa' => strtoupper($request->etiqueta_normativa),
+                'criterio'           => $request->criterio,
+                'limite_min'         => $request->limite_min ?? 0,
+                'limite_max'         => $request->limite_max
             ]
         );
+
+        // Cargar las relaciones para que el JS pueda mostrar los nombres en la tabla
+        $limite->load(['sector', 'tipoReuso']); // Asegúrate de tener estas relaciones en tu modelo CatLimiteNormativo
 
         return response()->json(['success' => true, 'data' => $limite]);
     }

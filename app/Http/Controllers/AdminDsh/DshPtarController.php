@@ -14,6 +14,7 @@ use App\Models\Proyecto;
 use App\Models\DshVinculacionHistorial;
 use Illuminate\Support\Facades\Mail;
 use App\Mail\NotificacionVinculacionPtar;
+use Illuminate\Support\Facades\Http; // <-- AGREGAR ESTA LÍNEA
 
 class DshPtarController extends Controller
 {
@@ -864,5 +865,59 @@ public function procesarSolicitudPtar(Request $request)
         return view('admin-dsh.ptar.solicitudes', compact('solicitudes'));
     }
 
+     /**
+     * Hace una petición POST al sistema SIMACC para solicitar/enviar datos.
+     */
+    public function solicitarDatosSimacc(Request $request)
+    {
+        // 1. URL exacta del endpoint que creaste en SIMACC
+        // Cambia '/api/v1/ruta-en-simacc' por la ruta real que definiste allá
+        $urlSimacc = 'https://simacc.ambiente.gob.sv/maps/finished-projects';
+
+        // 2. Preparar los datos (Payload) que le vas a mandar a SIMACC por POST
+        $payload = [
+            'variable_filtro' => $request->input('filtro', 'valor_por_defecto'),
+            // Puedes agregar más datos aquí si SIMACC los necesita
+            // 'ptar_id' => $request->id_ptar,
+        ];
+
+        try {
+            // 3. Realizar la petición POST a SIMACC
+            // Si SIMACC requiere un Token de autorización, descomenta la línea del token:
+            $response = Http::timeout(60)
+                // ->withToken('aqui_tu_token_de_simacc_si_tiene_seguridad')
+                ->post($urlSimacc, $payload);
+
+            // 4. Evaluar la respuesta de SIMACC
+            if ($response->successful()) {
+                // Si la petición fue exitosa (Códigos 200-299)
+                $datosSimacc = $response->json();
+
+                // Aquí decides qué hacer: 
+                // A) Retornar un JSON directo si esto lo consume tu JS (AJAX)
+                return response()->json([
+                    'success' => true,
+                    'data'    => $datosSimacc
+                ]);
+
+                // B) O retornar a una vista con los datos
+                // return view('admin-dsh.ptar.simacc_resultados', compact('datosSimacc'));
+            } else {
+                // Si SIMACC devolvió un error (400, 500, etc.)
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Error desde SIMACC: ' . $response->body()
+                ], $response->status());
+            }
+
+        } catch (\Exception $e) {
+            \Log::error("Error de conexión SEA -> SIMACC: " . $e->getMessage());
+            
+            return response()->json([
+                'success' => false,
+                'message' => 'No se pudo establecer conexión con SIMACC: ' . $e->getMessage()
+            ], 500);
+        }
+    }
 
 }

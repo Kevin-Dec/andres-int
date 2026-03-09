@@ -362,24 +362,52 @@
                         {{-- TAB 4: LÍMITES --}}
                         <div class="tab-pane fade" id="tab-limites" role="tabpanel">
                             <div class="d-flex justify-content-between align-items-center mb-3">
-                                <h3 class="m-0">Límites Normativos</h3>
+                                <h3 class="m-0">Límites Normativos (Motor de Reglas)</h3>
                                 <span class="badge bg-green-lt">Pilar 4</span>
                             </div>
 
                             <div class="card p-3 mb-3 border-dashed bg-white">
+                                <!-- Fila 1: Contexto de la Regla -->
+                                <div class="row g-2 mb-2">
+                                    <div class="col-md-3">
+                                        <label class="form-label small">Matriz</label>
+                                        <select id="lim-matriz" class="form-select form-select-sm">
+                                            <option value="1">Agua Residual</option>
+                                            <option value="2">Lodos</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <label class="form-label small">Destino</label>
+                                        <select id="lim-destino" class="form-select form-select-sm">
+                                            <option value="1">Medio Receptor</option>
+                                            <option value="2">Alcantarillado</option>
+                                            <option value="3">Reúso</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <label class="form-label small">Tipo PTAR</label>
+                                        <select id="lim-tipo-ptar" class="form-select form-select-sm">
+                                            <option value="">Aplica a Ambas</option>
+                                            <option value="1">Solo Ordinaria</option>
+                                            <option value="2">Solo Especial</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <label class="form-label small">Sector Industrial</label>
+                                        <select id="lim-sector" class="form-select form-select-sm">
+                                            <option value="">Aplica a Todos</option>
+                                            @foreach($sectores as $s)
+                                                <option value="{{ $s->id_sector }}">{{ Str::limit($s->nombre, 25) }}</option>
+                                            @endforeach
+                                        </select>
+                                    </div>
+                                </div>
+
+                                <!-- Fila 2: Valores y Criterios -->
                                 <div class="row g-2 align-items-end">
                                     <div class="col-md-4">
-                                        <label class="form-label small">Etiqueta Normativa</label>
-                                        <input type="text" id="lim-etiqueta" class="form-control form-control-sm" list="lista-etiquetas" placeholder="Ej. TEXTIL, ORDINARIA">
-                                        <datalist id="lista-etiquetas">
-                                            <option value="ORDINARIA">
-                                            <option value="AGROPECUARIA">
-                                            <option value="HOSPITAL">
-                                            <option value="TEXTIL">
-                                            <option value="MATADERO">
-                                            <option value="BEBIDAS">
-                                            <option value="MEDIO_RECEPTOR">
-                                        </datalist>
+                                        <label class="form-label small">Etiqueta (Opcional/Descriptiva)</label>
+                                        <input type="text" id="lim-etiqueta" class="form-control form-control-sm" placeholder="Ej. RTS_TABLA2">
                                     </div>
                                     <div class="col-md-3">
                                         <label class="form-label small">Criterio</label>
@@ -406,7 +434,7 @@
                                 <table class="table table-sm table-striped card-table">
                                     <thead>
                                         <tr class="bg-secondary-lt">
-                                            <th>Normativa</th>
+                                            <th>Contexto de Aplicación</th>
                                             <th>Criterio</th>
                                             <th>Rango Permitido</th>
                                             <th></th>
@@ -644,42 +672,120 @@
         fetch(url, { method: 'DELETE', headers: {'X-CSRF-TOKEN': '{{ csrf_token() }}'} }).then(function() { el.closest('tr').remove(); });
     }
 
-    // ==========================================================
-    // TAB 4: LIMITES
+     // ==========================================================
+    // TAB 4: LIMITES (MOTOR DE REGLAS) - VISUALMENTE MEJORADO
     // ==========================================================
     function renderLimites(data) {
         var tbody = document.getElementById('tabla-limites');
         tbody.innerHTML = '';
+        
         if(!data || data.length === 0) {
-            tbody.innerHTML = '<tr><td colspan="4" class="text-center text-muted small py-2">No hay límites.</td></tr>'; return;
+            tbody.innerHTML = '<tr><td colspan="4" class="text-center text-muted small py-2">No hay límites configurados.</td></tr>'; 
+            return;
         }
+
         data.forEach(function(item) {
-            var rango = (item.criterio === 'REPORTAR') ? 'N/A' : item.limite_min + ' - ' + (item.limite_max || '∞');
-            var bg = (item.criterio === 'CUMPLIR_LIMITE') ? 'bg-danger' : 'bg-secondary';
-            var row = '<tr><td class="fw-bold">' + item.etiqueta_normativa + '</td><td><span class="badge ' + bg + '">' + item.criterio.replace('_', ' ') + '</span></td><td>' + rango + '</td><td class="text-end"><a href="#" class="text-danger" onclick="borrarLimite(' + item.id_limite + ', this)"><i class="fas fa-trash-alt"></i></a></td></tr>';
+            // Rango y colores
+            var rango = (item.criterio === 'REPORTAR') ? '<span class="text-muted italic">Solo Reportar</span>' : item.limite_min + ' a ' + (item.limite_max || '∞');
+            var bgCriterio = (item.criterio === 'CUMPLIR_LIMITE') ? 'bg-danger' : 'bg-secondary';
+            
+            // CONSTRUCCIÓN DEL CONTEXTO (BADGES)
+            var badgesHtml = '';
+            
+            // 1. Matriz
+            badgesHtml += (item.id_matriz == 1) 
+                ? '<span class="badge bg-blue-lt me-1" title="Matriz Líquida">Agua</span>' 
+                : '<span class="badge bg-brown-lt me-1" title="Matriz Sólida">Lodo</span>';
+            
+            // 2. Destino (Receptor, Alcantarillado, Reúso)
+            if (item.id_destino == 1) badgesHtml += '<span class="badge bg-indigo-lt me-1">Medio Receptor</span>';
+            else if (item.id_destino == 2) badgesHtml += '<span class="badge bg-indigo-lt me-1">Alcantarillado</span>';
+            else if (item.id_destino == 3) badgesHtml += '<span class="badge bg-teal-lt me-1">Reúso</span>';
+
+            // 3. Tipo PTAR
+            if(item.id_tipo_ptar == 1) badgesHtml += '<span class="badge bg-azure-lt me-1">Ordinaria</span>';
+            else if(item.id_tipo_ptar == 2) badgesHtml += '<span class="badge bg-purple-lt me-1">Especial</span>';
+
+            // 4. Sector Industrial (El que causaba confusión)
+            if (item.sector) {
+                // Si tiene un sector asignado, mostramos el nombre del sector
+                badgesHtml += '<span class="badge bg-orange-lt me-1" title="' + item.sector.nombre + '"><i class="fas fa-industry me-1"></i> ' + item.sector.nombre.substring(0, 30) + '...</span>';
+            } else if (item.id_tipo_ptar == 2) {
+                // Si es Especial pero el sector es Nulo, significa que es una regla general para toda la industria
+                badgesHtml += '<span class="badge bg-dark-lt me-1"><i class="fas fa-globe me-1"></i> General (Cualquier Industria)</span>';
+            }
+
+            // 5. Tipo de Reúso (Si aplica)
+            if (item.id_destino == 3 && item.tipo_reuso) {
+                badgesHtml += '<span class="badge bg-cyan-lt me-1"><i class="fas fa-recycle me-1"></i> ' + item.tipo_reuso.nombre + '</span>';
+            }
+
+            // ARMADO DE LA FILA
+            var row = '<tr>' +
+                        '<td>' +
+                            '<div class="mb-1 fw-bold text-dark">' + item.etiqueta_normativa + '</div>' + 
+                            '<div class="d-flex flex-wrap gap-1 mt-1">' + badgesHtml + '</div>' +
+                        '</td>' +
+                        '<td class="align-middle"><span class="badge ' + bgCriterio + '">' + item.criterio.replace('_', ' ') + '</span></td>' +
+                        '<td class="align-middle fw-bold">' + rango + '</td>' +
+                        '<td class="align-middle text-end">' +
+                            '<a href="#" class="text-danger" onclick="borrarLimite(' + item.id_limite + ', this)" title="Eliminar regla">' +
+                                '<i class="fas fa-trash-alt"></i>' +
+                            '</a>' +
+                        '</td>' +
+                      '</tr>';
+            
             tbody.innerHTML += row;
         });
     }
+
+
     function guardarLimite() {
         if(!currentParamId) return;
-        var etiq = document.getElementById('lim-etiqueta').value;
-        if(!etiq) { alert('Etiqueta requerida'); return; }
+        var etiq = document.getElementById('lim-etiqueta').value || 'REGLA_GENERAL';
+        
         fetch("{{ route('admin.dsh.catalogos.limite.store') }}", {
-            method: 'POST', headers: {'Content-Type': 'application/json', 'X-CSRF-TOKEN': '{{ csrf_token() }}'},
-            body: JSON.stringify({ id_parametro: currentParamId, etiqueta_normativa: etiq, criterio: document.getElementById('lim-criterio').value, limite_min: document.getElementById('lim-min').value, limite_max: document.getElementById('lim-max').value })
+            method: 'POST', 
+            headers: {'Content-Type': 'application/json', 'X-CSRF-TOKEN': '{{ csrf_token() }}'},
+            body: JSON.stringify({ 
+                id_parametro: currentParamId, 
+                etiqueta_normativa: etiq, 
+                criterio: document.getElementById('lim-criterio').value, 
+                limite_min: document.getElementById('lim-min').value, 
+                limite_max: document.getElementById('lim-max').value,
+                id_matriz: document.getElementById('lim-matriz').value,
+                id_destino: document.getElementById('lim-destino').value,
+                id_tipo_ptar: document.getElementById('lim-tipo-ptar').value || null,
+                id_sector: document.getElementById('lim-sector').value || null
+            })
         }).then(function(r){return r.json()}).then(function(res){
             if(res.success) {
+                // Truco para recargar la tabla de límites (añadimos al array visual o recargamos modal)
+                // Para simplificar, insertamos la fila arriba
                 var tbody = document.getElementById('tabla-limites');
                 if(tbody.innerHTML.indexOf('No hay') !== -1) tbody.innerHTML = '';
+                
                 var item = res.data;
-                var rango = (item.criterio === 'REPORTAR') ? 'N/A' : item.limite_min + ' - ' + (item.limite_max || '∞');
+                var rango = (item.criterio === 'REPORTAR') ? 'Solo Reportar' : item.limite_min + ' a ' + (item.limite_max || '∞');
                 var bg = (item.criterio === 'CUMPLIR_LIMITE') ? 'bg-danger' : 'bg-secondary';
-                var row = '<tr><td class="fw-bold">' + item.etiqueta_normativa + '</td><td><span class="badge ' + bg + '">' + item.criterio.replace('_', ' ') + '</span></td><td>' + rango + '</td><td class="text-end"><a href="#" class="text-danger" onclick="borrarLimite(' + item.id_limite + ', this)"><i class="fas fa-trash-alt"></i></a></td></tr>';
-                tbody.innerHTML += row;
-                document.getElementById('lim-etiqueta').value = '';
+                
+                var contexto = '<span class="badge bg-green-lt me-1">Nueva Regla</span>'; // Placeholder rápido visual
+                
+                var row = '<tr>' +
+                            '<td><div class="mb-1 fw-bold text-muted small">' + item.etiqueta_normativa + '</div>' + contexto + '</td>' +
+                            '<td><span class="badge ' + bg + '">' + item.criterio.replace('_', ' ') + '</span></td>' +
+                            '<td class="fw-bold">' + rango + '</td>' +
+                            '<td class="text-end"><a href="#" class="text-danger" onclick="borrarLimite(' + item.id_limite + ', this)"><i class="fas fa-trash-alt"></i></a></td>' +
+                          '</tr>';
+                
+                tbody.insertAdjacentHTML('afterbegin', row);
+                document.getElementById('lim-max').value = '';
+            } else {
+                alert(res.error || 'Error al guardar la regla normativa.');
             }
         });
     }
+
     function borrarLimite(id, el) {
         if(!confirm('¿Borrar límite?')) return;
         var url = "{{ route('admin.dsh.catalogos.limite.destroy', ':id') }}"; url = url.replace(':id', id);
