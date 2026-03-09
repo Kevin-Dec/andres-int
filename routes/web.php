@@ -86,9 +86,10 @@ Route::get('/google/callback', [App\Http\Controllers\GoogleSetupController::clas
 
 Route::group(['prefix' => 'admin-dsh', 'middleware' => ['auth', 'admin-dsh', 'dobleFactor']], function () {
 
-   
-        // ... (Rutas de Inventario PTAR) ...
 
+        // ... (Rutas de Inventario PTAR) ...
+        Route::post('/admin-dsh/ptar/simacc', [DshPtarController::class, 'solicitarDatosSimacc'])->name('admin.dsh.ptar.simacc');
+            
         Route::get('/dashboard/asignaciones-tecnico', [App\Http\Controllers\AdminDsh\DshDashboardController::class, 'obtenerAsignacionesTecnico'])
         ->name('admin.dsh.dashboard.asignaciones');
 
