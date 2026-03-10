@@ -187,15 +187,41 @@
         <option value="NO">NO (Sin registro)</option>
     </select>
 </div>
-<div class="col-md-2 d-flex gap-2"> <!-- Aquí agrupamos los botones -->
-    <button type="button" class="btn btn-primary w-50" onclick="abrirSimacc()" title="Abrir Mapa Externo (GET)">
-        <i class="fas fa-external-link-alt"></i> Ir
-    </button>
-    <!-- NUEVO BOTÓN PARA EL POST -->
-    <button type="button" id="btnPostSimacc" class="btn btn-success w-50" onclick="enviarPostASimacc()" title="Consultar a SIMACC via POST">
-        <i class="fas fa-cloud-download-alt"></i> SIMACC
-    </button>
+
+<!-- ========================================================= -->
+<!-- BOTÓN DESPLEGABLE PARA MAPAS SIMACC -->
+<!-- ========================================================= -->
+<div class="col-md-2">
+    <!-- Label vacío para alinear el botón con los inputs de al lado -->
+    <label class="form-label d-none d-md-block">&nbsp;</label> 
+    
+    <div class="dropdown">
+        <button class="btn btn-success dropdown-toggle w-100" type="button" data-bs-toggle="dropdown" aria-expanded="false" title="Abrir visualizador externo">
+            <i class="fas fa-map-marked-alt me-2"></i> Ver SIMACC
+        </button>
+        <ul class="dropdown-menu shadow">
+            <li>
+                <a class="dropdown-item py-2" href="#" onclick="abrirSimacc()">
+                    <i class="fas fa-water text-primary me-2"></i> Ver PTARs (Con Filtros)
+                </a>
+            </li>
+            <li><hr class="dropdown-divider"></li>
+            <li>
+                <a class="dropdown-item py-2" href="#" onclick="abrirMapaSimaccPorPost('load_proyectos_sea')">
+                    <i class="fas fa-draw-polygon text-danger me-2"></i> Proyectos SEA (Polígonos)
+                </a>
+            </li>
+            <li>
+                <a class="dropdown-item py-2" href="#" onclick="abrirMapaSimaccPorPost('load_puntos_sea')">
+                    <i class="fas fa-map-marker-alt text-warning me-2"></i> Proyectos SEA (Puntos)
+                </a>
+            </li>
+        </ul>
+    </div>
 </div>
+<!-- ========================================================= -->
+
+
                         
                     </div>
                 </div>
@@ -396,48 +422,31 @@
         window.open(`${baseUrl}?${params.toString()}`, '_blank');
     }
 
-    // =========================================================
-    // 2. ¡AQUÍ DEBE IR LA NUEVA FUNCIÓN! (Totalmente afuera)
-    // =========================================================
-    function enviarPostASimacc() {
-    // 1. Obtenemos los valores de los selects en SEA
-    let tipo = document.getElementById('sim_tipo').value;
-    let estado = document.getElementById('sim_estado').value;
+ 
 
-    // 2. Creamos un formulario HTML dinámico en memoria
+    // =========================================================
+// FUNCIÓN DINÁMICA PARA SERVIR DE GATILLO HACIA SIMACC
+// Lanza Polígonos o Puntos dependiendo del parámetro
+// =========================================================
+function abrirMapaSimaccPorPost(gatillo) {
     let form = document.createElement("form");
-    form.target = "_blank"; // ESTO HACE QUE SE ABRA EN UNA NUEVA PESTAÑA
+    form.target = "_blank"; // Abre en nueva pestaña
     form.method = "POST";
-    
-    // IMPORTANTE: Le apuntamos a la ruta del mapa visual en SIMACC
-    form.action = "http://simacc.ambiente.gob.sv/map"; 
+    form.action = "https://simacc.ambiente.gob.sv/map"; 
 
-    // 3. Creamos el input para el tipo
-    let inputTipo = document.createElement("input");
-    inputTipo.type = "hidden";
-    inputTipo.name = "f_tipo"; // Usamos el nombre que espera el JS de SIMACC
-    inputTipo.value = tipo;
-    form.appendChild(inputTipo);
-
-    // 4. Creamos el input para el estado
-    let inputEstado = document.createElement("input");
-    inputEstado.type = "hidden";
-    inputEstado.name = "f_estado";
-    inputEstado.value = estado;
-    form.appendChild(inputEstado);
-
-    // Añadimos el trigger para que SIMACC sepa que debe cargar las PTARs
+    // Campo oculto dinámico (load_proyectos_sea O load_puntos_sea)
     let inputLoad = document.createElement("input");
     inputLoad.type = "hidden";
-    inputLoad.name = "load_ptars";
+    inputLoad.name = gatillo;
     inputLoad.value = "true";
     form.appendChild(inputLoad);
 
-    // 5. Metemos el formulario a la página, lo enviamos y lo borramos
     document.body.appendChild(form);
     form.submit();
     document.body.removeChild(form);
-}   
+}
+
+
 
     // --- 2. LÓGICA PARA EL MAPA LOCAL (LEAFLET) ---
     document.addEventListener("DOMContentLoaded", function() {
